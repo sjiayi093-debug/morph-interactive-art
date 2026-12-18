@@ -1,0 +1,51 @@
+import * as T from 'three'
+import {study} from './study.js'
+import {controls} from './input.js'
+const $=s=>document.querySelector(s)
+const canvas=$('canvas'),panel=$('aside')
+function translate(zh){
+  document.documentElement.lang=zh?'zh-CN':'en'
+  document.querySelectorAll('[data-en]').forEach(el=>el.textContent=zh?el.dataset.zh:el.dataset.en)
+  $('#language').textContent=zh?'English':'简体中文'
+}
+translate(false)
+$('#language').onclick=()=>translate(document.documentElement.lang==='en')
+function toggle(open){
+  panel.hidden=!open
+  $('#menu').setAttribute('aria-expanded',String(open))
+}
+$('#menu').onclick=()=>toggle(panel.hidden)
+window.onkeydown=e=>{if(e.key==='Escape')toggle(false)}
+$('#full').hidden=!document.fullscreenEnabled
+$('#full').onclick=async()=>{
+  try{
+    if(document.fullscreenElement)await document.exitFullscreen()
+    else await document.documentElement.requestFullscreen()
+  }catch{$('main').textContent='Fullscreen unavailable / 无法全屏'}
+}
+const gl=canvas.getContext('webgl2',{alpha:true,antialias:true})
+if(!gl){
+  $('main').textContent='WebGL 2 unavailable / 请检查浏览器图形加速'
+}else{
+  const renderer=new T.WebGLRenderer({canvas,context:gl,alpha:true})
+  const camera=new T.PerspectiveCamera(37,1,.1,100)
+  const world=study(),pose=controls(canvas)
+  function resize(){
+    camera.aspect=innerWidth/innerHeight
+    camera.position.z=7.95/Math.min(1,camera.aspect*1.24)
+    camera.updateProjectionMatrix()
+    renderer.setPixelRatio(Math.min(devicePixelRatio,1.5))
+    renderer.setSize(innerWidth,innerHeight,false)
+  }
+  resize()
+  window.addEventListener('resize',resize)
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+  let t=0,previous=0
+  renderer.setAnimationLoop(now=>{
+    if(!reduced.matches)t+=Math.min(now-previous,50)*.00028
+    previous=now
+    world.object.rotation.set(.42+pose.x+.14*Math.sin(t),-.21+pose.y+.35*Math.sin(t*.73),-.45+t*.19)
+    renderer.render(world.scene,camera)
+    if(!$('#report').textContent)$('#report').textContent='WebGL 2 · Three r'+T.REVISION
+  })
+}
