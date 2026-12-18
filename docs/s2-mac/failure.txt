@@ -1,0 +1,76 @@
+2026-12-18T22:08:57.572Z Chrome/159.0.8154.108
+default {
+  fail: [],
+  state: 'off',
+  error: '',
+  tracks: [],
+  stream: false,
+  worker: 0,
+  terminated: 0,
+  requests: [],
+  frames: 0,
+  labels: [],
+  points: [],
+  shown: false,
+  visible: 'visible',
+  language: 'en',
+  button: 'Enable Camera',
+  hint: '↔　Drag to rotate'
+}
+forced model failure {
+  fail: [],
+  state: 'off',
+  error: 'Hand model unavailable. Retry or drag to rotate.',
+  tracks: [ 'ended' ],
+  stream: false,
+  worker: 2,
+  terminated: 2,
+  requests: [ [ false, true ] ],
+  frames: 0,
+  labels: [],
+  points: [],
+  shown: false,
+  visible: 'visible',
+  language: 'en',
+  button: 'Enable Camera',
+  hint: '↔　Drag to rotate'
+} [ 'GPU', 'CPU' ]
+translated 手部模型加载或运行失败。请重试，或拖动旋转。
+GPU failure to CPU {
+  fail: [],
+  state: 'open',
+  error: '',
+  tracks: [ 'ended', 'live' ],
+  stream: true,
+  worker: 4,
+  terminated: 3,
+  requests: [ [ false, true ], [ false, true ] ],
+  frames: 4,
+  labels: [],
+  points: [],
+  shown: false,
+  visible: 'visible',
+  language: 'zh-CN',
+  button: '开启摄像头',
+  hint: '转腕 · 捏合 · 双手开合'
+} [ 'GPU', 'CPU', 'GPU', 'CPU' ]
+clean {
+  fail: [],
+  state: 'off',
+  error: '',
+  tracks: [ 'ended', 'ended' ],
+  stream: false,
+  worker: 4,
+  terminated: 4,
+  requests: [ [ false, true ], [ false, true ] ],
+  frames: 6,
+  labels: [],
+  points: [],
+  shown: false,
+  visible: 'visible',
+  language: 'zh-CN',
+  button: '开启摄像头',
+  hint: '↔　拖动旋转'
+}
+network ["GET http://127.0.0.1:4173/assets/vision_wasm_module_internal-CgkrIvBZ.js","GET http://127.0.0.1:4173/assets/vision_wasm_module_internal-UfujEv7M.wasm","GET http://127.0.0.1:4173/hand/hand_landmarker.task"] [] external [] attached 5
+logs [["Log.entryAdded","info","http://127.0.0.1:4173/assets/hand.worker-Dtc-N4fG.js","MORPH blocked non-local or non-GET inference request https://odml.pa.googleapis.com"]]

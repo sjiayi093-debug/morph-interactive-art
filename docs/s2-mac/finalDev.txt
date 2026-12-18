@@ -1,0 +1,192 @@
+2026-12-18T22:11:21.507Z Chrome/159.0.8154.108
+default {
+  fail: [],
+  state: 'off',
+  error: '',
+  tracks: [],
+  stream: false,
+  worker: 0,
+  terminated: 0,
+  requests: [],
+  frames: 0,
+  labels: [],
+  points: [],
+  shown: false,
+  visible: 'visible',
+  language: 'en',
+  button: 'Enable Camera',
+  hint: '↔　Drag to rotate'
+}
+opening [ 'open', '', [] ]
+one hand {
+  fail: [],
+  state: 'open',
+  error: '',
+  tracks: [ 'live' ],
+  stream: true,
+  worker: 1,
+  terminated: 0,
+  requests: [ [ false, true ] ],
+  frames: 13,
+  labels: [ 'Right' ],
+  points: [ 21 ],
+  shown: true,
+  visible: 'visible',
+  language: 'en',
+  button: 'Enable Camera',
+  hint: 'Turn wrist · pinch · spread hands'
+} []
+timed sample {
+  dt: 3622.0999999046326,
+  changes: [ 'visible' ],
+  gl: 'ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)',
+  size: [ 1200, 787 ],
+  frames: 217,
+  fps: 59.9099969646651,
+  video: 108,
+  available: 108,
+  sample: [
+    [ 30, 2609.1, 0.964144 ],
+    [ 31, 2642.5, 0.99634 ],
+    [ 32, 2676.2, 1.028848 ]
+  ],
+  inferences: 109,
+  hz: 30.09303994999307,
+  workerMedian: 22.699999952316375,
+  shown: 108,
+  median: 34.19999995231592,
+  p95: 35.20000009536761,
+  points: [ 21 ]
+}
+single events { trackingRestored: 1, pointerMove: 122, rotationChange: 36 }
+two hidden {
+  fail: [],
+  state: 'hidden',
+  error: '',
+  tracks: [ 'live' ],
+  stream: true,
+  worker: 1,
+  terminated: 0,
+  requests: [ [ false, true ] ],
+  frames: 161,
+  labels: [ 'Right', 'Right' ],
+  points: [ 21, 21 ],
+  shown: true,
+  visible: 'visible',
+  language: 'en',
+  button: 'Enable Camera',
+  hint: 'Turn wrist · pinch · spread hands'
+}
+timed sample {
+  dt: 3616.699999809265,
+  changes: [ 'visible' ],
+  gl: 'ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)',
+  size: [ 1200, 787 ],
+  frames: 217,
+  fps: 59.99944701286918,
+  video: 108,
+  available: 108,
+  sample: [
+    [ 178, 7543.4, 5.908325 ],
+    [ 179, 7576.8, 5.940366 ],
+    [ 180, 7610.1, 5.972277 ]
+  ],
+  inferences: 109,
+  hz: 30.137971080196966,
+  workerMedian: 21.99999995231701,
+  shown: 108,
+  median: 34.200000095366704,
+  p95: 35.4999999523161,
+  points: [ 21, 21 ]
+}
+dual events {
+  trackingRestored: 2,
+  pointerMove: 408,
+  rotationChange: 40,
+  zoomChange: 43
+}
+two open {
+  fail: [],
+  state: 'open',
+  error: '',
+  tracks: [ 'live' ],
+  stream: true,
+  worker: 1,
+  terminated: 0,
+  requests: [ [ false, true ] ],
+  frames: 301,
+  labels: [ 'Right', 'Right' ],
+  points: [ 21, 21 ],
+  shown: true,
+  visible: 'visible',
+  language: 'en',
+  button: 'Enable Camera',
+  hint: 'Turn wrist · pinch · spread hands'
+} { tips: [ true, true ], bones: true }
+loss {
+  fail: [],
+  state: 'open',
+  error: '',
+  tracks: [ 'live' ],
+  stream: true,
+  worker: 1,
+  terminated: 0,
+  requests: [ [ false, true ] ],
+  frames: 319,
+  labels: [],
+  points: [],
+  shown: false,
+  visible: 'visible',
+  language: 'en',
+  button: 'Enable Camera',
+  hint: 'Turn wrist · pinch · spread hands'
+}
+restore {
+  fail: [],
+  state: 'open',
+  error: '',
+  tracks: [ 'live' ],
+  stream: true,
+  worker: 1,
+  terminated: 0,
+  requests: [ [ false, true ] ],
+  frames: 340,
+  labels: [ 'Right' ],
+  points: [ 21 ],
+  shown: true,
+  visible: 'visible',
+  language: 'en',
+  button: 'Enable Camera',
+  hint: 'Turn wrist · pinch · spread hands'
+}
+events and delegates [
+  {
+    trackingRestored: 3,
+    pointerMove: 494,
+    rotationChange: 50,
+    zoomChange: 57,
+    trackingLost: 1,
+    inputReset: 1
+  },
+  [ 'GPU' ]
+]
+closed {
+  fail: [],
+  state: 'off',
+  error: '',
+  tracks: [ 'ended' ],
+  stream: false,
+  worker: 1,
+  terminated: 1,
+  requests: [ [ false, true ] ],
+  frames: 343,
+  labels: [ 'Right' ],
+  points: [ 21 ],
+  shown: false,
+  visible: 'visible',
+  language: 'en',
+  button: 'Enable Camera',
+  hint: '↔　Drag to rotate'
+}
+network ["GET http://127.0.0.1:5173/node_modules/@mediapipe/tasks-vision/wasm/vision_wasm_module_internal.js","GET http://127.0.0.1:5173/node_modules/@mediapipe/tasks-vision/wasm/vision_wasm_module_internal.wasm","GET http://127.0.0.1:5173/hand/hand_landmarker.task"] [ 'ws://127.0.0.1:5173/', 'ws://127.0.0.1:5173/' ] external [] attached 2
+logs [["Log.entryAdded","info","http://127.0.0.1:5173/src/hand.worker.js","MORPH blocked non-local or non-GET inference request https://odml.pa.googleapis.com"]]

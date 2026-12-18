@@ -1,0 +1,14 @@
+✔ synthetic: pinch hysteresis, scale normalization, repeat guard (1.518792ms)
+✔ synthetic: brief loss, expiry, safety release and fresh baseline (0.192875ms)
+✔ synthetic: two hands lock rotation, order swaps, distance and single-hand reset (0.241917ms)
+✔ synthetic: reject jumps and NaN, suppress jitter, cap trail, direction normal (0.842833ms)
+✔ synthetic: turn across ±π, no release duplication on reset (0.146042ms)
+✔ synthetic: hand, mouse and two-touch gestures share one pose and never fight (2.201709ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 70.390125

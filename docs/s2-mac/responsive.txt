@@ -1,0 +1,42 @@
+2026-12-18T22:08:30.579Z Chrome/159.0.8154.108
+default {
+  fail: [],
+  state: 'off',
+  error: '',
+  tracks: [],
+  stream: false,
+  worker: 0,
+  terminated: 0,
+  requests: [],
+  frames: 0,
+  labels: [],
+  points: [],
+  shown: false,
+  visible: 'visible',
+  language: 'en',
+  button: 'Enable Camera',
+  hint: '↔　Drag to rotate'
+}
+drag hashes -2077970643 -2077970643 1337900969 -2077970643
+touch zoom 507927993
+opening [ 'open', '', [] ]
+geometry [ 1200, 787, 'open', [] ]
+geometry [ 1200, 787, 'hidden', [] ]
+geometry [ 768, 600, 'open', [] ]
+geometry [ 768, 600, 'hidden', [] ]
+geometry [ 600, 500, 'open', [] ]
+geometry [ 600, 500, 'hidden', [] ]
+geometry [ 568, 320, 'open', [] ]
+geometry [ 568, 320, 'hidden', [] ]
+geometry [ 480, 375, 'open', [] ]
+geometry [ 480, 375, 'hidden', [] ]
+geometry [ 390, 844, 'open', [] ]
+geometry [ 390, 844, 'hidden', [] ]
+geometry [ 320, 568, 'open', [] ]
+geometry [ 320, 568, 'hidden', [] ]
+geometry [ 320, 568, 'off', [] ]
+geometry [ 390, 844, 'off', [] ]
+geometry [ 480, 375, 'off', [] ]
+geometry [ 768, 600, 'off', [] ]
+network ["GET http://127.0.0.1:4173/assets/vision_wasm_module_internal-CgkrIvBZ.js","GET http://127.0.0.1:4173/assets/vision_wasm_module_internal-UfujEv7M.wasm","GET http://127.0.0.1:4173/hand/hand_landmarker.task"] [] external [] attached 2
+logs [["Log.entryAdded","info","http://127.0.0.1:4173/assets/hand.worker-Dtc-N4fG.js","MORPH blocked non-local or non-GET inference request https://odml.pa.googleapis.com"]]

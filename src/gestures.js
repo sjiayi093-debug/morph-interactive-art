@@ -1,0 +1,168 @@
+// Coordinates used by consumers are normalized to the mirrored view.
+// Screen distances are measured in video-height units, independent of CSS size.
+export const defaults = { enter: .28, exit: .42, confirm: 2, grace: 150, jump: .34 }
+const distance = (a,b,ratio) => Math.hypot((a.x-b.x)*ratio,a.y-b.y)
+const clamp = (x,l,h) => Math.max(l,Math.min(x,h))
+const wrap = d => Math.atan2(Math.sin(d),Math.cos(d))
+
+function smooth(previous,point,dt,ratio) {
+  const next = { x:1-point.x, y:point.y, z:point.z }
+  if (!previous) return next
+  const d = distance(previous,next,ratio)
+  if (d < .002) return previous
+  const speed = d*1000/Math.max(1,dt)
+  const weight = 1-Math.exp(-dt*(10+Math.min(55,speed*38))/1000)
+  for (const k of ['x','y','z']) next[k] = previous[k]+(next[k]-previous[k])*weight
+  return next
+}
+
+function normal(p,side) {
+  if (!p || !side) return null
+  const a = p[5], b = p[17], w = p[0]
+  const ax=a.x-w.x, ay=a.y-w.y, az=a.z-w.z
+  const bx=b.x-w.x, by=b.y-w.y, bz=b.z-w.z
+  const x=ay*bz-az*by, y=az*bx-ax*bz, z=ax*by-ay*bx
+  const length=Math.hypot(x,y,z)
+  if (length<1e-8) return null
+  const scale=(side==='Right'?1:-1)/length
+  return { x:-x*scale, y:y*scale, z:z*scale }
+}
+
+export class Gestures {
+  constructor(emit,options={}) {
+    this.emit=(type,data={})=>emit(type,{source:'hand',...data})
+    this.config={...defaults,...options}
+    this.hands=[]
+    this.serial=0
+  }
+
+  release(hand) {
+    if (hand.pinched) this.emit('pinchEnd',{id:hand.id,point:hand.index})
+    hand.pinched=false
+    hand.count=0
+  }
+
+  reset(reason='reset') {
+    for(const h of this.hands) this.release(h)
+    if(this.hands.length) this.emit('trackingLost',{reason,ids:this.hands.map(h=>h.id)})
+    this.hands=[]
+    this.baseline=null
+    this.emit('inputReset',{reason})
+  }
+
+  expire(now) {
+    const lost=this.hands.filter(h=>now-h.time>this.config.grace)
+    if(!lost.length) return
+    for(const h of lost) this.release(h)
+    this.hands=this.hands.filter(h=>!lost.includes(h))
+    this.baseline=null
+    this.emit('trackingLost',{ids:lost.map(h=>h.id),remaining:this.hands.length})
+    if(!this.hands.length) this.emit('inputReset',{reason:'lost'})
+  }
+
+  frame(result,now,width,height) {
+    this.expire(now)
+    const ratio=width/height
+    const candidates=[]
+    for(const [i,p] of result.landmarks.entries()) {
+      if(p.length!==21 || p.some(q=>!Number.isFinite(q.x+q.y+q.z))) continue
+      const span=distance(p[5],p[17],ratio)
+      if(span<.012) continue
+      const label=result.handedness?.[i]?.[0]
+      candidates.push({p,world:result.worldLandmarks?.[i],side:label?.categoryName,
+        confidence:label?.score,center:p[9],gap:distance(p[4],p[8],ratio)/span})
+    }
+
+    // Associate by position first. The classifier may change its label mid-turn.
+    const matches=[]
+    for(const hand of this.hands) for(const c of candidates) {
+      const d=distance(hand.center,c.center,ratio)
+      if(d<this.config.jump) matches.push({hand,c,cost:d+(hand.side===c.side?0:.065)})
+    }
+    matches.sort((a,b)=>a.cost-b.cost)
+    const visible=[]
+    for(const {hand,c} of matches) {
+      if(c.track || visible.includes(hand)) continue
+      c.track=hand
+      visible.push(hand)
+    }
+    for(const c of candidates) {
+      if(c.track || this.hands.length>=2) continue
+      // A lone far-away detection gets a fresh baseline only after the grace window.
+      if(this.hands.length>=candidates.length) continue
+      const h={id:++this.serial,side:c.side,trail:[],count:0,pinched:false}
+      this.hands.push(h)
+      visible.push(h)
+      c.track=h
+      this.emit('trackingRestored',{id:h.id})
+    }
+    for(const h of this.hands) if(!visible.includes(h)) {
+      h.missing=true
+      h.count=0
+      this.baseline=null
+    }
+
+    const dual=this.hands.length===2
+    for(const {track:h,p,world,side,confidence,center,gap} of candidates) {
+      if(!h) continue
+      const dt=now-h.time
+      const fresh=h.missing || !h.index
+      if(fresh) h.trail.length=0
+      if(!fresh && distance(h.index,{x:1-p[8].x,y:p[8].y},ratio)>this.config.jump) {
+        h.missing=true
+        h.count=0
+        visible.splice(visible.indexOf(h),1)
+        this.baseline=null
+        continue
+      }
+      h.index=smooth(fresh?null:h.index,p[8],dt,ratio)
+      h.thumb=smooth(fresh?null:h.thumb,p[4],dt,ratio)
+      h.trail.push({x:h.index.x,y:h.index.y,time:now})
+      if(h.trail.length>32) h.trail.shift()
+      h.center=center
+      h.points=p
+      h.world=world
+      h.time=now
+      h.missing=false
+      if(!h.side || confidence>.85) h.side=side
+      h.confidence=confidence
+      h.palmNormal=normal(world,h.side)
+      h.angle=Math.atan2((p[0].x-p[9].x)*ratio,p[0].y-p[9].y)
+      h.gap=gap
+      const data={id:h.id,point:h.index,thumb:h.thumb,hand:h}
+      this.emit('pointerMove',data)
+      if(dual) { this.release(h); continue }
+      const toggle=h.pinched ? gap>=this.config.exit : gap<=this.config.enter
+      h.count=toggle?h.count+1:0
+      if(h.count>=this.config.confirm) {
+        h.pinched=!h.pinched
+        h.count=0
+        this.emit(h.pinched?'pinchStart':'pinchEnd',data)
+      } else if(h.pinched) this.emit('pinchMove',data)
+    }
+    if(dual) for(const h of this.hands) this.release(h)
+    if(!visible.length || visible.length!==this.hands.length) {
+      this.baseline=null
+      return visible
+    }
+    const old=this.baseline
+    const [a,b]=visible
+    if(dual) {
+      const span=distance(a.center,b.center,ratio)
+      this.baseline={span}
+      if(span>.07 && old?.span>.07) {
+        const scale=span/old.span
+        if(Math.abs(scale-1)<.012) this.baseline=old
+        else if(scale>.72 && scale<1.38) this.emit('zoomChange',{scale:Math.pow(scale,.72),distance:span})
+      }
+    } else {
+      this.baseline={id:a.id,angle:a.angle}
+      if(old?.id===a.id) {
+        const delta=wrap(a.angle-old.angle)
+        if(Math.abs(delta)<.022) this.baseline=old
+        else if(Math.abs(delta)<.6) this.emit('rotationChange',{dx:0,dy:0,roll:delta,id:a.id})
+      }
+    }
+    return visible
+  }
+}

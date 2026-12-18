@@ -1,0 +1,216 @@
+2026-12-18T22:06:51.571Z Chrome/159.0.8154.108
+default {
+  fail: [],
+  state: 'off',
+  error: '',
+  tracks: [],
+  stream: false,
+  worker: 0,
+  terminated: 0,
+  requests: [],
+  frames: 0,
+  labels: [],
+  points: [],
+  shown: false,
+  visible: 'visible',
+  language: 'en',
+  button: 'Enable Camera',
+  hint: '↔　Drag to rotate'
+}
+deny setting denied
+before consent {
+  fail: [],
+  state: 'ask',
+  error: '',
+  tracks: [],
+  stream: false,
+  worker: 0,
+  terminated: 0,
+  requests: [],
+  frames: 0,
+  labels: [],
+  points: [],
+  shown: false,
+  visible: 'visible',
+  language: 'en',
+  button: 'Enable Camera',
+  hint: '↔　Drag to rotate'
+}
+denial {
+  fail: [],
+  state: 'off',
+  error: 'Camera access denied. Allow video in site settings or drag to rotate.',
+  tracks: [],
+  stream: false,
+  worker: 0,
+  terminated: 0,
+  requests: [ [ false, true ] ],
+  frames: 0,
+  labels: [],
+  points: [],
+  shown: false,
+  visible: 'visible',
+  language: 'en',
+  button: 'Enable Camera',
+  hint: '↔　Drag to rotate'
+}
+zh {
+  fail: [],
+  state: 'off',
+  error: '摄像头权限被拒绝。可在网站设置中允许视频，或拖动旋转。',
+  tracks: [],
+  stream: false,
+  worker: 0,
+  terminated: 0,
+  requests: [ [ false, true ] ],
+  frames: 0,
+  labels: [],
+  points: [],
+  shown: false,
+  visible: 'visible',
+  language: 'zh-CN',
+  button: '开启摄像头',
+  hint: '↔　拖动旋转'
+}
+NotAllowedError [ 'off', '摄像头权限被拒绝。可在网站设置中允许视频，或拖动旋转。' ]
+NotReadableError [ 'off', '摄像头被占用或无法读取。请关闭其他相机应用，或拖动旋转。' ]
+NotFoundError [ 'off', '未找到摄像头。请连接设备，或拖动旋转。' ]
+late {
+  fail: [],
+  state: 'off',
+  error: '',
+  tracks: [ 'ended' ],
+  stream: false,
+  worker: 0,
+  terminated: 0,
+  requests: [
+    [ false, true ],
+    [ false, true ],
+    [ false, true ],
+    [ false, true ],
+    [ false, true ]
+  ],
+  frames: 0,
+  labels: [],
+  points: [],
+  shown: false,
+  visible: 'visible',
+  language: 'zh-CN',
+  button: '开启摄像头',
+  hint: '↔　拖动旋转'
+}
+opening [ 'open', '', [] ]
+hidden close {
+  fail: [],
+  state: 'hidden',
+  error: '',
+  tracks: [ 'ended', 'live' ],
+  stream: true,
+  worker: 1,
+  terminated: 0,
+  requests: [
+    [ false, true ],
+    [ false, true ],
+    [ false, true ],
+    [ false, true ],
+    [ false, true ],
+    [ false, true ]
+  ],
+  frames: 34,
+  labels: [],
+  points: [],
+  shown: false,
+  visible: 'visible',
+  language: 'zh-CN',
+  button: '开启摄像头',
+  hint: '转腕 · 捏合 · 双手开合'
+}
+closed {
+  fail: [],
+  state: 'off',
+  error: '',
+  tracks: [ 'ended', 'ended' ],
+  stream: false,
+  worker: 1,
+  terminated: 1,
+  requests: [
+    [ false, true ],
+    [ false, true ],
+    [ false, true ],
+    [ false, true ],
+    [ false, true ],
+    [ false, true ]
+  ],
+  frames: 35,
+  labels: [],
+  points: [],
+  shown: false,
+  visible: 'visible',
+  language: 'zh-CN',
+  button: '开启摄像头',
+  hint: '↔　拖动旋转'
+}
+opening [ 'open', '', [] ]
+ended {
+  fail: [],
+  state: 'off',
+  error: '摄像头被占用或无法读取。请关闭其他相机应用，或拖动旋转。',
+  tracks: [ 'ended', 'ended', 'ended' ],
+  stream: false,
+  worker: 2,
+  terminated: 2,
+  requests: [
+    [ false, true ],
+    [ false, true ],
+    [ false, true ],
+    [ false, true ],
+    [ false, true ],
+    [ false, true ],
+    [ false, true ]
+  ],
+  frames: 47,
+  labels: [],
+  points: [],
+  shown: false,
+  visible: 'visible',
+  language: 'zh-CN',
+  button: '开启摄像头',
+  hint: '↔　拖动旋转'
+}
+opening [ 'open', '', [] ]
+pagehide {
+  fail: [],
+  state: 'off',
+  error: '',
+  tracks: [ 'ended', 'ended', 'ended', 'ended' ],
+  stream: false,
+  worker: 3,
+  terminated: 3,
+  requests: [
+    [ false, true ],
+    [ false, true ],
+    [ false, true ],
+    [ false, true ],
+    [ false, true ],
+    [ false, true ],
+    [ false, true ],
+    [ false, true ]
+  ],
+  frames: 58,
+  labels: [],
+  points: [],
+  shown: false,
+  visible: 'visible',
+  language: 'zh-CN',
+  button: '开启摄像头',
+  hint: '↔　拖动旋转'
+}
+stable 58
+stable 58
+network ["GET http://127.0.0.1:5173/node_modules/@mediapipe/tasks-vision/wasm/vision_wasm_module_internal.js","GET http://127.0.0.1:5173/node_modules/@mediapipe/tasks-vision/wasm/vision_wasm_module_internal.wasm","GET http://127.0.0.1:5173/hand/hand_landmarker.task"] [
+  'ws://127.0.0.1:5173/',
+  'ws://127.0.0.1:5173/',
+  'ws://127.0.0.1:5173/',
+  'ws://127.0.0.1:5173/'
+] external [] attached 4
+logs [["Log.entryAdded","info","http://127.0.0.1:5173/src/hand.worker.js","MORPH blocked non-local or non-GET inference request https://odml.pa.googleapis.com"],["Log.entryAdded","info","http://127.0.0.1:5173/src/hand.worker.js","MORPH blocked non-local or non-GET inference request https://odml.pa.googleapis.com"],["Log.entryAdded","info","http://127.0.0.1:5173/src/hand.worker.js","MORPH blocked non-local or non-GET inference request https://odml.pa.googleapis.com"]]

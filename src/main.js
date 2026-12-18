@@ -1,11 +1,14 @@
 import * as T from 'three'
 import {study} from './study.js'
 import {controls} from './input.js'
+import {setupCamera} from './camera.js'
+let updateCamera
 const $=s=>document.querySelector(s)
-const canvas=$('canvas'),panel=$('aside')
+const canvas=$('#scene'),panel=$('aside')
 function translate(zh){
   document.documentElement.lang=zh?'zh-CN':'en'
   document.querySelectorAll('[data-en]').forEach(el=>el.textContent=zh?el.dataset.zh:el.dataset.en)
+  updateCamera?.()
   $('#language').textContent=zh?'English':'简体中文'
 }
 translate(false)
@@ -29,7 +32,8 @@ if(!gl){
 }else{
   const renderer=new T.WebGLRenderer({canvas,context:gl,alpha:true})
   const camera=new T.PerspectiveCamera(37,1,.1,100)
-  const world=study(),pose=controls(canvas)
+  const world=study(),input=controls(canvas),pose=input.pose
+  updateCamera=setupCamera(input)
   // A sphere centred on the rotation pivot encloses the study in every pose.
   const vertices=world.object.geometry.getAttribute('position')
   const vertex=new T.Vector3()
@@ -40,7 +44,13 @@ if(!gl){
   function resize(){
     camera.aspect=innerWidth/innerHeight
     const halfHeight=innerHeight/2
+    const monitor=$('#camera')
+    const rect=monitor.getBoundingClientRect()
+    const corner=monitor.dataset.state==='open' ? Math.hypot(
+      Math.max(0,innerWidth/2-rect.right),Math.max(0,halfHeight-rect.bottom)
+    ) : Infinity
     const clearance=Math.max(1,Math.min(
+      corner,
       halfHeight-$('strong').getBoundingClientRect().bottom,
       $('#hint').getBoundingClientRect().top-halfHeight
     )-8)
@@ -54,12 +64,14 @@ if(!gl){
   }
   resize()
   window.addEventListener('resize',resize)
+  new ResizeObserver(resize).observe($('#camera'))
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   let t=0,previous=0
   renderer.setAnimationLoop(now=>{
     if(!reduced.matches)t+=Math.min(now-previous,50)*.00028
     previous=now
-    world.object.rotation.set(.42+pose.x+.14*Math.sin(t),-.21+pose.y+.35*Math.sin(t*.73),-.45+t*.19)
+    world.object.rotation.set(.42+pose.x+.14*Math.sin(t),-.21+pose.y+.35*Math.sin(t*.73),-.45+t*.19+pose.roll)
+    world.object.scale.setScalar(pose.scale)
     renderer.render(world.scene,camera)
     if(!$('#report').textContent)$('#report').textContent='WebGL 2 · Three r'+T.REVISION
   })

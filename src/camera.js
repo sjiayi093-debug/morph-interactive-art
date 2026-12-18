@@ -1,0 +1,257 @@
+import {skeleton} from './overlay.js'
+
+const messages={
+  off:['Enable Camera','开启摄像头'],
+  ask:['Video only. Hands are processed locally. MediaPipe attempts to send usage metrics to Google. This preview blocks those requests.','仅请求视频，在本机识别手势。MediaPipe 会尝试向 Google 发送使用和性能指标，本预览会拦截该请求。'],
+  allow:['Continue','继续开启'],cancel:['Cancel','取消'],
+  waiting:['Allow video in your browser','请在浏览器中允许视频权限'],
+  loading:['Loading hand model…','正在加载手部模型…'],
+  stop:['Turn camera off','彻底关闭摄像头'],fold:['Hide preview · tracking stays on','隐藏预览，继续识别'],
+  show:['Show camera preview','展开摄像头预览'],live:['LIVE','实时'],
+  tracking:['Hand detected','已识别手部'],seeking:['Show your hand','请将手放入画面'],
+  mouse:['↔　Drag to rotate','↔　拖动旋转'],
+  wrist:['Turn wrist · pinch · spread hands','转腕 · 捏合 · 双手开合'],
+  compact:['Wrist · pinch · zoom','转腕 · 捏合 · 缩放'],
+  denied:['Camera access denied. Allow video in site settings or drag to rotate.','摄像头权限被拒绝。可在网站设置中允许视频，或拖动旋转。'],
+  busy:['Camera busy or unavailable. Close other camera apps or drag to rotate.','摄像头被占用或无法读取。请关闭其他相机应用，或拖动旋转。'],
+  missing:['No camera found. Connect a camera or drag to rotate.','未找到摄像头。请连接设备，或拖动旋转。'],
+  model:['Hand model unavailable. Retry or drag to rotate.','手部模型加载或运行失败。请重试，或拖动旋转。'],
+  unsupported:['Camera unavailable in this browser. Use localhost in Chrome or drag to rotate.','当前浏览器无法使用摄像头。请在 Chrome 中打开本机地址，或拖动旋转。']
+}
+const $=id=>document.getElementById(id)
+const stopTracks=stream=>stream?.getTracks().forEach(track=>{track.onended=null;track.stop()})
+export function setupCamera(input) {
+  const box=$('camera'),video=$('feed'),overlay=skeleton($('bones'))
+  let session=null,state='off',error='',informed=false
+  const compact=matchMedia('(max-width:740px) and (max-height:500px)')
+  compact.addEventListener('change',()=>view())
+  const live=()=>state==='open'||state==='hidden'
+  const tr=key=>messages[key][document.documentElement.lang==='en'?0:1]
+  function label(id,key) {
+    $(id).title=tr(key)
+    $(id).setAttribute('aria-label',tr(key))
+  }
+  function view() {
+    box.dataset.state=state
+    $('enable').hidden=state!=='off'
+    $('notice').hidden=state!=='ask'
+    $('preview').hidden=!session?.stream
+    $('stop').hidden=!session
+    $('fold').hidden=state!=='open'
+    $('show').hidden=state!=='hidden'
+    $('live').hidden=state!=='open'
+    $('pending').hidden=!['waiting','loading'].includes(state)
+    $('enableText').textContent=tr('off')
+    $('disclosure').textContent=tr('ask')
+    $('allow').textContent=tr('allow')
+    $('cancel').textContent=tr('cancel')
+    $('liveText').textContent=tr('live')
+    $('pending').textContent=$('pending').hidden?'':tr(state)
+    $('cameraError').textContent=error?tr(error):''
+    $('cameraError').hidden=!error
+    $('hint').textContent=tr(live()?(compact.matches?'compact':'wrist'):'mouse')
+    label('enable','off')
+    label('stop','stop')
+    label('fold','fold')
+    label('show','show')
+    const status=tr(box.dataset.tracked==='true'?'tracking':'seeking')
+    $('live').title=status
+    $('show').title=tr('show')+' · '+status
+  }
+  function tracked(found) {
+    if(box.dataset.tracked===String(found)) return
+    box.dataset.tracked=String(found)
+    view()
+  }
+  function pause(s) {
+    s.epoch++
+    if(s.frameId!=null) video.cancelVideoFrameCallback?.(s.frameId)
+    if(s.raf!=null) cancelAnimationFrame(s.raf)
+    s.frameId=s.raf=null
+    s.pending?.bitmap.close()
+    s.pending=null
+    clearTimeout(s.expiry)
+    overlay.clear()
+    input.resetHands('suspended')
+    tracked(false)
+  }
+  function close(reason='') {
+    const s=session
+    session=null
+    state='off'
+    error=reason
+    if(s) {
+      pause(s)
+      clearTimeout(s.watch)
+      stopTracks(s.stream)
+      video.pause()
+      video.srcObject=null
+      if(s.worker) {
+        const worker=s.worker
+        worker.onerror=null
+        if(!s.ready) worker.terminate()
+        else {
+          const deadline=setTimeout(()=>worker.terminate(),350)
+          worker.onmessage=e=>{
+            if(e.data.type==='closed') {
+              clearTimeout(deadline)
+              worker.terminate()
+            }
+          }
+          worker.postMessage({type:'close'})
+        }
+      }
+    }
+    view()
+  }
+  function schedule(s) {
+    if(s!==session || !s.ready || document.hidden || s.frameId!=null || s.raf!=null) return
+    if(video.requestVideoFrameCallback) {
+      s.frameId=video.requestVideoFrameCallback((now,meta)=>capture(s,now,meta.mediaTime))
+    } else {
+      s.raf=requestAnimationFrame(now=>capture(s,now,video.currentTime))
+    }
+  }
+  function send(s,frame) {
+    s.busy=true
+    s.w=frame.bitmap.width
+    s.h=frame.bitmap.height
+    s.worker.postMessage(frame,[frame.bitmap])
+    s.watch=setTimeout(()=>retry(s),4000)
+  }
+  async function capture(s,now,mediaTime) {
+    s.frameId=s.raf=null
+    if(s!==session || document.hidden) return
+    if(video.readyState<2 || s.mediaTime===mediaTime || (mediaTime>s.mediaTime && mediaTime-s.mediaTime<.024)) return schedule(s)
+    s.mediaTime=mediaTime
+    const epoch=s.epoch
+    try {
+      const bitmap=await createImageBitmap(video)
+      if(s!==session || s.epoch!==epoch || document.hidden) {
+        bitmap.close()
+        return schedule(s)
+      }
+      const frame={type:'frame',bitmap,time:now,epoch}
+      // One inference and at most one newer sample. Never build a backlog.
+      if(s.busy) {
+        s.pending?.bitmap.close()
+        s.pending=frame
+      } else send(s,frame)
+      schedule(s)
+    } catch {
+      if(s===session) close('busy')
+    }
+  }
+  function receive(s,data) {
+    if(session!==s) return
+    clearTimeout(s.watch)
+    if(data.type==='error') return retry(s)
+    if(data.type==='ready') {
+      s.ready=true
+      if(state!=='hidden') state='open'
+      view()
+    } else {
+      s.busy=false
+      const {w,h}=s
+      if(s.pending) {
+        const frame=s.pending
+        s.pending=null
+        send(s,frame)
+      }
+      if(data.epoch===s.epoch && !document.hidden) {
+        const now=performance.now()
+        const hands=input.frame(data,now,w,h)
+        tracked(hands.length>0)
+        if(state==='open') overlay.draw(hands,w,h)
+        clearTimeout(s.expiry)
+        s.expiry=setTimeout(()=>{
+          if(s!==session) return
+          input.expire(performance.now())
+          tracked(false)
+          overlay.clear()
+        },165)
+      }
+    }
+    schedule(s)
+  }
+  function startWorker(s,delegate) {
+    clearTimeout(s.watch)
+    s.delegate=delegate
+    const worker=new Worker(new URL('./hand.worker.js',import.meta.url),{type:'module'})
+    s.worker=worker
+    worker.onerror=()=>{if(worker===s.worker) retry(s)}
+    worker.onmessage=e=>{if(worker===s.worker) receive(s,e.data)}
+    s.watch=setTimeout(()=>retry(s),15000)
+    worker.postMessage({type:'init',delegate})
+  }
+  function retry(s) {
+    if(s!==session) return
+    if(s.delegate!=='GPU') return close('model')
+    // Reinitialize in a new JS realm so a failed GPU context cannot be reused.
+    const folded=state==='hidden'
+    pause(s)
+    s.worker.terminate()
+    s.busy=s.ready=false
+    if(!folded) state='loading'
+    view()
+    try { startWorker(s,'CPU') } catch { close('model') }
+  }
+  async function open() {
+    if(session) return
+    if(!navigator.mediaDevices?.getUserMedia) return close('unsupported')
+    const s={epoch:0}
+    session=s
+    state='waiting'
+    error=''
+    view()
+    try {
+      const stream=await navigator.mediaDevices.getUserMedia({
+        audio:false,video:{facingMode:'user',width:{ideal:640},height:{ideal:480},frameRate:{ideal:30,max:30}}
+      })
+      if(s!==session) return stopTracks(stream)
+      s.stream=stream
+      const track=stream.getVideoTracks()[0]
+      if(!track || track.readyState==='ended') return close('missing')
+      track.onended=()=>{if(s===session) close('busy')}
+      state='loading'
+      video.srcObject=stream
+      view()
+      s.watch=setTimeout(()=>{if(session===s) close('model')},20000)
+      await video.play()
+      if(s!==session) return
+      if(!('createImageBitmap' in window) || !('OffscreenCanvas' in window)) return close('unsupported')
+      startWorker(s,'GPU')
+    } catch(e) {
+      if(s!==session) return
+      const reason={NotAllowedError:'denied',SecurityError:'denied',NotFoundError:'missing',
+        OverconstrainedError:'missing',NotReadableError:'busy',AbortError:'busy'}[e.name]
+      close(reason || (s.stream?'model':'busy'))
+    }
+  }
+  $('enable').onclick=()=>{
+    if(informed) return open()
+    state='ask'
+    error=''
+    view()
+    $('allow').focus()
+  }
+  $('allow').onclick=()=>{informed=true;open()}
+  $('cancel').onclick=$('stop').onclick=()=>{close();$('enable').focus()}
+  $('fold').onclick=()=>{state='hidden';overlay.clear();view();$('show').focus()}
+  $('show').onclick=()=>{state='open';view();$('fold').focus()}
+  document.addEventListener('visibilitychange',()=>{
+    if(!session) return
+    if(document.hidden) {
+      if(session.busy) clearTimeout(session.watch)
+      pause(session)
+    } else {
+      const s=session
+      if(s.busy) s.watch=setTimeout(()=>retry(s),4000)
+      schedule(s)
+    }
+  })
+  window.addEventListener('pagehide',()=>close())
+  if(import.meta.hot) import.meta.hot.dispose(()=>close())
+  view()
+  return view
+}
