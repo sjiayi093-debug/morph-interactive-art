@@ -30,9 +30,24 @@ if(!gl){
   const renderer=new T.WebGLRenderer({canvas,context:gl,alpha:true})
   const camera=new T.PerspectiveCamera(37,1,.1,100)
   const world=study(),pose=controls(canvas)
+  // A sphere centred on the rotation pivot encloses the study in every pose.
+  const vertices=world.object.geometry.getAttribute('position')
+  const vertex=new T.Vector3()
+  let radius=0
+  for(let i=0;i<vertices.count;i++){
+    radius=Math.max(radius,vertex.fromBufferAttribute(vertices,i).length())
+  }
   function resize(){
     camera.aspect=innerWidth/innerHeight
-    camera.position.z=7.95/Math.min(1,camera.aspect*1.24)
+    const halfHeight=innerHeight/2
+    const clearance=Math.max(1,Math.min(
+      halfHeight-$('strong').getBoundingClientRect().bottom,
+      $('#hint').getBoundingClientRect().top-halfHeight
+    )-8)
+    const focalLength=halfHeight/Math.tan(T.MathUtils.degToRad(camera.fov/2))
+    const fitDistance=radius*Math.hypot(1,focalLength/clearance)
+    camera.position.z=Math.max(7.95/Math.min(1,camera.aspect*1.24),fitDistance)
+    camera.far=Math.max(100,camera.position.z+radius+1)
     camera.updateProjectionMatrix()
     renderer.setPixelRatio(Math.min(devicePixelRatio,1.5))
     renderer.setSize(innerWidth,innerHeight,false)
