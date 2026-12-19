@@ -1,0 +1,4 @@
+[ 'Gaia', { angle: 0, zoom: 1, bloom: 1, tilt: 0 }, 14 ]
+ring and locked zoom [ -0.8883262486716261, 1, 0 ]
+gravity true
+night 0.997749178458829 []

@@ -54,21 +54,64 @@ export function sky(scene,pivot,material){
     m.scale.set(r,r*1.83,r*.97)
     m.position.set(x,y,z)
     pivot.add(m)
-    shards.push({m,x,y,z,r})
+    shards.push({m,x,y,z,r,velocity:new T.Vector3()})
   }
-  function update(t){
+  const goal=new T.Vector3(),finger=new T.Vector3()
+  let attracted=null,nodeOver=false,grip=false,ringTime=0,previous=0
+  function nearNode(p,range){
+    const h=halo.position
+    return (h.z>0||Math.hypot(h.x,h.y)>384)&&Math.hypot(h.x-p.x,h.y-p.y)<range
+  }
+  function aim(p,range){
+    nodeOver=!!p&&nearNode(p,range)
+    const prev=attracted
+    attracted=null
+    if(nodeOver)return 'ring'
+    if(!p||p.length()<388)return null
+    let closest=range*3
+    for(const s of shards){
+      const d=Math.hypot(s.m.position.x-p.x,s.m.position.y-p.y)
+      if(d<closest || (s===prev&&d<range*4)){attracted=s;closest=d}
+    }
+    if(attracted)finger.copy(p)
+    return attracted?'gravity':null
+  }
+  function tilt(dx,dy){
+    ring.rotation.x=T.MathUtils.clamp(ring.rotation.x-dy*2.9,-1.51,-.36)
+    ring.rotation.z=T.MathUtils.clamp(ring.rotation.z-dx*2.2,-1.18,1.18)
+  }
+  function reset(){
+    ring.rotation.x=-1.215
+    ring.rotation.z=.278
+    ringTime=0
+    grip=nodeOver=false
+    attracted=null
+    for(const s of shards){s.m.position.set(s.x,s.y,s.z);s.velocity.setScalar(0)}
+  }
+  function update(t,dt){
+    if(!grip)ringTime+=(t-previous)*(nodeOver?.13:1)
+    previous=t
+    const size=grip?1.65:nodeOver?1.35:1
+    node.scale.setScalar(size)
+    halo.scale.setScalar(size)
     dust.position.set(pivot.position.x,pivot.position.y,0)
     dust.rotation.z=.004*t
     for(let i=0;i<satellites.length;i++){
-      const a=-1.126+i*2.35+t*(.105+.042*i)
+      const a=-1.126+i*2.35+ringTime*(.105+.042*i)
       satellites[i].position.set(459*Math.cos(a),459*Math.sin(a),0)
     }
     halo.position.copy(node.position).applyQuaternion(ring.quaternion)
     for(const [i,s] of shards.entries()){
       const a=t*(.46+i*.033)+i*1.6
-      s.m.position.set(s.x+9*Math.sin(a),s.y+14*Math.cos(a),s.z+33*Math.cos(a*.71))
+      goal.set(s.x+9*Math.sin(a),s.y+14*Math.cos(a),s.z+33*Math.cos(a*.71))
+      if(attracted===s)goal.set(finger.x+28*Math.sin(2.8*t),finger.y+24*Math.cos(2.8*t),90+26*Math.sin(3*t))
+      // Stable spring with implicit damping, including slow background frames.
+      const omega=attracted===s?17:8
+      s.velocity.addScaledVector(goal.sub(s.m.position),omega*omega*dt).multiplyScalar(1/(1+omega*dt)**2)
+      s.m.position.addScaledVector(s.velocity,dt)
       s.m.rotation.set(.12*Math.cos(a),.24*Math.sin(a*.89),-.69+.19*Math.sin(a))
     }
   }
-  return {ring,shards,halo,node,track,dust,update}
+  return {ring,shards,halo,node,track,dust,update,aim,tilt,nearNode,reset,
+    set grip(v){grip=v},get attracted(){return !!attracted}}
 }

@@ -117,6 +117,7 @@ if(!gl){
     cancelFlight(){this.world.cancelFlight?.()},
     setIntent(mode){this.world.setIntent?.(mode)}
   }
+  input.events.addEventListener('handSample',({detail:d})=>{if(activeIndex===1)hub.world.sample(d.hands,d.time)})
   input.events.addEventListener('intentChange',e=>hub.setIntent(e.detail.mode))
   // Mouse, touch and pointing-hand paths for Gaia drag and Lumina string crossing.
   const lastPoint=new Map()
@@ -171,6 +172,7 @@ if(!gl){
     refreshWorldUI()
     updateGuide(performance.now())
   }
+  $('#gaiaNight').onclick=()=>{if(activeIndex===1)hub.world.toggleNight()}
   $('#clearLinks').onclick=()=>{if(activeIndex===1&&!hub.busy)hub.world.paths.clear()}
   $('#left').onclick=()=>setWorld(activeIndex-1)
   $('#right').onclick=()=>setWorld(activeIndex+1)

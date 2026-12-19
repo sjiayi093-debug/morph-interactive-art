@@ -143,6 +143,7 @@ export function controls(canvas,{pullOnly=false,expressive=false,handRotation=tr
     frame(result,time,w,h) {
       if(active.size) return []
       const hands=gestures.frame(result,time,w,h)
+      if(expressive)emit('handSample',{hands:gestures.hands,time})
       if(pullOnly && hands.length!==gestures.hands.length) {
         // Break the lock on the first missing detection. The underlying tracker
         // still keeps its grace period, so a closed pinch cannot relatch.

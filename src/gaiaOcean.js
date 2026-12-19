@@ -97,6 +97,15 @@ void main(){
   vec3 col=mix(water,silver,land);
   col+=shore*vec3(.24,.26,.31)*smoothstep(.19,.42,h.r);
   col+=vec3(.035,.16,.37)*band(f-.77,.054);
+  if(night>.001){
+    vec2 grid=U*vec2(330.,165.);
+    float seed=fract(sin(dot(floor(grid),vec2(127.1,311.7)))*43758.545);
+    float dotLight=band(length(fract(grid)-.5),.114)*smoothstep(.72,.98,seed);
+    vec3 city=vec3(.37,.71,1.)*dotLight*land*(.67+.33*sin(t+seed*12.));
+    vec3 nocturne=mix(water*vec3(.53,.42,.92)+vec3(.013,.002,.041),silver*vec3(.21,.27,.41),land);
+    nocturne+=vec3(.18,.51,.97)*shore*(.52+.28*sin(4.*q.x+q.y+t*.56));
+    col=mix(col,nocturne+city,night);
+  }
   for(int i=0;i<3;i++){
     float age=clock-pulses[i].w;
     if(age>=0.&&age<2.2){
