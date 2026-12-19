@@ -1,6 +1,6 @@
 mouse rotate + wheel {
-  angle: 0.8639334506068987,
-  zoom: 1.22889997559687,
+  angle: 0.8639334260451084,
+  zoom: 1.2288994579667543,
   bloom: 1,
   open: 1,
   held: 0,
@@ -8,7 +8,7 @@ mouse rotate + wheel {
   enabled: false
 }
 open and sound {
-  angle: 5.08479146167469e-25,
+  angle: 3.8083198051666706e-25,
   zoom: 1.0000000000000004,
   bloom: 1,
   open: 1,
@@ -17,7 +17,7 @@ open and sound {
   enabled: true
 }
 two touch zoom {
-  angle: 6.137644097469129e-46,
+  angle: 3.472500878822551e-46,
   zoom: 1.3186460427289215,
   bloom: 1,
   open: 1,
@@ -26,8 +26,8 @@ two touch zoom {
   enabled: false
 }
 two touch pulls {
-  angle: 7.353426801123133e-51,
-  zoom: 1.0000144860487608,
+  angle: 5.516813966624521e-51,
+  zoom: 1.0000185818636387,
   bloom: 1,
   open: 1,
   held: 2,

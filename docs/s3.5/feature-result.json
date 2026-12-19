@@ -1,6 +1,6 @@
 {
  "url": "http://127.0.0.1:5173/?inspect",
- "time": "2026-12-19T09:20:43.354Z",
+ "time": "2026-12-19T09:38:24.491Z",
  "steps": {
   "pluck1": {
    "plucks": 1,
@@ -191,9 +191,9 @@
    "markerHidden": true,
    "markerClass": "tip"
   },
-  "superDurationMs": 5399,
+  "superDurationMs": 5419,
   "superEndedReset": [
-   5398,
+   5418,
    false,
    true
   ],

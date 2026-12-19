@@ -1,19 +1,27 @@
 import * as T from 'three'
 import {silver} from './silver.js'
 
-const {sin,cos,exp,PI}=Math
+const {sin,cos,exp,PI,sqrt,min,max}=Math
 const smooth=(a,b,x)=>T.MathUtils.smoothstep(x,a,b)
+const UP=new T.Vector3(0,1,0),VEL=new T.Vector3(),POS=new T.Vector3(),QUAT=new T.Quaternion()
+function seeded(seed){
+  let s=seed>>>0
+  return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}
+}
 
 // A living mercury bead condenses in the heart when the flower closes and
-// bursts into droplets that curl home when the hand opens again.
+// bursts when the hand opens. Droplets follow one-way ballistic arcs with
+// drag, gravity and speed-based stretch, then shrink away like vaporised
+// silver: nothing snaps back to the heart.
 export function mercury(root){
   const group=new T.Group()
   group.name='mercury'
   group.position.set(570,-405,178)
   root.add(group)
-  const material=silver(.18,1.8,0),sparkMat=silver(.04,2.6,0)
+  const material=silver(.18,1.8,0),sparkMat=silver(.03,2.6,0)
+  sparkMat.uniforms.charge.value=.85
   const ball=new T.SphereGeometry(1,36,24)
-  const small=new T.SphereGeometry(1,20,14)
+  const small=new T.SphereGeometry(1,18,12)
   const orb=new T.Mesh(ball,material)
   orb.name='mercuryOrb'
   group.add(orb)
@@ -24,30 +32,72 @@ export function mercury(root){
     group.add(m)
     blobs.push({m,phase:i*2.1+.4,radius:100+i*22,size:13+i*4})
   }
-  const shards=[]
-  for(let i=0;i<26;i++){
+  const rand=seeded(20261219)
+  const DROPS=16,DURATION=1.9,GRAV=540
+  const drops=[]
+  for(let i=0;i<DROPS;i++){
     const m=new T.Mesh(small,sparkMat)
+    m.name='mercuryDrop'
     m.visible=false
     group.add(m)
-    const a=i*2.399963+.7,ring=.35+.65*((i%5)/4),up=(i%3-1)*.35
-    shards.push({m,dir:new T.Vector3(cos(a)*ring,-sin(a)*ring+up*.4+.15,sin(i*1.7)*.6),
-      speed:190+((i*53)%125),size:4+((i*37)%9),spin:(i%2?1:-1)*(1.5+(i%4)*.5),delay:(i%6)*.014})
+    const ang=(i/DROPS)*PI*2+(rand()-.5)*.55
+    const speed=360+rand()*600
+    const k=1.25+rand()*.48
+    drops.push({
+      m,vx:cos(ang)*speed,vy:sin(ang)*speed*.72+90,vz:(rand()-.5)*240,
+      r:5.2+Math.pow(rand(),1.7)*9.6,life:.95+rand()*.62,delay:(i%5)*.011,
+      k,gy:GRAV/k,spin:(rand()-.5)*6,phase:rand()*6
+    })
   }
-  const DURATION=1.95
+  // Fine silver mist rides on a single additive point cloud (one draw call).
+  const MIST=96
+  const mistPos=new Float32Array(MIST*3),mistAlpha=new Float32Array(MIST),mistSize=new Float32Array(MIST)
+  const mistGeo=new T.BufferGeometry()
+  mistGeo.setAttribute('position',new T.BufferAttribute(mistPos,3).setUsage(T.DynamicDrawUsage))
+  mistGeo.setAttribute('alpha',new T.BufferAttribute(mistAlpha,1).setUsage(T.DynamicDrawUsage))
+  mistGeo.setAttribute('size',new T.BufferAttribute(mistSize,1).setUsage(T.DynamicDrawUsage))
+  const pixelRatio=min(globalThis.devicePixelRatio||1,1.5)
+  const mistMat=new T.ShaderMaterial({
+    uniforms:{uPixelRatio:{value:pixelRatio}},
+    vertexShader:`attribute float alpha;attribute float size;varying float vA;uniform float uPixelRatio;
+void main(){vA=alpha;vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;gl_PointSize=size*uPixelRatio;}`,
+    fragmentShader:`varying float vA;
+void main(){vec2 p=gl_PointCoord-.5;float r=length(p);if(r>.5)discard;float core=exp(-r*r*18.);float halo=(1.-smoothstep(0.,.5,r))*.34;gl_FragColor=vec4(vec3(.9,.94,1.)*(core+halo),(core*.9+halo)*vA);}`,
+    transparent:true,depthWrite:false,blending:T.AdditiveBlending
+  })
+  const mist=new T.Points(mistGeo,mistMat)
+  mist.name='mercuryMist'
+  mist.frustumCulled=false
+  mist.visible=false
+  group.add(mist)
+  const sparks=[]
+  for(let i=0;i<MIST;i++){
+    const ang=rand()*PI*2,speed=240+rand()*680,k=1.05+rand()*1.2
+    sparks.push({
+      vx:cos(ang)*speed,vy:sin(ang)*speed*.7+70+rand()*110,vz:(rand()-.5)*260,
+      k,gy:360/k,life:.5+rand()*.6,delay:rand()*.06,size:2.8+rand()*6.2,bright:.65+rand()*.55
+    })
+  }
   let age=-1,strength=1,level=0,pulse=0,reducedBurst=false
   function burst(s=1,reduced=false){
     if(age>=0)return false
     age=0;strength=s;reducedBurst=reduced;pulse=1
+    mist.visible=true
     return true
+  }
+  function ballistic(p,at,out){
+    const e=1-exp(-p.k*at),inv=1/p.k
+    out.set(p.vx*e*inv,(p.vy+p.gy)*e*inv-p.gy*at,p.vz*e*inv)
+    return out
   }
   function update(dt,t,collapse=0){
     level+=(collapse-level)*(1-exp(-dt*9))
     if(age>=0){
       age+=dt
-      if(age>=DURATION){age=-1;pulse=0}
-      else {
-        const k=Math.max(0,Math.min(1,age/DURATION))
-        pulse=strength*Math.pow(1-k,1.5)
+      if(age>=DURATION){age=-1;pulse=0;mist.visible=false}
+      else{
+        pulse=strength*exp(-age*5.5)*min(1,age/.035)
+        mist.visible=true
       }
     }
     const show=level>.002||age>=0
@@ -59,8 +109,9 @@ export function mercury(root){
     const wob2=1+.045*cos(t*1.7+.6)
     let orbScale=(28+58*grow)*wob
     if(age>=0){
-      const swell=sin(PI*Math.min(1,age/.5))
-      orbScale*=1+reach*.58*swell-smooth(.22,.68,age)*.95
+      // Quick liquid "pinch off": a short swell then the bead collapses.
+      const kick=min(1,age/.075)
+      orbScale*=(1+reach*.22*kick*exp(-max(0,age-.05)*10))*(1-smooth(.045,.30,age)*.97)
     }
     orb.visible=orbScale>.8
     orb.scale.set(orbScale*wob2,orbScale*wob*.98,orbScale)
@@ -68,30 +119,43 @@ export function mercury(root){
     for(const b of blobs){
       const a=t*(.7+b.phase*.13)+b.phase
       const orbit=smooth(.25,1,level)*(.55+.45*sin(t*.8+b.phase))
-      const rr=b.radius*orbit*(1+(age>=0?.35:0))
+      const rr=b.radius*orbit
       b.m.position.set(cos(a)*rr,sin(a*.83+b.phase)*rr*.62+sin(t*1.3+b.phase)*8,sin(a*.67)*rr*.35)
       const s=b.size*(.4+.6*smooth(.15,.8,level))*(1+.12*sin(t*2.6+b.phase))
-      b.m.scale.setScalar(Math.max(.01,s))
+      b.m.scale.setScalar(max(.01,s))
       b.m.visible=level>.03&&age<0
     }
     if(age>=0){
-      for(const s of shards){
-        const at=age-s.delay
-        if(at<=0||at>=DURATION){s.m.visible=false;continue}
-        s.m.visible=true
-        const k=at/DURATION
-        const out=sin(Math.min(1,k/.42)*PI*.5),back=smooth(.42,.95,k)
-        const r=out*(1-back*.96)*s.speed*reach
-        const swirl=at*(1.3+s.spin*.4)
-        s.m.position.set(
-          s.dir.x*r*cos(swirl*.35)-s.dir.y*r*sin(swirl*.35)*.6+s.dir.x*26,
-          s.dir.y*r*.7+s.dir.x*r*sin(swirl*.35)*.6+sin(k*PI)*34+s.dir.y*26,
-          s.dir.z*r+sin(k*PI)*70*reach+18)
-        s.m.scale.setScalar(Math.max(.01,s.size*(1-k*.35)*(1+.25*sin(k*PI))*reach))
-        s.m.rotation.set(at*s.spin,at*s.spin*.7,0)
+      for(const d of drops){
+        const at=age-d.delay
+        if(at<=0||at>=d.life){d.m.visible=false;continue}
+        d.m.visible=true
+        const frac=min(1,at/d.life),e=1-exp(-d.k*at),inv=1/d.k
+        d.m.position.set(d.vx*e*inv,(d.vy+d.gy)*e*inv-d.gy*at,150+d.vz*e*inv)
+        // Stretch along the velocity vector, conserves volume while cooling.
+        VEL.set(d.vx*e,(d.vy+d.gy)*e-d.gy,d.vz*e)
+        const speed=VEL.length()
+        if(speed>1e-3){VEL.multiplyScalar(1/speed);QUAT.setFromUnitVectors(UP,VEL);d.m.quaternion.copy(QUAT)}
+        const st=1+min(1.2,speed/230)*.82*(1-frac*.35)
+        const base=d.r*Math.pow(1-frac,.42)*reach
+        d.m.scale.set(base/sqrt(st),base*st,base/sqrt(st))
       }
-    } else for(const s of shards)s.m.visible=false
+      for(let i=0;i<MIST;i++){
+        const s=sparks[i],at=age-s.delay
+        if(at<=0||at>=s.life){mistAlpha[i]=0;mistPos[i*3]=mistPos[i*3+1]=mistPos[i*3+2]=0;continue}
+        ballistic(s,at,POS)
+        mistPos[i*3]=POS.x*reach;mistPos[i*3+1]=POS.y*reach;mistPos[i*3+2]=165+POS.z*reach
+        const frac=at/s.life
+        mistAlpha[i]=s.bright*Math.pow(1-frac,1.55)*strength
+        mistSize[i]=s.size*(1-frac*.45)
+      }
+      mistGeo.attributes.position.needsUpdate=true
+      mistGeo.attributes.alpha.needsUpdate=true
+      mistGeo.attributes.size.needsUpdate=true
+    } else {
+      for(const d of drops)if(d.m.visible)d.m.visible=false
+    }
   }
-  return {group,update,burst,
+  return {group,update,burst,drops,mist,
     get level(){return level},get age(){return age},get pulse(){return pulse},get visible(){return group.visible}}
 }

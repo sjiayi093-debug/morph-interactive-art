@@ -1,10 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {OrthographicCamera,Vector3} from 'three'
+import {OrthographicCamera,Vector3,Group} from 'three'
 import {couture} from '../src/couture.js'
 import {ribbon} from '../src/ribbon.js'
 import {bindPull} from '../src/bindPull.js'
 import {metalSound} from '../src/metalSound.js'
+import {mercury} from '../src/mercury.js'
 
 function rig(){
   const camera=new OrthographicCamera(0,1672,0,-941,1,4000)
@@ -218,11 +219,11 @@ test('S3.5 synthetic: bindPull routes empty pinches to the ribbon and pointing f
   assert.equal(pull.held,false)
 })
 
-test('S3.5 synthetic: new sound cues stay silent until opt-in and do not throw',async()=>{
+test('S3.5 synthetic: new sound cues stay silent until opt-in and decay quickly without a low drone',async()=>{
   const make=()=>{
-    const state={starts:0}
-    const param=()=>({exponentialRampToValueAtTime(){},setTargetAtTime(){},setValueAtTime(){},linearRampToValueAtTime(){},cancelAndHoldAtTime(){}})
-    const node=()=>({threshold:param(),ratio:param(),attack:param(),release:param(),Q:param(),gain:param(),frequency:param(),pan:param(),detune:param(),connect(next){return next},start(){state.starts++},stop(){}})
+    const state={starts:0,stops:[]}
+    const param=()=>({value:0,exponentialRampToValueAtTime(){},setTargetAtTime(){},setValueAtTime(){},linearRampToValueAtTime(){},cancelAndHoldAtTime(){}})
+    const node=()=>({threshold:param(),ratio:param(),attack:param(),release:param(),Q:param(),gain:param(),frequency:param(),pan:param(),detune:param(),connect(next){return next},start(){state.starts++},stop(t){state.stops.push(t)}})
     const sound=metalSound(()=>({currentTime:0,state:'running',sampleRate:480,
       createGain:node,createOscillator:node,createStereoPanner:node,createBiquadFilter:node,
       createConvolver:node,createDynamicsCompressor:node,createBufferSource:node,
@@ -231,22 +232,28 @@ test('S3.5 synthetic: new sound cues stay silent until opt-in and do not throw',
   }
   {
     const {sound,state}=make()
-    sound.setResonance(.8)
     sound.pluck(0)
     sound.burst()
+    sound.tier(0)
     assert.equal(state.starts,0)
     assert.equal(await sound.toggle(),true)
     const base=state.starts
     sound.pluck(0,-.3,.9)
     assert.ok(state.starts-base>=3,'pluck uses fundamental and overtones')
-    const afterPluck=state.starts
+    assert.ok(state.stops.every(t=>t<=1.8),'pluck voices release')
+    const afterPluck=state.starts,stopsAfterPluck=state.stops.length
     sound.burst()
-    assert.ok(state.starts-afterPluck>=4,'burst adds swell and sparkles')
+    assert.ok(state.starts-afterPluck>=6,'burst adds pop and sparkles')
+    const burstStops=state.stops.slice(stopsAfterPluck)
+    assert.ok(Math.max(...burstStops)<=.5,'burst stops within half a second')
+    const afterBurst=state.starts,stopsAfterBurst=state.stops.length
+    sound.tier(0);sound.tier(1);sound.tier(2)
+    assert.ok(state.starts-afterBurst>=6,'tier adds a short chime')
+    assert.ok(Math.max(...state.stops.slice(stopsAfterBurst))<=.55,'tier chime is short')
     sound.pluck(99) // clamps to a valid voice
-    sound.setResonance(1)
     assert.equal(await sound.toggle(),false)
     const muted=state.starts
-    sound.pluck(2);sound.burst();sound.cue('supernova')
+    sound.pluck(2);sound.burst();sound.tier(0);sound.cue('supernova')
     assert.equal(state.starts,muted)
   }
   for(const kind of ['ribbon','charged','supernova']){
@@ -254,5 +261,54 @@ test('S3.5 synthetic: new sound cues stay silent until opt-in and do not throw',
     assert.equal(await sound.toggle(),true)
     sound.cue(kind)
     assert.ok(state.starts>=4,kind)
+    assert.ok(Math.max(...state.stops)<=(kind==='supernova'?3.6:1.4),kind+' releases')
   }
+  // The ambient bed keeps its original gain: there is no resonance boost or
+  // filter sweep to leave a persistent hum after interacting.
+  {
+    const {sound,state}=make()
+    assert.equal(await sound.toggle(),true)
+    const before=state.stops.length
+    sound.space(1,1,0)
+    assert.equal(state.stops.length,before)
+  }
+})
+
+test('S3.5 synthetic: mercury burst droplets travel one way, stretch and vanish without retracting',()=>{
+  const root=new Group()
+  const fx=mercury(root)
+  fx.update(1/60,0,0)
+  assert.equal(fx.group.visible,false)
+  assert.equal(fx.burst(),true)
+  assert.equal(fx.burst(),false)
+  const drops=fx.drops.map(d=>d.m)
+  assert.equal(drops.length,16)
+  assert.equal(drops.filter(d=>d.name==='mercuryDrop').length,16)
+  let t=0
+  const xs=new Map()
+  let visibleMax=0
+  for(let i=0;i<116;i++){
+    t+=1/60
+    fx.update(1/60,t,0)
+    const visible=drops.filter(d=>d.visible)
+    visibleMax=Math.max(visibleMax,visible.length)
+    assert.ok(drops.every(d=>[d.position.x,d.position.y,d.position.z,d.scale.x,d.scale.y,d.scale.z].every(Number.isFinite)))
+    if(i===20)for(const d of visible)xs.set(d,d.position.x)
+    if(i===40){
+      // Horizontal travel keeps moving outward under drag; nothing comes back.
+      for(const d of visible){
+        if(xs.has(d))assert.ok(Math.abs(d.position.x)>=Math.abs(xs.get(d))-.001,'drop moves outward')
+      }
+    }
+    if(i===50){
+      // Stretched along velocity rather than spherical.
+      assert.ok(visible.some(d=>Math.abs(d.scale.y/Math.max(1e-6,d.scale.x)-1)>.15))
+    }
+  }
+  assert.ok(visibleMax>=10,'most droplets visible in flight')
+  assert.equal(drops.some(d=>d.visible),false,'all droplets gone by end of burst, none left looping')
+  assert.equal(fx.mist.visible,false)
+  assert.equal(fx.age,-1)
+  const alpha=fx.mist.geometry.attributes.alpha.array
+  assert.ok(alpha.every(a=>Number.isFinite(a)))
 })

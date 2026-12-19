@@ -1,7 +1,7 @@
 // D-major pentatonic voicing. One opt-in graph with separate room and action buses.
 // Keep the S3 factory name so older saved tests and controls can still import it.
 export function metalSound(createContext=()=>new AudioContext()) {
-  let ctx,master,air,bed,actions,enabled=false,paused=false,pending=false,resonance=0
+  let ctx,master,air,bed,actions,enabled=false,paused=false,pending=false
   const active=new Map(),voices=new Set(),pads=[]
   const notes=[146.83,220,293.66,329.63,369.99,440,493.88,587.33,659.25,739.99,880,987.77,1174.66]
   const now=()=>ctx.currentTime
@@ -23,7 +23,6 @@ export function metalSound(createContext=()=>new AudioContext()) {
     }
     return b
   }
-  let noiseFilter=null
   function init(){
     ctx=createContext()
     const limiter=ctx.createDynamicsCompressor()
@@ -38,7 +37,6 @@ export function metalSound(createContext=()=>new AudioContext()) {
     filter.frequency.value=2450
     filter.Q.value=.4
     filter.connect(master)
-    noiseFilter=filter
     bed=output(filter,.64)
     actions=output(filter,.86)
     const room=ctx.createConvolver()
@@ -155,40 +153,57 @@ export function metalSound(createContext=()=>new AudioContext()) {
       v.osc.stop(t+decay*2.3+.1)
     }
   }
-  // Fist condenses the mercury orb; opening bursts it back into bloom.
+  // Fist condenses the mercury orb; opening bursts it with a quick pop and
+  // dry silver sparkles that die away within half a second (no low drone).
   function burst(){
-    if(!live()||voices.size>16)return
+    if(!live()||voices.size>18)return
     const t=now()
-    const low=tone(notes[0]*.5,-.1,actions,t)
-    low.g.setValueAtTime(0,t)
-    low.g.linearRampToValueAtTime(.16,t+.07)
-    low.g.setTargetAtTime(0,t+.1,.34)
-    low.osc.stop(t+1.7)
-    for(const [i,n] of [2,4,5,7,9,12].entries()){
+    const pop=tone(240,-.06,actions,t)
+    pop.osc.frequency.setValueAtTime(250,t)
+    pop.osc.frequency.exponentialRampToValueAtTime(118,t+.15)
+    pop.g.setValueAtTime(0,t)
+    pop.g.linearRampToValueAtTime(.105,t+.007)
+    pop.g.setTargetAtTime(0,t+.028,.05)
+    pop.osc.stop(t+.42)
+    const spray=[4,5,7,9,12,9,7,12]
+    for(const [i,n] of spray.entries()){
       if(voices.size>24)break
-      const at=t+i*.028,v=tone(notes[n],.5*Math.sin(i*1.7),actions,at)
+      const at=t+.008+i*.017,v=tone(notes[n],.45*Math.sin(i*1.9),actions,at)
       v.g.setValueAtTime(0,at)
-      v.g.linearRampToValueAtTime(.085,at+.012)
-      v.g.setTargetAtTime(0,at+.018,.22)
-      v.osc.stop(at+1.25)
+      v.g.linearRampToValueAtTime(.04,at+.007)
+      v.g.setTargetAtTime(0,at+.012,.06)
+      v.osc.stop(at+.36)
     }
   }
-  function setResonance(x){
-    resonance=Math.max(0,Math.min(1,x||0))
-    if(noiseFilter)noiseFilter.frequency.setTargetAtTime(2450+resonance*950,now(),.35)
+  // Short tier chime for resonance progress; no sustained pad or filter boost.
+  const tierNotes=[4,5,7]
+  function tier(i=0,pan=0){
+    if(!live()||voices.size>23)return
+    const t=now(),hz=notes[tierNotes[Math.max(0,Math.min(tierNotes.length-1,Math.round(i)))]]
+    const v=tone(hz,Math.max(-.7,Math.min(.7,pan)),actions,t)
+    v.g.setValueAtTime(0,t)
+    v.g.linearRampToValueAtTime(.05,t+.012)
+    v.g.setTargetAtTime(0,t+.018,.075)
+    v.osc.stop(t+.5)
+    const w=tone(hz*2,pan*.4,actions,t)
+    w.g.setValueAtTime(0,t)
+    w.g.linearRampToValueAtTime(.016,t+.008)
+    w.g.setTargetAtTime(0,t+.013,.055)
+    w.osc.stop(t+.38)
   }
   const phrases={close:[5,4,2,0],bloom:[0,2,4,5,7,9],scatter:[7,10,8,12,9,11],gather:[5,2,4,0],
-    ribbon:[5,9,7,12],charged:[2,5,9,12],supernova:[0,2,4,5,7,9,12,9,7,12]}
+    ribbon:[5,9,7,12],charged:[5,9,7,12],supernova:[4,5,7,9,12,9,7,12,9,7]}
   function cue(kind){
     if(!live())return
-    const dust=kind==='scatter',delay=dust?.061:kind==='gather'?.058:.155
+    const dust=kind==='scatter',short=kind==='ribbon'||kind==='charged'
+    const delay=dust?.061:kind==='gather'?.058:short?.085:.155
     for(const [i,n] of phrases[kind].entries()){
       if(voices.size>=22)break
       const at=now()+i*delay,v=tone(notes[n],.52*Math.sin(i*2),actions,at)
       v.g.setValueAtTime(0,at)
-      v.g.linearRampToValueAtTime(dust?.046:.109,at+(dust?.027:.095))
-      v.g.setTargetAtTime(0,at+(dust?.031:.105),dust?.16:.36)
-      v.osc.stop(at+2.15)
+      v.g.linearRampToValueAtTime(dust?.046:short?.07:.109,at+(dust?.027:short?.05:.095))
+      v.g.setTargetAtTime(0,at+(dust?.031:short?.06:.105),dust?.16:short?.2:.36)
+      v.osc.stop(at+(short?1.05:2.15))
     }
   }
   let previous=-1
@@ -197,7 +212,7 @@ export function metalSound(createContext=()=>new AudioContext()) {
     previous=now()
     for(const [i,v] of pads.entries()){
       const bloom=(.5+.5*Math.sin(t*(.26+i*.037)+i*2.5))**3
-      const amount=(i<2?.026:.013*zoom)*(1+resonance*.85)+(i===2&&resonance>.6?resonance*.009:0)
+      const amount=i<2?.026:.013*zoom
       v.g.setTargetAtTime(amount*bloom+Math.max(0,zoom-1)*.009,now(),.35)
     }
     air.gain.setTargetAtTime(Math.min(.084,Math.max(0,Math.abs(spin)-.32)*.04),now(),.16)
@@ -212,5 +227,5 @@ export function metalSound(createContext=()=>new AudioContext()) {
     paused=false
     if(enabled)soften(master.gain,.31,.17)
   }
-  return {toggle,strike,release,tension,space,cue,pluck,burst,setResonance,silence,resume,get enabled(){return enabled}}
+  return {toggle,strike,release,tension,space,cue,pluck,burst,tier,silence,resume,get enabled(){return enabled}}
 }

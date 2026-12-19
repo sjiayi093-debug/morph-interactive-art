@@ -90,7 +90,10 @@ void main(){
  film+=.38*soft(r.y-.39,.14)*soft(r.z+.28,.27)*detail;
  film*=.26+.43*smoothstep(.11,.44,abs(r.z));
  film*=1.+charge*1.45;
- col+=film*(.17+.43*cos(28.*r.y+19.*r.x+phase+vec3(.0,2.1,4.2)));
+ // Neutral silver sheen: keep the polished-metal glints but drop the
+ // thin-film rainbow phase so petals stay liquid silver.
+ float filmSheen=.5+.5*cos(28.*r.y+19.*r.x+phase);
+ col+=film*(.04+.30*filmSheen)*vec3(.86,.89,.95);
  float lip=detail*(1.-smoothstep(.0,.11,border));
  col+=vec3(.23,.12,.01)*soft(r.z+.22,.105)*(lip+fres);
  col+=vec3(.06,.11,.28)*soft(r.z+.05,.09)*(lip+fres);
@@ -98,8 +101,8 @@ void main(){
  col*=1.-.21*soft(r.y-.2,.104)*lip;
  float warm=detail*soft(length(vP.xy-vec2(573.,-567.)),164.);
  float vein=soft(r.y-r.x*.28-.24,.72);
- col+=warm*vec3(.179,.127,.044)*(.5+.5*r.y)*(1.+charge*2.1);
- col+=charge*(.09+.10*vein)*vec3(.99,.94,.84);
+ col+=warm*vec3(.179,.127,.044)*(.5+.5*r.y)*(1.+charge*.7);
+ col+=charge*(.085+.10*vein)*vec3(.88,.92,.98);
  col*=mix(1.,.57+.43*smoothstep(0.,.42,u),detail);
  col+=fres*vec3(.18,.17,.15)+edge*(.115+.15*r.y);
  col+=.22*detail*(1.-smoothstep(0.,.004,border));

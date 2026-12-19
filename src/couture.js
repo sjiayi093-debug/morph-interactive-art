@@ -57,7 +57,7 @@ export function couture(camera,sound,marker,second) {
   const ornaments=details(root),flight=scatter(surfaces,sound)
   const orb=mercury(root),ribbonFx=ribbon(scene)
   let intent='IDLE',preview=null
-  let plucks=0,charge=0,chargeIdle=0,chargeGlow=0,chargeCue=false,resClock=0,resSent=-1
+  let plucks=0,charge=0,chargeTier=0,chargeIdle=0,chargeGlow=0,chargeCue=false
   let echoAge=99,echoStrength=0,echoMax=0,echoFade=0,burstCount=0
   let ribbonActive=false,ribbonMax=0
   const pluckGate=new Map(),ribbonPoints=new Map()
@@ -68,6 +68,10 @@ export function couture(camera,sound,marker,second) {
     if(v<=0||charge>=1)return
     chargeIdle=0
     charge=Math.min(1,charge+v)
+    while(chargeTier<3&&charge>=.25*(chargeTier+1)){
+      sound.tier?.(chargeTier)
+      chargeTier++
+    }
     if(charge>=1&&!chargeCue){chargeCue=true;sound.cue?.('charged')}
   }
   function fireEcho(s){echoAge=0;echoMax=s;echoStrength=s}
@@ -241,7 +245,7 @@ export function couture(camera,sound,marker,second) {
     hover(null)
     freeze()
     if(isSuper){
-      charge=0;chargeCue=false;chargeIdle=0
+      charge=0;chargeTier=0;chargeCue=false;chargeIdle=0
       fireEcho(1.25)
     }
     return true
@@ -264,7 +268,7 @@ export function couture(camera,sound,marker,second) {
   function reset(){
     handZoom=false;flight.clear();turn=0;angle=Math.atan2(Math.sin(angle),Math.cos(angle));open=scale=1;reachedClosed=false
     orbPrimed=false;prevBloom=1;suppressBurst=true;ribbonPoints.clear();ribbonActive=false;ribbonFx.clear();pluckGate.clear()
-    charge=chargeGlow=0;chargeCue=false;chargeIdle=0;echoAge=99;echoStrength=0;lean.amount=0;lean.x=lean.y=lean.z=0
+    charge=chargeGlow=0;chargeTier=0;chargeCue=false;chargeIdle=0;echoAge=99;echoStrength=0;lean.amount=0;lean.x=lean.y=lean.z=0
   }
   let prevBloom=1,orbPrimed=false,suppressBurst=false
   function pose(dt) {
@@ -300,11 +304,6 @@ export function couture(camera,sound,marker,second) {
     chargeIdle=ribbonActive?0:chargeIdle+dt
     if(chargeIdle>5&&charge<1)charge=Math.max(0,charge-.028*dt)
     chargeGlow+=(charge-chargeGlow)*(1-Math.exp(-dt*6))
-    resClock+=dt
-    if(resClock>.12){
-      resClock=0
-      if(Math.abs(chargeGlow-resSent)>.01){resSent=chargeGlow;sound.setResonance?.(chargeGlow)}
-    }
     // Closing into a fist condenses the mercury orb; opening bursts it.
     const collapse=1-smooth(0,.38,bloom)
     if(suppressBurst){

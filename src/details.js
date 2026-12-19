@@ -81,12 +81,15 @@ export function details(scene) {
     }
     for(let i=0;i<drops.length;i++) {
       const {m,x,y,z,angle,w,h,rate}=drops[i],a=t*rate+i*1.78
-      const reach=.69+.31*open+.19*flight+burst*(.62+.3*sin(i*2.1))
-      const s=1+.32*burst+.18*hop*(.5+.5*sin(i*1.7))
-      m.position.set(570+(x-570)*reach+10*sin(a*.74)+4*cos(a)+burst*64*cos(i*1.9),
-        -475+(475-y)*reach+16*cos(a)+burst*54*sin(i*2.3)-burst*burst*42-hop*34*(.55+.45*sin(i*2.1+.6)),
-        z+47*sin(a)+burst*92*sin(i*1.3+.4)+hop*22*cos(i*1.4))
-      m.rotation.set(.17*sin(a)+burst*2.1*sin(i)+hop*.9*sin(i*1.6),.22*cos(a*.64)+burst*1.4*cos(i*.7),angle+.19*sin(a*.8)+hop*1.1*cos(i))
+      // A brief shock only nudges the drifting droplets; they never fly out
+      // and rewind in step with the burst.
+      const shock=burst*Math.min(1,burst*2.2)
+      const reach=.69+.31*open+.19*flight+shock*(.035+.025*sin(i*2.1))
+      const s=1+.055*shock*(.5+.5*sin(i*1.7))+.18*hop*(.5+.5*sin(i*1.7))
+      m.position.set(570+(x-570)*reach+10*sin(a*.74)+4*cos(a)+shock*11*cos(i*1.9),
+        -475+(475-y)*reach+16*cos(a)+shock*9*sin(i*2.3)-hop*34*(.55+.45*sin(i*2.1+.6)),
+        z+47*sin(a)+shock*14*sin(i*1.3+.4)+hop*22*cos(i*1.4))
+      m.rotation.set(.17*sin(a)+shock*.5*sin(i)+hop*.9*sin(i*1.6),.22*cos(a*.64)+shock*.35*cos(i*.7),angle+.19*sin(a*.8)+hop*1.1*cos(i))
       m.scale.set(w*s,h*s,w*.95*s)
     }
   }}
