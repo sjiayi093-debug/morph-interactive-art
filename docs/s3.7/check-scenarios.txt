@@ -2,8 +2,8 @@ first {
   intent: 'AIMING',
   angle: 0,
   zoom: 1,
-  dx: 1.2797016439182995,
-  dy: 2.1016621191531244,
+  dx: 1.2795586793228821,
+  dy: 2.10143297376386,
   over: 'apron',
   highlights: [ 'apron' ],
   lock: [],
@@ -14,10 +14,10 @@ first {
 horizontal stable
 vertical stable
 visited [ 'apron', 'ruff', 'fan', 'crown', 'spear', 'cascade' ]
-preselection and drag fan 400.1995454521141
+preselection and drag fan 400.1414564296097
 after release apron AIMING
 open palm wrist swing, view angle held 0 READY
 back to aim held angle 0
-zoom then acquire 1.2274781658574334 [ 'fan' ]
-zoom then acquire 0.7493147274051586 [ 'fan' ]
+zoom then acquire 1.2274693664918293 [ 'fan' ]
+zoom then acquire 0.7493007316204889 [ 'fan' ]
 events 53 errors []

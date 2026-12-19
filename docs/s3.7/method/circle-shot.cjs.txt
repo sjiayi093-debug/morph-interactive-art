@@ -13,7 +13,7 @@ await page.evaluate(async()=>{
   p[4]={x:1-x-.136,y:y+.015,z:0};p[0].x+=Math.sin(angle)*.12;p[0].y=y+.12*Math.cos(angle);return p}
  function pointing(x,y){const hand=sample(x-.038,y+.142,0),s=sample(x-.038,y+.142,1);for(let i=5;i<=8;i++)hand[i]=s[i];hand[4]={...hand[8],x:hand[8].x-.114};return hand}
  const cx=.5,cy=.08,rx=58/1440,ry=58/810;let clock=performance.now()
- for(let i=0;i<=34;i++){clock+=34;input.frame({landmarks:[pointing(cx+rx*Math.cos(i/34*Math.PI*2),cy+ry*Math.sin(i/34*Math.PI*2))]},clock,640,480);await wait(34)}
+ for(let i=0;i<=26;i++){clock+=34;input.frame({landmarks:[pointing(cx+rx*Math.cos(i/30*Math.PI*2),cy+ry*Math.sin(i/30*Math.PI*2))]},clock,640,480);await wait(34)}
 })
 await page.waitForTimeout(120)
 console.log(await page.evaluate(()=>({angle:+__couture.world.pose.angle.toFixed(2),circ:__couture.world.circling,dir:__couture.world.circleDir,active:[...document.querySelectorAll('#instructions [data-action="rotate"].active')].map(x=>x.dataset.step),hint:document.querySelector('#hint').textContent})))

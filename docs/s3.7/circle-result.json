@@ -20,88 +20,120 @@
   ]
  },
  "hand": {
-  "a0": 0,
   "startLocks": [],
-  "during": {
-   "angle": 5.979,
-   "circling": true,
-   "dir": 1,
-   "keys": [
-    ".52"
-   ],
+  "afterLoop": {
+   "angle": 6.1007,
+   "circling": false,
+   "dir": 0,
+   "keys": [],
    "locks": [],
-   "plucks": 0,
-   "hint": "Circle to Rotate",
+   "hint": "Aim · Pinch to pull",
    "trace": [
     [
-     8,
-     0.898,
+     1,
+     12,
+     1.539,
      true,
      1,
      ".52",
      "Circle to Rotate"
     ],
     [
-     16,
-     2.206,
-     true,
      1,
-     ".52",
-     "Circle to Rotate"
-    ],
-    [
      24,
-     3.426,
+     3.425,
      true,
      1,
      ".52",
      "Circle to Rotate"
     ],
     [
-     32,
-     4.697,
+     1,
+     34,
+     4.995,
      true,
      1,
      ".52",
      "Circle to Rotate"
     ],
     [
-     40,
-     5.979,
-     true,
-     1,
-     ".52",
-     "Circle to Rotate"
-    ],
-    [
-     "rev",
-     3.289,
+     -1,
+     12,
+     11.027,
      true,
      -1,
-     "-.52"
+     "-.52",
+     "Circle to Rotate"
+    ],
+    [
+     -1,
+     24,
+     9.128,
+     true,
+     -1,
+     "-.52",
+     "Circle to Rotate"
+    ],
+    [
+     -1,
+     34,
+     7.53,
+     true,
+     -1,
+     "-.52",
+     "Circle to Rotate"
     ]
    ]
   },
-  "after": {
-   "angle": 6.126,
+  "settled1": {
+   "angle": 6.28319,
    "circling": false,
    "keys": [],
    "hint": "Aim · Pinch to pull",
-   "intent": "AIMING"
+   "sawSecond": false
   },
-  "forward": 6.126,
-  "reverse": -6.126,
-  "plucks": 0,
+  "settled2": {
+   "angle": 12.56637,
+   "circling": false,
+   "sawThird": true
+  },
+  "settled3": {
+   "angle": 6.28319,
+   "circling": false,
+   "keys": []
+  },
+  "revTrace": [
+   [
+    -1,
+    12,
+    11.027,
+    true,
+    -1,
+    "-.52",
+    "Circle to Rotate"
+   ],
+   [
+    -1,
+    24,
+    9.128,
+    true,
+    -1,
+    "-.52",
+    "Circle to Rotate"
+   ],
+   [
+    -1,
+    34,
+    7.53,
+    true,
+    -1,
+    "-.52",
+    "Circle to Rotate"
+   ]
+  ],
+  "sawFirst": true,
+  "sawRev": true,
   "plucksDelta": 0
- },
- "handHint": {
-  "angle": 0.0001,
-  "circling": false,
-  "dir": 0,
-  "locks": [],
-  "plucks": 0,
-  "hint": "Aim · Pinch to pull",
-  "activeKeys": []
  },
  "afterReset": {
   "angle": 0,
@@ -115,18 +147,7 @@
  "mouse": {
   "beforeMouse": 0,
   "duringMouse": {
-   "angle": 5.8102,
-   "circling": true,
-   "dir": 1,
-   "locks": [],
-   "plucks": 0,
-   "hint": "Circle to Rotate",
-   "activeKeys": [
-    ".52"
-   ]
-  },
-  "afterMouse": {
-   "angle": 5.9976,
+   "angle": 5.90669,
    "circling": false,
    "dir": 0,
    "locks": [],
@@ -134,7 +155,25 @@
    "hint": "Drag a petal",
    "activeKeys": []
   },
-  "delta": 5.998
+  "afterMouse": {
+   "angle": 6.28319,
+   "circling": false,
+   "dir": 0,
+   "locks": [],
+   "plucks": 0,
+   "hint": "Drag a petal",
+   "activeKeys": []
+  },
+  "delta": 6.28319,
+  "second": {
+   "angle": 12.56637,
+   "circling": false,
+   "dir": 0,
+   "locks": [],
+   "plucks": 0,
+   "hint": "Drag a petal",
+   "activeKeys": []
+  }
  },
  "shiftDragDelta": 1.192,
  "wheelZoom": 1.241,
