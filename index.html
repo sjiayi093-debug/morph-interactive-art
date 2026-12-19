@@ -3,6 +3,7 @@
 <body>
 <canvas id="scene" aria-label="MORPH 3D"></canvas>
 <div class="tip" id="tip1" hidden></div><div class="tip" id="tip2" hidden></div>
+<div id="circleGauge" hidden aria-hidden="true"><svg viewBox="0 0 68 68" aria-hidden="true"><circle class="bg" cx="34" cy="34" r="26"/><circle class="fg" cx="34" cy="34" r="26"/></svg></div>
 <header><div id="camera" data-state="off">
   <button id="enable"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="M16 10l6-3v10l-6-3"/></svg><span id="enableText">Enable Camera</span></button>
   <div id="notice" hidden>
@@ -31,7 +32,7 @@
   <button id="help" aria-expanded="false" aria-controls="instructions" data-en="Gesture guide" data-zh="手势帮助"></button>
   <section id="instructions" hidden>
     <p data-world="0" data-en="Point to highlight a petal. Pinch and pull. Use both hands on different petals." data-zh="伸食指瞄准高亮花瓣，捏住拉伸。双手可分别拉动两片花瓣。"></p>
-    <p data-world="0" data-en="Spread two open hands, scroll or pinch the screen to zoom. Point to pluck the five stamen tips like a harp. Point one index finger in empty space and trace a circle to rotate the flower; pinch empty air with both hands and pull apart to draw a silver ribbon." data-zh="双掌拉开合拢、滚轮或触屏双指缩放。伸食指拨动五束花蕊如拨弦。伸出食指在空白处画圈，可旋转银花；双手在空白处各轻轻一捏并拉开，可牵出液态银带。"></p>
+    <p data-world="0" data-en="Spread two open hands, scroll or pinch the screen to zoom. Point to pluck the five stamen tips like a harp. Point one index finger in empty space and draw a full closed circle: the flower turns one full turn back to the front; pinch empty air with both hands and pull apart to draw a silver ribbon." data-zh="双掌拉开合拢、滚轮或触屏双指缩放。伸食指拨动五束花蕊如拨弦。伸出食指在空白处完整闭合画一圈，银花转一整圈回到正面；双手在空白处各轻轻一捏并拉开，可牵出液态银带。"></p>
     <p data-world="0" data-en="Hold a fist to condense a mercury orb, then slowly open your hand to burst into bloom. Sweep an open palm sideways to scatter. Full resonance turns the next sweep into a supernova." data-zh="握拳收拢成液态银珠，再慢慢张手绽放。张掌快速横挥，银花散开后自动重组。共鸣积满后，下一次横挥触发超新星。"></p>
     <p data-world="1" hidden data-en="Turn one open palm at the wrist to rotate the crystal planet. Spread two hands, scroll or pinch to zoom." data-zh="单手张开手掌，转动手腕旋转水晶星球。双掌拉开合拢、滚轮或触屏双指缩放。"></p>
     <p data-world="1" hidden data-en="Drag with mouse or finger to orbit. ← → turn, + − zoom, 0 resets the opening view." data-zh="鼠标或手指拖动旋转视角；← → 转向，+ − 缩放，0 重置回初始构图。"></p>
@@ -43,7 +44,7 @@
       <button data-action="zoom" data-step=".88" aria-label="Zoom out / 缩小">−</button>
       <button data-action="zoom" data-step="1.14" aria-label="Zoom in / 放大">+</button>
     </div>
-    <p class="gesture-note" data-world="0" hidden data-en="Rotate: point an index finger in empty space and trace a circle — the left or right rotate key lights up with the direction, or tap it." data-zh="旋转：伸出食指在空白处画圈，左右旋转键会按方向点亮，也可直接点按。"></p>
+    <p class="gesture-note" data-world="0" hidden data-en="Rotate: point an index finger in empty space and draw one full closed circle — the flower turns once to the front (the matching rotate key lights during the turn), or tap the keys." data-zh="旋转：伸出食指在空白处完整闭合画一圈，银花自动转一整圈回到正面（旋转时对应旋转键点亮），也可直接点按。"></p>
     <label data-world="0"><span data-en="Bloom · F / B" data-zh="开合 · F / B"></span><input id="opening" type="range" min="0" max="100" value="100"></label>
     <button data-world="0" data-action="wave" data-en="Scatter · W" data-zh="散开重组 · W"></button>
     <button id="dual" data-world="0" aria-pressed="false" data-en="Two-finger pull" data-zh="双指独立拉伸"></button>

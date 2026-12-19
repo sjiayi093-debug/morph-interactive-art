@@ -18,7 +18,7 @@ open and sound {
 }
 two touch zoom {
   angle: 0,
-  zoom: 1.3186460427289217,
+  zoom: 1.3186457780269332,
   bloom: 1,
   open: 1,
   held: 0,
@@ -27,7 +27,7 @@ two touch zoom {
 }
 two touch pulls {
   angle: 0,
-  zoom: 1.0000186097573491,
+  zoom: 1.0000144860443376,
   bloom: 1,
   open: 1,
   held: 2,

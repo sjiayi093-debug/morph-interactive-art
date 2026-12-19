@@ -3,7 +3,7 @@
   "note": [
    {
     "hidden": false,
-    "text": "Rotate: point an index finger in empty space and trace a circle — the left or right rotate key lights up with the direction, or tap it."
+    "text": "Rotate: point an index finger in empty space and draw one full closed circle — the flower turns once to the front (the matching rotate key lights during the turn), or tap the keys."
    }
   ],
   "keys": [
@@ -21,158 +21,276 @@
  },
  "hand": {
   "startLocks": [],
-  "afterLoop": {
-   "angle": 6.1007,
-   "circling": false,
-   "dir": 0,
-   "keys": [],
-   "locks": [],
-   "hint": "Aim · Pinch to pull",
-   "trace": [
-    [
-     1,
-     12,
-     1.539,
-     true,
-     1,
-     ".52",
-     "Circle to Rotate"
-    ],
-    [
-     1,
-     24,
-     3.425,
-     true,
-     1,
-     ".52",
-     "Circle to Rotate"
-    ],
-    [
-     1,
-     34,
-     4.995,
-     true,
-     1,
-     ".52",
-     "Circle to Rotate"
-    ],
-    [
-     -1,
-     12,
-     11.027,
-     true,
-     -1,
-     "-.52",
-     "Circle to Rotate"
-    ],
-    [
-     -1,
-     24,
-     9.128,
-     true,
-     -1,
-     "-.52",
-     "Circle to Rotate"
-    ],
-    [
-     -1,
-     34,
-     7.53,
-     true,
-     -1,
-     "-.52",
-     "Circle to Rotate"
-    ]
+  "mid": [
+   [
+    1,
+    12,
+    0,
+    true,
+    false,
+    0,
+    "",
+    "Circle to Rotate",
+    false,
+    "114.352"
+   ],
+   [
+    1,
+    20,
+    0,
+    true,
+    false,
+    0,
+    "",
+    "Circle to Rotate",
+    false,
+    "78.7098"
+   ],
+   [
+    1,
+    28,
+    0,
+    true,
+    false,
+    0,
+    "",
+    "Circle to Rotate",
+    false,
+    "43.0676"
+   ],
+   [
+    1,
+    35,
+    0,
+    true,
+    false,
+    0,
+    "",
+    "Circle to Rotate",
+    false,
+    "11.8807"
    ]
+  ],
+  "afterDraw": {
+   "angle": 0.8402,
+   "circling": true,
+   "settling": true,
+   "dir": 1,
+   "keys": [
+    ".52"
+   ],
+   "hint": "Circle to Rotate",
+   "gauge": {
+    "hidden": true,
+    "dash": "2.97018"
+   }
+  },
+  "duringSettle": {
+   "settling": true,
+   "angle": 1.3198,
+   "dir": 1,
+   "keys": [
+    ".52"
+   ],
+   "hint": "Circle to Rotate"
+  },
+  "secondMid": [
+   [
+    1,
+    12,
+    4.5605,
+    true,
+    true,
+    1,
+    ".52",
+    "Circle to Rotate",
+    true,
+    "2.97018"
+   ],
+   [
+    1,
+    20,
+    6.2278,
+    true,
+    true,
+    1,
+    ".52",
+    "Circle to Rotate",
+    true,
+    "2.97018"
+   ],
+   [
+    1,
+    28,
+    6.2832,
+    false,
+    false,
+    0,
+    "",
+    "Aim · Pinch to pull",
+    true,
+    "2.97018"
+   ],
+   [
+    1,
+    35,
+    6.2832,
+    false,
+    false,
+    0,
+    "",
+    "Aim · Pinch to pull",
+    true,
+    "2.97018"
+   ]
+  ],
+  "afterSecond": {
+   "angle": 6.2832,
+   "settling": false,
+   "dir": 0,
+   "keys": []
   },
   "settled1": {
    "angle": 6.28319,
    "circling": false,
+   "settling": false,
    "keys": [],
    "hint": "Aim · Pinch to pull",
-   "sawSecond": false
+   "gauge": {
+    "hidden": true,
+    "dash": "2.97018"
+   }
+  },
+  "thirdState": {
+   "settling": true,
+   "dir": 1,
+   "keys": [
+    ".52"
+   ]
   },
   "settled2": {
    "angle": 12.56637,
-   "circling": false,
-   "sawThird": true
+   "settling": false
+  },
+  "revStart": 12.5664,
+  "revState": {
+   "settling": true,
+   "dir": -1,
+   "keys": [
+    "-.52"
+   ]
   },
   "settled3": {
    "angle": 6.28319,
-   "circling": false,
+   "settling": false,
    "keys": []
   },
-  "revTrace": [
-   [
-    -1,
-    12,
-    11.027,
-    true,
-    -1,
-    "-.52",
-    "Circle to Rotate"
-   ],
-   [
-    -1,
-    24,
-    9.128,
-    true,
-    -1,
-    "-.52",
-    "Circle to Rotate"
-   ],
-   [
-    -1,
-    34,
-    7.53,
-    true,
-    -1,
-    "-.52",
-    "Circle to Rotate"
-   ]
-  ],
-  "sawFirst": true,
-  "sawRev": true,
   "plucksDelta": 0
  },
  "afterReset": {
   "angle": 0,
   "circling": false,
+  "settling": false,
   "dir": 0,
   "locks": [],
   "plucks": 0,
   "hint": "Drag a petal",
-  "activeKeys": []
+  "activeKeys": [],
+  "gauge": {
+   "hidden": true,
+   "dash": "2.97018"
+  }
+ },
+ "mousePartial": {
+  "duringPartial": {
+   "angle": 0,
+   "circling": true,
+   "settling": false,
+   "dir": 0,
+   "locks": [],
+   "plucks": 0,
+   "hint": "Circle to Rotate",
+   "activeKeys": [],
+   "gauge": {
+    "hidden": false,
+    "dash": "106.656"
+   }
+  },
+  "afterPartial": {
+   "angle": 0,
+   "circling": false,
+   "settling": false,
+   "dir": 0,
+   "locks": [],
+   "plucks": 0,
+   "hint": "Drag a petal",
+   "activeKeys": [],
+   "gauge": {
+    "hidden": true,
+    "dash": "106.656"
+   }
+  }
  },
  "mouse": {
-  "beforeMouse": 0,
   "duringMouse": {
-   "angle": 5.90669,
-   "circling": false,
-   "dir": 0,
+   "angle": 0.95976,
+   "circling": true,
+   "settling": true,
+   "dir": 1,
    "locks": [],
    "plucks": 0,
-   "hint": "Drag a petal",
-   "activeKeys": []
+   "hint": "Circle to Rotate",
+   "activeKeys": [
+    ".52"
+   ],
+   "gauge": {
+    "hidden": true,
+    "dash": "1.34988"
+   }
   },
-  "afterMouse": {
+  "afterMouseTurn": {
+   "angle": 6.1854,
+   "circling": true,
+   "settling": true,
+   "dir": 1,
+   "locks": [],
+   "plucks": 0,
+   "hint": "Circle to Rotate",
+   "activeKeys": [
+    ".52"
+   ],
+   "gauge": {
+    "hidden": true,
+    "dash": "1.34988"
+   }
+  },
+  "settled": {
    "angle": 6.28319,
    "circling": false,
+   "settling": false,
    "dir": 0,
    "locks": [],
    "plucks": 0,
    "hint": "Drag a petal",
-   "activeKeys": []
+   "activeKeys": [],
+   "gauge": {
+    "hidden": true,
+    "dash": "1.34988"
+   }
   },
-  "delta": 6.28319,
   "second": {
    "angle": 12.56637,
    "circling": false,
+   "settling": false,
    "dir": 0,
    "locks": [],
    "plucks": 0,
    "hint": "Drag a petal",
-   "activeKeys": []
+   "activeKeys": [],
+   "gauge": {
+    "hidden": true,
+    "dash": "1.34988"
+   }
   }
  },
  "shiftDragDelta": 1.192,
