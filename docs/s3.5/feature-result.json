@@ -1,0 +1,273 @@
+{
+ "url": "http://127.0.0.1:5173/?inspect",
+ "time": "2026-12-19T09:20:43.354Z",
+ "steps": {
+  "pluck1": {
+   "plucks": 1,
+   "charge": 0.11,
+   "charged": false,
+   "orb": 0,
+   "bursts": 0,
+   "burstAge": -1,
+   "ribbon": false,
+   "ribbonOpacity": 0,
+   "busy": false,
+   "superbusy": false,
+   "intent": "IDLE",
+   "bloom": 1,
+   "zoom": 1,
+   "angle": 0,
+   "hint": "Stamen Harp",
+   "markerHidden": true,
+   "markerClass": "tip"
+  },
+  "orb": {
+   "plucks": 1,
+   "charge": 0.18,
+   "charged": false,
+   "orb": 1,
+   "bursts": 0,
+   "burstAge": -1,
+   "ribbon": false,
+   "ribbonOpacity": 0,
+   "busy": false,
+   "superbusy": false,
+   "intent": "IDLE",
+   "bloom": 0,
+   "zoom": 1,
+   "angle": 0,
+   "hint": "Open to Bloom",
+   "markerHidden": true,
+   "markerClass": "tip"
+  },
+  "burstEarly": {
+   "plucks": 1,
+   "charge": 0.35,
+   "charged": false,
+   "orb": 0.479,
+   "bursts": 1,
+   "burstAge": 0.12,
+   "ribbon": false,
+   "ribbonOpacity": 0,
+   "busy": false,
+   "superbusy": false,
+   "intent": "IDLE",
+   "bloom": 0.33,
+   "zoom": 1,
+   "angle": 0,
+   "hint": "Mercury Burst",
+   "markerHidden": true,
+   "markerClass": "tip"
+  },
+  "open": {
+   "plucks": 1,
+   "charge": 0.35,
+   "charged": false,
+   "orb": 0,
+   "bursts": 1,
+   "burstAge": -1,
+   "ribbon": false,
+   "ribbonOpacity": 0,
+   "busy": false,
+   "superbusy": false,
+   "intent": "IDLE",
+   "bloom": 1,
+   "zoom": 1,
+   "angle": 0,
+   "hint": "Drag a petal",
+   "markerHidden": false,
+   "markerClass": "tip"
+  },
+  "strum": [
+   [
+    0,
+    2,
+    0.46,
+    "Stamen Harp",
+    false
+   ],
+   [
+    1,
+    3,
+    0.57,
+    "Stamen Harp",
+    false
+   ],
+   [
+    3,
+    5,
+    0.79,
+    "Stamen Harp",
+    false
+   ],
+   [
+    4,
+    6,
+    0.9,
+    "Stamen Harp",
+    false
+   ],
+   [
+    2,
+    7,
+    1,
+    "Stamen Harp",
+    true
+   ]
+  ],
+  "charged": {
+   "plucks": 7,
+   "charge": 1,
+   "charged": true,
+   "orb": 0,
+   "bursts": 1,
+   "burstAge": -1,
+   "ribbon": false,
+   "ribbonOpacity": 0,
+   "busy": false,
+   "superbusy": false,
+   "intent": "IDLE",
+   "bloom": 1,
+   "zoom": 1,
+   "angle": 0,
+   "hint": "Stamen Harp",
+   "markerHidden": true,
+   "markerClass": "tip"
+  },
+  "chargedIdle": {
+   "plucks": 7,
+   "charge": 1,
+   "charged": true,
+   "orb": 0,
+   "bursts": 1,
+   "burstAge": -1,
+   "ribbon": false,
+   "ribbonOpacity": 0,
+   "busy": false,
+   "superbusy": false,
+   "intent": "IDLE",
+   "bloom": 1,
+   "zoom": 1,
+   "angle": 0,
+   "hint": "Resonance Full · Sweep!",
+   "markerHidden": false,
+   "markerClass": "tip"
+  },
+  "superEarly": {
+   "plucks": 7,
+   "charge": 0,
+   "charged": false,
+   "orb": 0,
+   "bursts": 1,
+   "burstAge": -1,
+   "ribbon": false,
+   "ribbonOpacity": 0,
+   "busy": true,
+   "superbusy": true,
+   "intent": "IDLE",
+   "bloom": 1,
+   "zoom": 1,
+   "angle": 0,
+   "hint": "Supernova!",
+   "markerHidden": true,
+   "markerClass": "tip"
+  },
+  "superEnd": {
+   "plucks": 7,
+   "charge": 0,
+   "charged": false,
+   "orb": 0,
+   "bursts": 1,
+   "burstAge": -1,
+   "ribbon": false,
+   "ribbonOpacity": 0,
+   "busy": false,
+   "superbusy": false,
+   "intent": "IDLE",
+   "bloom": 1,
+   "zoom": 1,
+   "angle": 0,
+   "hint": "Drag a petal",
+   "markerHidden": true,
+   "markerClass": "tip"
+  },
+  "superDurationMs": 5399,
+  "superEndedReset": [
+   5398,
+   false,
+   true
+  ],
+  "ribbonMid": {
+   "plucks": 7,
+   "charge": 0.08,
+   "charged": false,
+   "orb": 0,
+   "bursts": 1,
+   "burstAge": -1,
+   "ribbon": true,
+   "ribbonOpacity": 1,
+   "busy": false,
+   "superbusy": false,
+   "intent": "AIMING",
+   "bloom": 1,
+   "zoom": 1,
+   "angle": 0,
+   "hint": "Liquid Ribbon",
+   "markerHidden": true,
+   "markerClass": "tip"
+  },
+  "ribbonEnd": {
+   "plucks": 7,
+   "charge": 0.2,
+   "charged": false,
+   "orb": 0,
+   "bursts": 1,
+   "burstAge": -1,
+   "ribbon": false,
+   "ribbonOpacity": 0,
+   "busy": false,
+   "superbusy": false,
+   "intent": "AIMING",
+   "bloom": 1,
+   "zoom": 1,
+   "angle": 0,
+   "hint": "Aim · Pinch to pull",
+   "markerHidden": true,
+   "markerClass": "tip"
+  },
+  "soundOn": {
+   "enabled": true,
+   "text": "Sound on",
+   "getUM": 0
+  },
+  "soundOff": {
+   "enabled": false,
+   "text": "Sound off",
+   "getUM": 0
+  }
+ },
+ "tips": [
+  {
+   "x": 563.088089479395,
+   "y": 210.1469484018881
+  },
+  {
+   "x": 600.9626909671739,
+   "y": 254.90784106926324
+  },
+  {
+   "x": 616.4568461212652,
+   "y": 298.8079473391888
+  },
+  {
+   "x": 545.011575132955,
+   "y": 293.6432289544917
+  },
+  {
+   "x": 548.4547207227531,
+   "y": 347.011985596362
+  }
+ ],
+ "errors": [],
+ "warnings": []
+}

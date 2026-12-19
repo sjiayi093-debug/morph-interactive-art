@@ -21,6 +21,12 @@ uniform float phase;
 uniform float drift;
 uniform vec3 preview;
 uniform float detail;
+uniform float charge;
+uniform float echo;
+uniform vec2 echoCenter;
+uniform float echoR;
+uniform float echoW;
+uniform float opacity;
 float soft(float x,float span){return exp2(-x*x/(span*span));}
 float card(float x,float width,float blur){return 1.-smoothstep(width,width+blur,abs(x));}
 vec3 studio(vec3 r,float blur){
@@ -83,6 +89,7 @@ void main(){
  film+=.31*soft(r.x+.46,.13)*soft(r.z+.29,.43)*detail;
  film+=.38*soft(r.y-.39,.14)*soft(r.z+.28,.27)*detail;
  film*=.26+.43*smoothstep(.11,.44,abs(r.z));
+ film*=1.+charge*1.45;
  col+=film*(.17+.43*cos(28.*r.y+19.*r.x+phase+vec3(.0,2.1,4.2)));
  float lip=detail*(1.-smoothstep(.0,.11,border));
  col+=vec3(.23,.12,.01)*soft(r.z+.22,.105)*(lip+fres);
@@ -90,7 +97,9 @@ void main(){
  col+=.33*lip*soft(r.x+.29,.045);
  col*=1.-.21*soft(r.y-.2,.104)*lip;
  float warm=detail*soft(length(vP.xy-vec2(573.,-567.)),164.);
- col+=warm*vec3(.179,.127,.044)*(.5+.5*r.y);
+ float vein=soft(r.y-r.x*.28-.24,.72);
+ col+=warm*vec3(.179,.127,.044)*(.5+.5*r.y)*(1.+charge*2.1);
+ col+=charge*(.09+.10*vein)*vec3(.99,.94,.84);
  col*=mix(1.,.57+.43*smoothstep(0.,.42,u),detail);
  col+=fres*vec3(.18,.17,.15)+edge*(.115+.15*r.y);
  col+=.22*detail*(1.-smoothstep(0.,.004,border));
@@ -109,10 +118,18 @@ void main(){
    float sheen=exp2(-dot(d,d)*1.65)*(.42+.58*soft(d.y+.18*d.x,.38));
    col=mix(col,vec3(.965,.976,1.),preview.z*sheen*.31);
  }
+ if(echo>0.){
+  float ed=length(vP.xy-echoCenter);
+  float ew=max(echoW,12.);
+  float ring=exp(-((ed-echoR)/ew)*((ed-echoR)/ew));
+  float wake=soft(ed-echoR,ew*2.4);
+  col+=echo*(.95*ring+.16*wake)*vec3(.94,.97,1.);
+ }
  col=clamp(col,.025,.997);
- gl_FragColor=vec4(col,1.);
+ gl_FragColor=vec4(col,opacity);
 }`
 export function silver(satin=0,phase=0,detail=1) {
-  return new T.ShaderMaterial({uniforms:{preview:{value:new T.Vector3()},drift:{value:0},satin:{value:satin},phase:{value:phase},detail:{value:detail}},
+  return new T.ShaderMaterial({uniforms:{preview:{value:new T.Vector3()},drift:{value:0},satin:{value:satin},phase:{value:phase},detail:{value:detail},
+      charge:{value:0},echo:{value:0},echoCenter:{value:new T.Vector2()},echoR:{value:0},echoW:{value:40},opacity:{value:1}},
     vertexShader,fragmentShader,side:T.DoubleSide})
 }

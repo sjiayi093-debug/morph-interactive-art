@@ -1,7 +1,7 @@
 // D-major pentatonic voicing. One opt-in graph with separate room and action buses.
 // Keep the S3 factory name so older saved tests and controls can still import it.
 export function metalSound(createContext=()=>new AudioContext()) {
-  let ctx,master,air,bed,actions,enabled=false,paused=false,pending=false
+  let ctx,master,air,bed,actions,enabled=false,paused=false,pending=false,resonance=0
   const active=new Map(),voices=new Set(),pads=[]
   const notes=[146.83,220,293.66,329.63,369.99,440,493.88,587.33,659.25,739.99,880,987.77,1174.66]
   const now=()=>ctx.currentTime
@@ -23,6 +23,7 @@ export function metalSound(createContext=()=>new AudioContext()) {
     }
     return b
   }
+  let noiseFilter=null
   function init(){
     ctx=createContext()
     const limiter=ctx.createDynamicsCompressor()
@@ -37,6 +38,7 @@ export function metalSound(createContext=()=>new AudioContext()) {
     filter.frequency.value=2450
     filter.Q.value=.4
     filter.connect(master)
+    noiseFilter=filter
     bed=output(filter,.64)
     actions=output(filter,.86)
     const room=ctx.createConvolver()
@@ -137,7 +139,46 @@ export function metalSound(createContext=()=>new AudioContext()) {
       osc.stop(t+(interrupted?.18:1.95))
     }
   }
-  const phrases={close:[5,4,2,0],bloom:[0,2,4,5,7,9],scatter:[7,10,8,12,9,11],gather:[5,2,4,0]}
+  // Stamen harp: five ascending pentatonic voices, each with a bright overtone.
+  const pluckNotes=[2,4,5,7,9]
+  function pluck(index=0,pan=0,strength=1){
+    if(!live()||voices.size>22)return
+    const t=now(),hz=notes[pluckNotes[Math.max(0,Math.min(4,Math.round(index)))]]
+    const s=Math.max(.3,Math.min(1,strength||1))
+    for(const [mul,gain,decay,kind] of [[1,.15*s,.72,'sine'],[2,.048*s,.4,'triangle'],[3,.02*s,.24,'sine']]){
+      if(voices.size>25)break
+      const v=tone(hz*mul,Math.max(-.9,Math.min(.9,pan+(mul-1)*.09*Math.sign(pan||1))),actions,t)
+      v.osc.type=kind
+      v.g.setValueAtTime(0,t)
+      v.g.linearRampToValueAtTime(gain,t+.009)
+      v.g.setTargetAtTime(0,t+.014,decay*.34)
+      v.osc.stop(t+decay*2.3+.1)
+    }
+  }
+  // Fist condenses the mercury orb; opening bursts it back into bloom.
+  function burst(){
+    if(!live()||voices.size>16)return
+    const t=now()
+    const low=tone(notes[0]*.5,-.1,actions,t)
+    low.g.setValueAtTime(0,t)
+    low.g.linearRampToValueAtTime(.16,t+.07)
+    low.g.setTargetAtTime(0,t+.1,.34)
+    low.osc.stop(t+1.7)
+    for(const [i,n] of [2,4,5,7,9,12].entries()){
+      if(voices.size>24)break
+      const at=t+i*.028,v=tone(notes[n],.5*Math.sin(i*1.7),actions,at)
+      v.g.setValueAtTime(0,at)
+      v.g.linearRampToValueAtTime(.085,at+.012)
+      v.g.setTargetAtTime(0,at+.018,.22)
+      v.osc.stop(at+1.25)
+    }
+  }
+  function setResonance(x){
+    resonance=Math.max(0,Math.min(1,x||0))
+    if(noiseFilter)noiseFilter.frequency.setTargetAtTime(2450+resonance*950,now(),.35)
+  }
+  const phrases={close:[5,4,2,0],bloom:[0,2,4,5,7,9],scatter:[7,10,8,12,9,11],gather:[5,2,4,0],
+    ribbon:[5,9,7,12],charged:[2,5,9,12],supernova:[0,2,4,5,7,9,12,9,7,12]}
   function cue(kind){
     if(!live())return
     const dust=kind==='scatter',delay=dust?.061:kind==='gather'?.058:.155
@@ -156,7 +197,7 @@ export function metalSound(createContext=()=>new AudioContext()) {
     previous=now()
     for(const [i,v] of pads.entries()){
       const bloom=(.5+.5*Math.sin(t*(.26+i*.037)+i*2.5))**3
-      const amount=i<2?.026:.013*zoom
+      const amount=(i<2?.026:.013*zoom)*(1+resonance*.85)+(i===2&&resonance>.6?resonance*.009:0)
       v.g.setTargetAtTime(amount*bloom+Math.max(0,zoom-1)*.009,now(),.35)
     }
     air.gain.setTargetAtTime(Math.min(.084,Math.max(0,Math.abs(spin)-.32)*.04),now(),.16)
@@ -171,5 +212,5 @@ export function metalSound(createContext=()=>new AudioContext()) {
     paused=false
     if(enabled)soften(master.gain,.31,.17)
   }
-  return {toggle,strike,release,tension,space,cue,silence,resume,get enabled(){return enabled}}
+  return {toggle,strike,release,tension,space,cue,pluck,burst,setResonance,silence,resume,get enabled(){return enabled}}
 }

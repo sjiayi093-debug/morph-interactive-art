@@ -1,0 +1,130 @@
+{
+ "fist": {
+  "bloom": 0.0009,
+  "orb": 0.996,
+  "bursts": 0,
+  "intent": "BLOOM"
+ },
+ "afterOpen": {
+  "bloom": 0.992,
+  "bursts": 1,
+  "orb": 0.001,
+  "charge": 0.24,
+  "hints": [
+   [
+    0,
+    0.001,
+    0,
+    1,
+    "Make a Fist"
+   ],
+   [
+    6,
+    0,
+    0,
+    1,
+    "Make a Fist"
+   ],
+   [
+    12,
+    0.172,
+    1,
+    0.86,
+    "Mercury Burst"
+   ],
+   [
+    18,
+    0.557,
+    1,
+    0.14,
+    "Mercury Burst"
+   ],
+   [
+    24,
+    0.885,
+    1,
+    0.02,
+    "Mercury Burst"
+   ],
+   [
+    30,
+    0.982,
+    1,
+    0,
+    "Mercury Burst"
+   ]
+  ]
+ },
+ "pluckCount": 10,
+ "plucks": [
+  [
+   0,
+   1,
+   0.11,
+   "Stamen Harp"
+  ],
+  [
+   1,
+   2,
+   0.22,
+   "Stamen Harp"
+  ],
+  [
+   2,
+   3,
+   0.33,
+   "Stamen Harp"
+  ],
+  [
+   3,
+   4,
+   0.44,
+   "Stamen Harp"
+  ],
+  [
+   4,
+   5,
+   0.55,
+   "Stamen Harp"
+  ],
+  [
+   0,
+   6,
+   0.66,
+   "Stamen Harp"
+  ],
+  [
+   1,
+   7,
+   0.77,
+   "Stamen Harp"
+  ],
+  [
+   2,
+   8,
+   0.88,
+   "Stamen Harp"
+  ],
+  [
+   3,
+   9,
+   0.99,
+   "Stamen Harp"
+  ],
+  [
+   4,
+   10,
+   1,
+   "Stamen Harp"
+  ]
+ ],
+ "charged": true,
+ "super": {
+  "busy": true,
+  "superbusy": true,
+  "charge": 0,
+  "hint": "Supernova!"
+ },
+ "errors": [],
+ "warnings": []
+}

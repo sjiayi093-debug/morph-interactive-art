@@ -1,0 +1,125 @@
+{
+ "results": {
+  "idle": {
+   "fps": 60.016,
+   "dt": {
+    "n": 479,
+    "p50": 16.7,
+    "p95": 17.8,
+    "max": 21.1
+   },
+   "over33": [
+    0,
+    0
+   ],
+   "over50": [
+    0,
+    0
+   ],
+   "longTasks": 0,
+   "frameCount": 480,
+   "plucks": 0,
+   "bursts": 0,
+   "charge": 0,
+   "superbusy": false,
+   "orb": 0
+  },
+  "ribbon": {
+   "fps": 59.989,
+   "dt": {
+    "n": 479,
+    "p50": 16.6,
+    "p95": 17.5,
+    "max": 18.7
+   },
+   "over33": [
+    0,
+    0
+   ],
+   "over50": [
+    0,
+    0
+   ],
+   "longTasks": 0,
+   "frameCount": 480,
+   "plucks": 0,
+   "bursts": 0,
+   "charge": 0.08,
+   "superbusy": false,
+   "orb": 0
+  },
+  "harp": {
+   "fps": 60.006,
+   "dt": {
+    "n": 479,
+    "p50": 16.6,
+    "p95": 17.7,
+    "max": 18.4
+   },
+   "over33": [
+    0,
+    0
+   ],
+   "over50": [
+    0,
+    0
+   ],
+   "longTasks": 0,
+   "frameCount": 480,
+   "plucks": 52,
+   "bursts": 0,
+   "charge": 1,
+   "superbusy": false,
+   "orb": 0
+  },
+  "burst": {
+   "fps": 60.001,
+   "dt": {
+    "n": 479,
+    "p50": 16.7,
+    "p95": 17.7,
+    "max": 18.9
+   },
+   "over33": [
+    0,
+    0
+   ],
+   "over50": [
+    0,
+    0
+   ],
+   "longTasks": 0,
+   "frameCount": 480,
+   "plucks": 0,
+   "bursts": 3,
+   "charge": 0.72,
+   "superbusy": false,
+   "orb": 0.0005904452154784488
+  },
+  "supernova": {
+   "fps": 60,
+   "dt": {
+    "n": 323,
+    "p50": 16.7,
+    "p95": 17.5,
+    "max": 18.6
+   },
+   "over33": [
+    0,
+    0
+   ],
+   "over50": [
+    0,
+    0
+   ],
+   "longTasks": 0,
+   "frameCount": 324,
+   "plucks": 10,
+   "bursts": 0,
+   "charge": 0,
+   "superbusy": false,
+   "orb": 0
+  }
+ },
+ "errors": []
+}

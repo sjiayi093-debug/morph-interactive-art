@@ -5,6 +5,8 @@ import {petals} from './petals.js'
 import {silver} from './silver.js'
 import {details} from './details.js'
 import {surfacePicker} from './surfacePicker.js'
+import {mercury} from './mercury.js'
+import {ribbon} from './ribbon.js'
 
 const {min,max}=Math
 const smooth=(a,b,x)=>T.MathUtils.smoothstep(x,a,b)
@@ -53,7 +55,90 @@ export function couture(camera,sound,marker,second) {
   root.add(...surfaces)
   scene.add(pivot)
   const ornaments=details(root),flight=scatter(surfaces,sound)
+  const orb=mercury(root),ribbonFx=ribbon(scene)
   let intent='IDLE',preview=null
+  let plucks=0,charge=0,chargeIdle=0,chargeGlow=0,chargeCue=false,resClock=0,resSent=-1
+  let echoAge=99,echoStrength=0,echoMax=0,echoFade=0,burstCount=0
+  let ribbonActive=false,ribbonMax=0
+  const pluckGate=new Map(),ribbonPoints=new Map()
+  const heartLocal=new T.Vector3(570,-570,0),lean={x:0,y:0,z:0,amount:0}
+  const worldA=new T.Vector3(),worldB=new T.Vector3(),worldMid=new T.Vector3(),localMid=new T.Vector3(),probe=new T.Vector3()
+  const viewW=()=>globalThis.innerWidth||1280,viewH=()=>globalThis.innerHeight||720
+  function addCharge(v){
+    if(v<=0||charge>=1)return
+    chargeIdle=0
+    charge=Math.min(1,charge+v)
+    if(charge>=1&&!chargeCue){chargeCue=true;sound.cue?.('charged')}
+  }
+  function fireEcho(s){echoAge=0;echoMax=s;echoStrength=s}
+  function screenToWorld(point,out){
+    out.set(point.x*2-1,1-point.y*2,.5).unproject(camera)
+    out.z=360
+    return out
+  }
+  function stamenScreen(){
+    const tips=[]
+    // Use the resting tip positions so a plucked stamen whipping away never
+    // drops the fingertip out of its hotspot or reveals petals underneath.
+    root.updateWorldMatrix(true,false)
+    for(const s of ornaments.stamens){
+      probe.copy(s.group.position).add(s.localTip)
+      root.localToWorld(probe)
+      probe.project(camera)
+      tips.push({x:(probe.x+1)*.5,y:(1-probe.y)*.5})
+    }
+    return tips
+  }
+  function pluckStamen(point,id=0,now=performance.now()){
+    if(!point){pluckGate.delete(id);return false}
+    if(flight.active||slots.some(s=>s.held)){pluckGate.delete(id);return false}
+    const W=viewW(),H=viewH(),tips=stamenScreen()
+    const radius=Math.max(20,Math.min(32,Math.min(W,H)*.03))
+    let best=-1,nearest=radius
+    for(let i=0;i<tips.length;i++){
+      const d=Math.hypot((point.x-tips[i].x)*W,(point.y-tips[i].y)*H)
+      if(d<nearest){nearest=d;best=i}
+    }
+    if(best<0){pluckGate.delete(id);return false}
+    if(pluckGate.get(id)===best)return true
+    pluckGate.set(id,best)
+    ornaments.pluck(best)
+    sound.pluck?.(best,(tips[best].x-.5)*1.6,.9)
+    addCharge(.11)
+    plucks++
+    fireEcho(.72)
+    return true
+  }
+  function ribbonDown(id,point){
+    if(!point||flight.active||slots.some(s=>s.held))return false
+    ribbonPoints.set(id,{x:point.x,y:point.y})
+    if(ribbonPoints.size===2&&!ribbonActive){
+      const [p1,p2]=[...ribbonPoints.values()]
+      ribbonActive=true;ribbonMax=0
+      ribbonFx.start(screenToWorld(p1,worldA),screenToWorld(p2,worldB))
+      sound.cue?.('ribbon')
+      fireEcho(.55)
+      addCharge(.08)
+    }
+    return true
+  }
+  function ribbonMove(id,point){
+    const p=ribbonPoints.get(id)
+    if(p&&point){p.x=point.x;p.y=point.y}
+  }
+  function pluckReset(ids){
+    if(ids)for(const id of ids)pluckGate.delete(id)
+    else pluckGate.clear()
+  }
+  function ribbonUp(id){
+    if(!ribbonPoints.has(id))return
+    ribbonPoints.delete(id)
+    if(ribbonActive&&ribbonPoints.size<2){
+      ribbonActive=false
+      ribbonFx.release()
+      if(ribbonMax>150)addCharge(.12)
+    }
+  }
   function setIntent(next){
     if(next===intent)return
     if(next==='AIMING' || next==='ZOOM' || next==='READY' || next==='BLOOM')turn=angle
@@ -88,6 +173,7 @@ export function couture(camera,sound,marker,second) {
       hit.object.userData.motion.aim(delta)
     }
     function release() {
+      if(hit&&hit.object.userData.motion.offset.length()>140)addCharge(.08)
       hit?.object.userData.motion.release()
       picker.unlock()
       hover(null)
@@ -149,10 +235,15 @@ export function couture(camera,sound,marker,second) {
   function grab(p,id=0){return !flight.active&&!!assign(id)?.grab(p)}
   function move(p,id=0){find(id)?.move(p)}
   function release(id=0){find(id)?.release()}
-  function scatterNow(reduced){
-    if(slots.some(s=>s.held)||bloom<.86||!flight.start(reduced))return false
+  function scatterNow(reduced,supernova=false){
+    const isSuper=!!supernova&&charge>=1
+    if(slots.some(s=>s.held)||bloom<.86||ribbonActive||!flight.start(reduced,isSuper))return false
     hover(null)
     freeze()
+    if(isSuper){
+      charge=0;chargeCue=false;chargeIdle=0
+      fireEcho(1.25)
+    }
     return true
   }
   let angle=0,zoom=1,bloom=1,turn=0,scale=1,open=1
@@ -167,10 +258,15 @@ export function couture(camera,sound,marker,second) {
   }
   function blossom(value){
     open=clamp(value,0,1)
-    if(open<.12&&!reachedClosed){sound.cue('close');reachedClosed=true}
-    if(open>.78&&reachedClosed){sound.cue('bloom');reachedClosed=false}
+    if(open<.12&&!reachedClosed){sound.cue('close');reachedClosed=true;addCharge(.07)}
+    if(open>.78&&reachedClosed){sound.cue('bloom');reachedClosed=false;addCharge(.07)}
   }
-  function reset(){handZoom=false;flight.clear();turn=0;angle=Math.atan2(Math.sin(angle),Math.cos(angle));open=scale=1;reachedClosed=false}
+  function reset(){
+    handZoom=false;flight.clear();turn=0;angle=Math.atan2(Math.sin(angle),Math.cos(angle));open=scale=1;reachedClosed=false
+    orbPrimed=false;prevBloom=1;suppressBurst=true;ribbonPoints.clear();ribbonActive=false;ribbonFx.clear();pluckGate.clear()
+    charge=chargeGlow=0;chargeCue=false;chargeIdle=0;echoAge=99;echoStrength=0;lean.amount=0;lean.x=lean.y=lean.z=0
+  }
+  let prevBloom=1,orbPrimed=false,suppressBurst=false
   function pose(dt) {
     const spin=clamp((turn-angle)*(1-Math.exp(-dt*17)),-dt*3.6,dt*3.6)
     angle+=spin
@@ -200,9 +296,71 @@ export function couture(camera,sound,marker,second) {
     camera.position.y=4.6*Math.sin(.56*driftTime)
     camera.updateMatrixWorld()
     pose(dt)
-    const flying=flight.advance(dt),pulse=flight.pulse
-    for(const mesh of surfaces) mesh.userData.update(t,dt,bloom,pulse,aiming&&!flight.active)
-    ornaments.update(t,bloom,flying)
+    // Resonance charge feeds the silver glow and slowly cools when idle.
+    chargeIdle=ribbonActive?0:chargeIdle+dt
+    if(chargeIdle>5&&charge<1)charge=Math.max(0,charge-.028*dt)
+    chargeGlow+=(charge-chargeGlow)*(1-Math.exp(-dt*6))
+    resClock+=dt
+    if(resClock>.12){
+      resClock=0
+      if(Math.abs(chargeGlow-resSent)>.01){resSent=chargeGlow;sound.setResonance?.(chargeGlow)}
+    }
+    // Closing into a fist condenses the mercury orb; opening bursts it.
+    const collapse=1-smooth(0,.38,bloom)
+    if(suppressBurst){
+      if(bloom>.42)suppressBurst=false
+    } else {
+      if(collapse>.72)orbPrimed=true
+      if(orbPrimed&&prevBloom<.16&&bloom>=.16){
+        orbPrimed=false
+        if(orb.burst(1)){
+          burstCount++
+          sound.burst?.()
+          addCharge(.1)
+          fireEcho(1.05)
+        }
+      }
+    }
+    prevBloom=bloom
+    orb.update(dt,t,collapse)
+    // Expanding silver echo rings from plucks, bursts and ribbons.
+    echoAge+=dt
+    echoFade=echoAge<.95?echoMax*Math.pow(1-echoAge/.95,1.25):0
+    // Two pinching hands without a petal draw a leaning silver ribbon.
+    if(ribbonActive&&ribbonPoints.size===2){
+      const [p1,p2]=[...ribbonPoints.values()]
+      screenToWorld(p1,worldA);screenToWorld(p2,worldB)
+      ribbonFx.setTargets(worldA,worldB)
+      ribbonMax=Math.max(ribbonMax,Math.hypot(worldA.x-worldB.x,worldA.y-worldB.y))
+    }
+    ribbonFx.update(dt,t)
+    let goal=0
+    if(ribbonActive&&ribbonFx.visible){
+      ribbonFx.midpoint(worldMid)
+      root.updateWorldMatrix(true,false)
+      localMid.copy(worldMid)
+      root.worldToLocal(localMid)
+      const dx=localMid.x-heartLocal.x,dy=localMid.y-heartLocal.y,dz=(localMid.z-heartLocal.z)*.35
+      const len=Math.hypot(dx,dy,dz),inv=1/Math.max(1,len/240)
+      const k=1-Math.exp(-dt*11)
+      lean.x+=(dx*inv-lean.x)*k;lean.y+=(dy*inv-lean.y)*k;lean.z+=(dz*inv-lean.z)*k
+      goal=.24
+    }
+    lean.amount+=(goal-lean.amount)*(1-Math.exp(-dt*8))
+    const flying=flight.advance(dt),pulse=flight.pulse,burstPulse=orb.pulse
+    const leanFx=lean.amount>.0015?lean:null
+    for(const mesh of surfaces) {
+      mesh.userData.update(t,dt,bloom,pulse,aiming&&!flight.active,leanFx)
+      const u=mesh.material.uniforms
+      if(u.charge){
+        u.charge.value=chargeGlow
+        u.echo.value=echoFade
+        u.echoCenter.value.set(pivot.position.x,pivot.position.y)
+        u.echoR.value=22+echoAge*620
+        u.echoW.value=26+echoAge*62
+      }
+    }
+    ornaments.update(t,bloom,flying,{dt,burst:burstPulse})
     for(const slot of slots)slot.refresh(t)
     const next=slots[0].candidate??slots[1].candidate
     if(preview && preview.object!==next?.object)preview.object.material.uniforms.preview.value.z=0
@@ -213,9 +371,14 @@ export function couture(camera,sound,marker,second) {
     }
   }
   return {scene,update,setIntent,get intent(){return intent},rotate,magnify,blossom,reset,freeze,scatter:scatterNow,
-    get busy(){return flight.active},cancelFlight:flight.clear,
+    get busy(){return flight.active},get superbusy(){return flight.active&&flight.isSuper},cancelFlight:flight.clear,
     get opening(){return bloom},
     get pose(){return {angle,zoom,bloom,open}},grab,move,release,hover,surfaces,
+    pluckStamen,pluckReset,ribbonDown,ribbonMove,ribbonUp,
+    get charge(){return charge},get charged(){return charge>=.999},get plucks(){return plucks},
+    get ribbonActive(){return ribbonActive},get ribbonOpacity(){return ribbonFx.opacity},
+    get orbLevel(){return orb.level},get burstAge(){return orb.age},get burstCount(){return burstCount},get echoStrength(){return echoFade},
+    get stamenTips(){return stamenScreen()},
     get selected(){return slots[0].name??slots[1].name},
     get locks(){return slots.map(s=>s.held?s.name:null)},
     get distance(){return max(slots[0].distance,slots[1].distance)},

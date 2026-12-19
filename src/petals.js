@@ -145,7 +145,7 @@ export function petals(makeMaterial) {
     const bud=base.slice(),azimuth=[-2.78,2.79,2.12,1.58,-2.09,-1.46,.95,.34,-.87,-.27][layer]
     const wave=new Float32Array(count*3),weights=new Float32Array(count)
     // Spatial wave bases are baked once. Only the phase changes each frame.
-    const edgeA=new Float32Array(count),edgeB=edgeA.slice(),ridgeA=edgeA.slice(),ridgeB=edgeA.slice()
+    const edgeA=new Float32Array(count),edgeB=edgeA.slice(),ridgeA=edgeA.slice(),ridgeB=edgeA.slice(),leanW=new Float32Array(count)
     const tip=rows.at(-1),theta=Math.atan2(571-tip[4],tip[3]-571)
     const ax=cos(theta),ay=sin(theta)
     const speed=.84+.086*sin(phase*2.47),sweep=1.11+.16*cos(phase)
@@ -170,6 +170,7 @@ export function petals(makeMaterial) {
       edgeB[m]=lip*cos(q)
       ridgeA[m]=u*sin(ripple)
       ridgeB[m]=u*cos(ripple)
+      leanW[m]=u*u*(.3+.7*u)
     }
     const geo=new T.BufferGeometry(),p=base.slice(),n=new Float32Array(p.length)
     geo.setIndex(indices)
@@ -198,7 +199,7 @@ export function petals(makeMaterial) {
       }
       motion.grab()
     }
-    function update(t,dt,open=1,pulse=0,aiming=false) {
+    function update(t,dt,open=1,pulse=0,aiming=false,lean=null) {
       motion.advance(dt)
       // Ease the grabbed sheet's clock to a stop instead of snapping it to rest.
       rate+=((motion.held?0:1)-rate)*(1-exp(-dt*(motion.held?24:4.6)))
@@ -235,12 +236,16 @@ export function petals(makeMaterial) {
         p[k]=x+carry[k]*residue+f*(gain*off.x-nx*pinch)
         p[k+1]=y+carry[k+1]*residue+f*(gain*off.y-ny*pinch)
         p[k+2]=z+carry[k+2]*residue+f*(narrow*(origin.z-z)*.72+gain*(length*.23+off.z))
+        if(lean){
+          const g=leanW[m]*lean.amount
+          p[k]+=lean.x*g;p[k+1]+=lean.y*g;p[k+2]+=lean.z*g
+        }
       }
       normals(p,n)
       geo.attributes.position.needsUpdate=geo.attributes.normal.needsUpdate=true
       if(!geo.boundingSphere)geo.computeBoundingSphere()
       if(!mesh.userData.radius)mesh.userData.radius=geo.boundingSphere.radius+124
-      geo.boundingSphere.radius=mesh.userData.radius+fold*680+motion.offset.length()+residue*460
+      geo.boundingSphere.radius=mesh.userData.radius+fold*680+motion.offset.length()+residue*460+(lean?Math.hypot(lean.x,lean.y,lean.z)*lean.amount:0)
     }
     update(0,0)
     mesh.userData.index=(u,v)=>Math.round(u*U)*stride+Math.round(v*V)

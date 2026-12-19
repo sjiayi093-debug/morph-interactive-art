@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {silver} from './silver.js'
 
-const {sin,cos}=Math
+const {sin,cos,exp}=Math
 const V=(x,y,z)=>new T.Vector3(x,-y,z)
 function filament(points,start,end,mat) {
   const curve=new T.CatmullRomCurve3(points)
@@ -20,7 +20,7 @@ function filament(points,start,end,mat) {
   return new T.Mesh(tube,mat)
 }
 export function details(scene) {
-  const objects=[],sway=[],drops=[]
+  const objects=[],sway=[],drops=[],stamens=[],plucks=new Array(5).fill(-1)
   const polished=silver(0,.2,0),ball=new T.SphereGeometry(1,40,26)
   function add(mesh,group=scene){
     objects.push(mesh)
@@ -52,24 +52,42 @@ export function details(scene) {
     bead(a-5,b+1,lift,r*1.28,r*.72,i===2?-.27:.58,group)
     bead(a+2,b-2,lift+1,r*.77,r*.88,-.3,group)
     sway.push(group)
+    stamens.push({index:i,group,localTip:V(a,b,lift)})
   }
   for(const [x,y,w,h,angle] of [[1266,196,20,33,-.54],[1347,644,21,39,.81],[1385,747,7,11,.65],[91,335,13,20,-.12],[1140,372,6,10,.8],[1204,395,4,5,.7],[1134,524,6,14,-.89],[1232,406,2,3,1],[1231,501,2.4,3.4,1],[1425,303,8,13,.4],[1324,241,3,5,-.7],[1016,115,5,8,.83]]) {
     const z=40+162*sin(1.95*drops.length+.5)
     const m=bead(x,y,z,w,h,angle)
-    drops.push({m,x,y,z,angle,rate:.76+.17*cos(2.2*drops.length)})
+    drops.push({m,x,y,z,angle,w,h,rate:.76+.17*cos(2.2*drops.length)})
   }
-  return {objects,update(t,open=1,flight=0) {
+  function pluck(i){
+    if(i>=0 && i<plucks.length && plucks[i]<0)plucks[i]=0
+  }
+  return {objects,stamens,pluck,update(t,open=1,flight=0,fx={}) {
+    const burst=Math.max(0,Math.min(1.4,fx.burst||0))
+    let hop=0
     for(let i=0;i<sway.length;i++){
-      sway[i].scale.setScalar(.39+.61*open)
+      let age=plucks[i],kick=0,pulse=0
+      if(age>=0){
+        age+=fx.dt||0
+        if(age>1.15)plucks[i]=-1
+        else {plucks[i]=age;kick=exp(-age*4.6)*sin(age*30)*.36;pulse=exp(-age*6);hop=Math.max(hop,pulse)}
+      }
+      const base=.39+.61*open
+      sway[i].scale.setScalar(base*(1+.14*pulse*Math.cos(Math.max(0,age)*24)))
       sway[i].position.z=(74+i*4)*open
-      sway[i].rotation.z=.032*sin((.72+.04*i)*t+i*.87)+.009*sin(.49*t+i)
-      sway[i].rotation.x=.024*cos(.77*t+i*.87)
+      sway[i].rotation.z=.032*sin((.72+.04*i)*t+i*.87)+.009*sin(.49*t+i)+kick
+      sway[i].rotation.x=.024*cos(.77*t+i*.87)+kick*.55
+      sway[i].rotation.y=kick*.25
     }
     for(let i=0;i<drops.length;i++) {
-      const {m,x,y,z,angle,rate}=drops[i],a=t*rate+i*1.78
-      const reach=.69+.31*open+.19*flight
-      m.position.set(570+(x-570)*reach+10*sin(a*.74)+4*cos(a),-475+(475-y)*reach+16*cos(a),z+47*sin(a))
-      m.rotation.set(.17*sin(a),.22*cos(a*.64),angle+.19*sin(a*.8))
+      const {m,x,y,z,angle,w,h,rate}=drops[i],a=t*rate+i*1.78
+      const reach=.69+.31*open+.19*flight+burst*(.62+.3*sin(i*2.1))
+      const s=1+.32*burst+.18*hop*(.5+.5*sin(i*1.7))
+      m.position.set(570+(x-570)*reach+10*sin(a*.74)+4*cos(a)+burst*64*cos(i*1.9),
+        -475+(475-y)*reach+16*cos(a)+burst*54*sin(i*2.3)-burst*burst*42-hop*34*(.55+.45*sin(i*2.1+.6)),
+        z+47*sin(a)+burst*92*sin(i*1.3+.4)+hop*22*cos(i*1.4))
+      m.rotation.set(.17*sin(a)+burst*2.1*sin(i)+hop*.9*sin(i*1.6),.22*cos(a*.64)+burst*1.4*cos(i*.7),angle+.19*sin(a*.8)+hop*1.1*cos(i))
+      m.scale.set(w*s,h*s,w*.95*s)
     }
   }}
 }
