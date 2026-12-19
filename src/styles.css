@@ -2,8 +2,8 @@
 #scene{display:block;width:100vw;height:100dvh;touch-action:none;cursor:grab}#scene:active{cursor:grabbing}
 header,footer{position:fixed;left:var(--edge);right:var(--edge);display:flex;justify-content:space-between;pointer-events:none}header{top:var(--edge)}footer{bottom:var(--edge);align-items:end}
 strong,#hint{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap}strong{font:300 clamp(15px,2vw,29px)/44px Arial;letter-spacing:.6em;padding-left:.6em}
-button{cursor:pointer;color:inherit;background:none;border:0;font:inherit;pointer-events:auto;min-width:44px;min-height:44px}button:hover,button:focus-visible{color:#d9ff43}nav,.steps{display:flex;align-items:center;gap:10px;height:44px}.sound,#hint{font:13px monospace}svg{width:21px;fill:none;stroke:currentColor;stroke-width:1.4}
-aside{position:fixed;right:var(--edge);top:calc(var(--edge) + 50px);padding:16px;background:#101219ef;border:1px solid #ffffff30;border-radius:12px;z-index:3}aside>*{display:block}small{font:11px monospace;letter-spacing:.12em;color:#ccd1df}.stage:before{content:'';display:inline-block;width:30px;height:2px;background:#d9ff43;vertical-align:middle;margin-right:14px}
+button{cursor:pointer;color:inherit;background:none;border:0;font:inherit;pointer-events:auto;min-width:44px;min-height:44px}button:hover,button:focus-visible{color:var(--accent)}nav,.steps{display:flex;align-items:center;gap:10px;height:44px}.sound,#hint{font:13px monospace}svg{width:21px;fill:none;stroke:currentColor;stroke-width:1.4}
+aside{position:fixed;right:var(--edge);top:calc(var(--edge) + 50px);padding:16px;background:#101219ef;border:1px solid #ffffff30;border-radius:12px;z-index:3}aside>*{display:block}small{font:11px monospace;letter-spacing:.12em;color:#ccd1df}.stage:before{content:'';display:inline-block;width:30px;height:2px;background:var(--accent);vertical-align:middle;margin-right:14px}
 h1{font-size:clamp(29px,4vw,68px);font-weight:200;letter-spacing:-.05em;margin:8px 0 0}.steps button{border:1px solid #ffffff80;border-radius:50%;font-size:20px}
 main{position:fixed;top:46%;width:100%;text-align:center;pointer-events:none}
 @media(max-width:760px),(max-height:500px){.sound{display:none}nav{gap:0}#hint{bottom:85px}.stage{font-size:9px}strong{letter-spacing:.34em}}
@@ -81,7 +81,9 @@ main{position:fixed;top:46%;width:100%;text-align:center;pointer-events:none}
 @media(prefers-reduced-motion:reduce){.tip:after,#camera button{transition:none}}
 
 /* Liquid Couture — keep controls in the dark margins of the composition. */
-body{--edge:clamp(20px,2.25vw,48px);overflow:hidden;background:radial-gradient(ellipse at 42% 48%,#292b32 0,#0f1015 33%,#030305 58%,#010102 80%)}
+body{--accent:#d9ff43;--edge:clamp(20px,2.25vw,48px);overflow:hidden;background:radial-gradient(ellipse at 42% 48%,#292b32 0,#0f1015 33%,#030305 58%,#010102 80%)}
+body[data-world="1"]{--accent:#a6e6ff;background:radial-gradient(ellipse at 45% 46%,#132b3d 0,#091522 34%,#02060b 62%,#010103 82%)}
+body[data-world="2"]{--accent:#d3baff;background:radial-gradient(ellipse at 48% 44%,#24193b 0,#120c25 34%,#05030d 62%,#010103 82%)}
 #scene{cursor:default}
 #scene:active{cursor:grabbing}
 body:after{content:'';position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse 45% 24% at 12% 100%,#000c,transparent 95%),linear-gradient(0deg,#01010670,transparent 14%);z-index:0}
@@ -103,14 +105,14 @@ h1{font:100 clamp(40px,3.79vw,78px)/1 'Helvetica Neue',Arial,sans-serif;letter-s
 .stage:before{width:2.25vw;height:3px;margin-right:1.47vw}
 .guide{position:absolute;bottom:-6px;left:50%;display:flex;align-items:center;gap:clamp(12px,1.6vw,26px);transform:translateX(-50%);filter:drop-shadow(0 1px 6px #000)}
 .guide svg{width:clamp(40px,4.2vw,80px);stroke-width:1.2;overflow:visible}
-.guide circle{fill:#dfff43;stroke:none;filter:drop-shadow(0 0 4px #dbff23)}
+.guide circle{fill:var(--accent);stroke:none;filter:drop-shadow(0 0 4px var(--accent))}
 #hint{position:static;transform:none;font:clamp(12px,1.17vw,20px) 'SFMono-Regular',Menlo,monospace;letter-spacing:.04em}
 .steps{height:auto;gap:1.8vw;padding-bottom:3px}
-.steps button:disabled{background:#0004;backdrop-filter:blur(5px);width:clamp(44px,3.55vw,66px);height:clamp(44px,3.55vw,66px);border-color:#ffffffb8;font:200 clamp(22px,2vw,34px) 'Helvetica Neue',Arial;color:#fffe;cursor:default}
-:is(#tip1,#tip2){z-index:1;background:white;box-shadow:0 0 5px 2px #efff41,0 0 22px 8px #cbff0080}
-:is(#tip1,#tip2):after{inset:-10px;border-color:#d8ff3ba8;border-style:dashed}
-:is(#tip1,#tip2).pinched{background:#fff;box-shadow:0 0 6px 3px #edff1d,0 0 19px 7px #caff00a8}
-:is(#tip1,#tip2).pinched:after{transform:scale(1.5);border-color:#dcff28}
+.steps button{background:#0004;backdrop-filter:blur(5px);width:clamp(44px,3.55vw,66px);height:clamp(44px,3.55vw,66px);border-color:#ffffffb8;font:200 clamp(22px,2vw,34px) 'Helvetica Neue',Arial;color:#fffe}
+:is(#tip1,#tip2){z-index:1;background:white;box-shadow:0 0 5px 2px var(--accent),0 0 22px 8px color-mix(in srgb,var(--accent) 50%,transparent)}
+:is(#tip1,#tip2):after{inset:-10px;border-color:var(--accent);border-style:dashed}
+:is(#tip1,#tip2).pinched{background:#fff;box-shadow:0 0 6px 3px var(--accent),0 0 19px 7px var(--accent)}
+:is(#tip1,#tip2).pinched:after{transform:scale(1.5);border-color:var(--accent)}
 @media(max-width:920px){
   nav{gap:4px}nav .sound{margin:0}nav .sound span{display:none}nav .sound svg{width:30px}
   .sound[aria-pressed=false] svg{opacity:.57}
@@ -132,7 +134,7 @@ h1{font:100 clamp(40px,3.79vw,78px)/1 'Helvetica Neue',Arial,sans-serif;letter-s
   #camera:is([data-state=ask],[data-state=open],[data-state=loading],[data-state=waiting]){top:46px}
   h1,:lang(zh-CN) h1{font-size:clamp(24px,6.8vw,34px)}
   .steps{gap:9px}
-  .steps button:disabled{width:39px;height:39px;min-width:39px;min-height:39px}
+  .steps button{width:39px;height:39px;min-width:39px;min-height:39px}
   body:after{background:linear-gradient(0deg,#000c,transparent 23%,transparent 82%,#0007)}
 }
 @media(max-width:415px){
@@ -155,6 +157,6 @@ aside>button{width:100%;text-align:left}
 .nudge,#instructions label{display:flex;align-items:center;justify-content:space-between}
 .nudge{font-size:20px;border-block:1px solid #fff2}
 #instructions label{padding:10px 4px 0}
-#opening{accent-color:#d9ff43;width:50%;height:32px}
-#dual[aria-pressed=true]{color:#d9ff43}
+#opening{accent-color:var(--accent);width:50%;height:32px}
+#dual[aria-pressed=true]{color:var(--accent)}
 #dual[aria-pressed=true]:before{content:'✓ '}

@@ -30,22 +30,26 @@
   <button id="reset" data-en="Reset view" data-zh="重置视角"></button>
   <button id="help" aria-expanded="false" aria-controls="instructions" data-en="Gesture guide" data-zh="手势帮助"></button>
   <section id="instructions" hidden>
-    <p data-en="Point to highlight a petal. Pinch and pull. Use both hands on different petals." data-zh="伸食指瞄准高亮花瓣，捏住拉伸。双手可分别拉动两片花瓣。"></p>
-    <p data-en="Spread two open hands, scroll or pinch the screen to zoom. Point to pluck the five stamen tips like a harp. Pinch empty air with both hands and pull apart to draw a silver ribbon." data-zh="双掌拉开合拢、滚轮或触屏双指缩放。伸食指拨动五束花蕊如拨弦。双手在空白处各轻轻一捏并拉开，可牵出液态银带。"></p>
-    <p data-en="Hold a fist to condense a mercury orb, then slowly open your hand to burst into bloom. Sweep an open palm sideways to scatter. Full resonance turns the next sweep into a supernova." data-zh="握拳收拢成液态银珠，再慢慢张手绽放。张掌快速横挥，银花散开后自动重组。共鸣积满后，下一次横挥触发超新星。"></p>
+    <p data-world="0" data-en="Point to highlight a petal. Pinch and pull. Use both hands on different petals." data-zh="伸食指瞄准高亮花瓣，捏住拉伸。双手可分别拉动两片花瓣。"></p>
+    <p data-world="0" data-en="Spread two open hands, scroll or pinch the screen to zoom. Point to pluck the five stamen tips like a harp. Pinch empty air with both hands and pull apart to draw a silver ribbon." data-zh="双掌拉开合拢、滚轮或触屏双指缩放。伸食指拨动五束花蕊如拨弦。双手在空白处各轻轻一捏并拉开，可牵出液态银带。"></p>
+    <p data-world="0" data-en="Hold a fist to condense a mercury orb, then slowly open your hand to burst into bloom. Sweep an open palm sideways to scatter. Full resonance turns the next sweep into a supernova." data-zh="握拳收拢成液态银珠，再慢慢张手绽放。张掌快速横挥，银花散开后自动重组。共鸣积满后，下一次横挥触发超新星。"></p>
+    <p data-world="1" hidden data-en="Turn one open palm at the wrist to rotate the crystal planet. Spread two hands, scroll or pinch to zoom." data-zh="单手张开手掌，转动手腕旋转水晶星球。双掌拉开合拢、滚轮或触屏双指缩放。"></p>
+    <p data-world="1" hidden data-en="Drag with mouse or finger to orbit. ← → turn, + − zoom, 0 resets the opening view." data-zh="鼠标或手指拖动旋转视角；← → 转向，+ − 缩放，0 重置回初始构图。"></p>
+    <p data-world="2" hidden data-en="Sweep your index finger or mouse across the five glowing strings to pluck pentatonic notes and send light waves through the bell." data-zh="用食指或鼠标横向扫过五根发光琴弦，拨出五声音阶并激起光波。"></p>
+    <p data-world="2" hidden data-en="Each string carries its own pitch; sweep slowly for a melody or quickly for a glissando. Scroll or spread two hands to zoom." data-zh="每根弦音高不同，慢扫成旋律、快扫成滑音。滚轮或双掌拉开可缩放。"></p>
     <div class="nudge">
-      <button data-action="rotate" data-step="-.52" aria-label="Turn left / 左转">↶</button>
-      <button data-action="rotate" data-step=".52" aria-label="Turn right / 右转">↷</button>
+      <button data-world="0,1" data-action="rotate" data-step="-.52" aria-label="Turn left / 左转">↶</button>
+      <button data-world="0,1" data-action="rotate" data-step=".52" aria-label="Turn right / 右转">↷</button>
       <button data-action="zoom" data-step=".88" aria-label="Zoom out / 缩小">−</button>
       <button data-action="zoom" data-step="1.14" aria-label="Zoom in / 放大">+</button>
     </div>
-    <label><span data-en="Bloom · F / B" data-zh="开合 · F / B"></span><input id="opening" type="range" min="0" max="100" value="100"></label>
-    <button data-action="wave" data-en="Scatter · W" data-zh="散开重组 · W"></button>
-    <button id="dual" aria-pressed="false" data-en="Two-finger pull" data-zh="双指独立拉伸"></button>
+    <label data-world="0"><span data-en="Bloom · F / B" data-zh="开合 · F / B"></span><input id="opening" type="range" min="0" max="100" value="100"></label>
+    <button data-world="0" data-action="wave" data-en="Scatter · W" data-zh="散开重组 · W"></button>
+    <button id="dual" data-world="0" aria-pressed="false" data-en="Two-finger pull" data-zh="双指独立拉伸"></button>
   </section>
 </aside>
 <main role="status"></main>
-<footer><div><small class="stage">01 / 03</small><h1 data-en="Liquid Couture" data-zh="液态银花">Liquid Couture</h1></div>
+<footer><div><small class="stage" id="stage">01 / 03</small><h1 id="worldTitle" data-en="Liquid Couture" data-zh="液态银花">Liquid Couture</h1></div>
 <div class="guide"><svg viewBox="0 0 66 58" aria-hidden="true"><path d="M2 43c8-5 11-27 19-32l18-6c5-1 9 2 11 6M19 13l26-2q5 0 8 4l8 10M19 14l23 2q5 .5 9 3l10 6c4 4 0 7-4 5l-14-5-8 1-4 5 6 6 10-1 9-6q6-2 5 3c-5 3-5 7-10 9l-15 4-17 10M25 11l11-6 7 1"/><circle cx="61" cy="29" r="3"/></svg><span id="hint">Pinch &amp; Pull</span></div>
-<div class="steps"><button id="left" disabled aria-label="Previous world unavailable / 上一世界未开放">←</button><button id="right" disabled aria-label="Next world unavailable / 下一世界未开放">→</button></div></footer>
+<div class="steps"><button id="left" aria-label="Previous world / 上一世界">←</button><button id="right" aria-label="Next world / 下一世界">→</button></div></footer>
 <script type="module" src="/src/main.js"></script></body></html>

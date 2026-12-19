@@ -135,6 +135,7 @@ export function controls(canvas,{pullOnly=false,expressive=false,handRotation=tr
     Object.assign(pose,{x:0,y:0,roll:0,scale:1})
   }
   return {pose,shown,advance,events,resetHands,
+    setHandRotation(on){gestures.setHandRotation(on)},
     dualTouch(enabled){if(!active.size)twoPetals=enabled},
     get touching(){return !!active.size},
     get hands() { return gestures.hands },

@@ -213,8 +213,12 @@ test('S3.4: guide applies hand zoom once with log smoothing and ignores hand rot
 
 test('S3.4: first-world UI strings no longer advertise gesture rotation',()=>{
   const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8')
-  assert.ok(!/wrist|转腕|Shift-drag/i.test(html))
+  const coutureHelp=[...html.matchAll(/<p data-world="0"[^>]*>/g)].map(m=>m[0]).join('\n')
+  assert.ok(coutureHelp.length>0)
+  assert.ok(!/wrist|转腕|Shift-drag/i.test(coutureHelp))
   assert.ok(html.includes('Spread two open hands'))
+  // Gaia keeps wrist rotation as its own world hint.
+  assert.ok(/<p data-world="1"[^>]*wrist/i.test(html))
   const help=fs.readFileSync(new URL('../src/help.js',import.meta.url),'utf8')
   assert.ok(!/rotate:\s*\[/.test(help))
   assert.ok(!/tips=\[[^\]]*'rotate'/.test(help))

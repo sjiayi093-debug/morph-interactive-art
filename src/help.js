@@ -3,7 +3,11 @@ const words={
   zoom:['Spread to Zoom','双手缩放'],pluck:['Stamen Harp','花蕊拨弦'],ribbon:['Liquid Ribbon','掌心银丝桥'],
   fist:['Make a Fist','握拳收拢'],bloom:['Open to Bloom','张手绽放'],burst:['Mercury Burst','银珠绽放'],
   charge:['Resonance Full · Sweep!','共鸣已满 · 挥手超新星'],supernova:['Supernova!','超新星！'],
-  wave:['Wave to Scatter','挥手散开'],gather:['Reassembling','银花重组']
+  wave:['Wave to Scatter','挥手散开'],gather:['Reassembling','银花重组'],
+  gaiaRotate:['Turn Your Wrist','转动手腕旋转'],gaiaZoom:['Spread to Zoom','双掌拉开缩放'],
+  gaiaDrag:['Drag to Rotate · Scroll to Zoom','拖动旋转 · 滚轮缩放'],
+  luminaHover:['Sweep Across the Strings','扫过五根琴弦'],luminaPluck:['String Note','弦音'],
+  luminaPoint:['Point Across the Strings','食指扫过琴弦'],luminaZoom:['Spread to Zoom','双手缩放']
 }
 export function guide(input,world,pull,reduced){
   const $=s=>document.querySelector(s)
@@ -20,14 +24,17 @@ export function guide(input,world,pull,reduced){
     bloom:v=>world.blossom(v),wave:()=>world.scatter(reduced.matches,world.charge>=1)
   }
   function apply(k,v){
-    if(!free()||(world.intent==='AIMING'&&k!=='bloom'))return
+    if(!free()||(world.intent==='AIMING'&&world.hasPull!==false&&k!=='bloom'))return
     if(action[k](v)===false)return
     if(k==='rotate'){until=0;return}
     label(k==='bloom'&&v<.13?'fist':k)
     if(k==='wave')until=performance.now()+1960
   }
   const hear=(name,fn)=>input.events.addEventListener(name,e=>fn(e.detail))
-  hear('rotationChange',d=>{if(d.source!=='hand')apply('rotate',d.dy)})
+  hear('rotationChange',d=>{
+    if(d.source==='hand'){if(world.handRotation)apply('rotate',d.roll?d.roll*1.65:d.dy)}
+    else apply('rotate',d.dy)
+  })
   hear('zoomChange',d=>{
     if(d.source!=='hand')return apply('zoom',d.scale)
     if(free()&&world.intent==='ZOOM'){
@@ -39,7 +46,7 @@ export function guide(input,world,pull,reduced){
   hear('wave',()=>apply('wave'))
   hear('inputReset',d=>{
     if(d.reason==='reset')world.reset()
-    else if(['suspended','blur'].includes(d.reason)&&!pull.held){world.cancelFlight();world.freeze()}
+    else if(['suspended','blur'].includes(d.reason)&&!pull.held){world.cancelFlight?.();world.freeze?.()}
     if(d.reason!=='leave')until=0
   })
   help.onclick=()=>{
@@ -66,18 +73,19 @@ export function guide(input,world,pull,reduced){
   const coarse=matchMedia('(pointer: coarse)')
   const tips=['pull','pluck','fist','bloom','zoom','ribbon','pair','wave']
   return function update(now){
-    if(typeof world.plucks==='number'&&world.plucks!==plucks){plucks=world.plucks;label('pluck')}
+    if(typeof world.plucks==='number'&&world.plucks!==plucks){plucks=world.plucks;label(world.pluckWord||'pluck')}
     if(typeof world.burstCount==='number'&&world.burstCount!==bursts){bursts=world.burstCount;last='burst';burstUntil=performance.now()+1150}
     const live=camera.dataset.state==='open'||camera.dataset.state==='hidden'
     const zh=document.documentElement.lang!=='en'
+    const liveTips=world.tips||tips
     const key=world.busy?(world.superbusy?'supernova':now<until?'wave':'gather'):
       world.ribbonActive?'ribbon':pull.count===2?'pair':pull.held?'pull':
-      now<burstUntil?'burst':now<until?last:world.intent==='AIMING'?'aim':world.charge>=1?'charge':world.opening<.88?'bloom':
-      live?tips[Math.floor(now/5400)%tips.length]:null
-    if(!live)base=coarse.matches?(zh?'轻触并拉伸':'Touch & Pull'):(zh?'拖动花瓣':'Drag a petal')
+      now<burstUntil?'burst':now<until?last:(world.hasPull!==false&&world.intent==='AIMING')?'aim':world.charge>=1?'charge':world.opening<.88?'bloom':
+      live?liveTips[Math.floor(now/5400)%liveTips.length]:null
+    if(!live)base=world.baseHint?words[world.baseHint][+zh]:(coarse.matches?(zh?'轻触并拉伸':'Touch & Pull'):(zh?'拖动花瓣':'Drag a petal'))
     const value=key?words[key][+zh]:base
     if(hint.textContent!==value)hint.textContent=value
-    if(!guide.hidden&&document.activeElement!==slider){
+    if(!guide.hidden&&document.activeElement!==slider&&typeof world.opening==='number'){
       const v=Math.round(world.opening*100)
       if(v!==lastSlide||slider.valueAsNumber!==v){slider.value=v;lastSlide=v}
     }

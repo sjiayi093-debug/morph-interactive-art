@@ -1,0 +1,110 @@
+{
+ "results": {
+  "gaiaIdle": {
+   "fps": 60.007,
+   "dt": {
+    "n": 479,
+    "p50": 16.7,
+    "p95": 17.3,
+    "max": 18
+   },
+   "over33": [
+    0,
+    0
+   ],
+   "over50": [
+    0,
+    0
+   ],
+   "longTasks": 0,
+   "frameCount": 480,
+   "plucks": 0,
+   "activeWorld": "gaia"
+  },
+  "gaiaActive": {
+   "fps": 60.007,
+   "dt": {
+    "n": 479,
+    "p50": 16.7,
+    "p95": 17.4,
+    "max": 18.3
+   },
+   "over33": [
+    0,
+    0
+   ],
+   "over50": [
+    0,
+    0
+   ],
+   "longTasks": 0,
+   "frameCount": 480,
+   "plucks": 0,
+   "activeWorld": "gaia"
+  },
+  "luminaIdle": {
+   "fps": 60.006,
+   "dt": {
+    "n": 479,
+    "p50": 16.7,
+    "p95": 17.4,
+    "max": 25.5
+   },
+   "over33": [
+    0,
+    0
+   ],
+   "over50": [
+    0,
+    0
+   ],
+   "longTasks": 0,
+   "frameCount": 480,
+   "plucks": 0,
+   "activeWorld": "lumina"
+  },
+  "luminaSweep": {
+   "fps": 60.001,
+   "dt": {
+    "n": 479,
+    "p50": 16.7,
+    "p95": 17.6,
+    "max": 18.4
+   },
+   "over33": [
+    0,
+    0
+   ],
+   "over50": [
+    0,
+    0
+   ],
+   "longTasks": 0,
+   "frameCount": 480,
+   "plucks": 150,
+   "activeWorld": "lumina"
+  },
+  "switching": {
+   "fps": 59.921,
+   "dt": {
+    "n": 479,
+    "p50": 16.7,
+    "p95": 18.1,
+    "max": 35.2
+   },
+   "over33": [
+    1,
+    0.209
+   ],
+   "over50": [
+    0,
+    0
+   ],
+   "longTasks": 0,
+   "frameCount": 480,
+   "plucks": 0,
+   "activeWorld": "couture"
+  }
+ },
+ "errors": []
+}

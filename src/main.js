@@ -1,6 +1,8 @@
 import {guide} from './help.js'
 import * as T from 'three'
 import {couture} from './couture.js'
+import {gaia} from './gaia.js'
+import {lumina} from './lumina.js'
 import {bindPull} from './bindPull.js'
 import {metalSound} from './metalSound.js'
 import {controls} from './input.js'
@@ -20,14 +22,33 @@ sound.onclick=async()=>{
 let updateCamera
 const $=s=>document.querySelector(s)
 const canvas=$('#scene'),panel=$('aside')
+const worldMeta=[
+  {en:'Liquid Couture',zh:'液态银花'},
+  {en:'Gaia',zh:'水晶地球'},
+  {en:'Lumina',zh:'流光水母'}
+]
+let activeIndex=0
 function translate(zh){
   document.documentElement.lang=zh?'zh-CN':'en'
+  const current=worldMeta[activeIndex]
+  const title=$('#worldTitle')
+  title.dataset.en=current.en;title.dataset.zh=current.zh
   document.querySelectorAll('[data-en]').forEach(el=>el.textContent=zh?el.dataset.zh:el.dataset.en)
   updateCamera?.()
   audioLabel()
   $('#language').textContent=zh?'English':'简体中文'
 }
-translate(false)
+function refreshWorldUI(){
+  const zh=document.documentElement.lang!=='en'
+  document.body.dataset.world=String(activeIndex)
+  $('#stage').textContent=String(activeIndex+1).padStart(2,'0')+' / 03'
+  const title=$('#worldTitle'),current=worldMeta[activeIndex]
+  title.dataset.en=current.en;title.dataset.zh=current.zh
+  document.querySelectorAll('#instructions [data-world]').forEach(el=>{
+    el.hidden=!el.dataset.world.split(',').includes(String(activeIndex))
+  })
+  translate(zh)
+}
 $('#language').onclick=()=>translate(document.documentElement.lang==='en')
 function toggle(open){
   panel.hidden=!open
@@ -49,13 +70,109 @@ if(!gl){
   const renderer=new T.WebGLRenderer({canvas,context:gl,alpha:true})
   const camera=new T.OrthographicCamera(0,1672,0,-941,1,4000)
   camera.position.z=1800
-  const world=couture(camera,audio,$('#tip1'),$('#tip2')),input=controls(canvas,{pullOnly:true,expressive:true,handRotation:false})
-  const pull=bindPull(input.events,world,audio,import.meta.env.DEV?()=>window.__morphPerf:null)
+  const worldList=[
+    couture(camera,audio,$('#tip1'),$('#tip2')),
+    gaia(camera,audio),
+    lumina(camera,audio)
+  ]
+  const input=controls(canvas,{pullOnly:true,expressive:true,handRotation:false})
+  let activePull=null
+  const pull={
+    get held(){return activePull?.held??false},
+    get count(){return activePull?.count??0},
+    get source(){return activePull?.source}
+  }
+  function attachWorld(index){
+    if(activePull){activePull.dispose();activePull=null}
+    if(index===0)activePull=bindPull(input.events,worldList[0],audio,import.meta.env.DEV?()=>window.__morphPerf:null)
+  }
+  attachWorld(0)
+  const hub={
+    get world(){return worldList[activeIndex]},
+    get id(){return ['couture','gaia','lumina'][activeIndex]},
+    get index(){return activeIndex},
+    get handRotation(){return !!this.world.handRotation},
+    get hasPull(){return activeIndex===0},
+    get tips(){return this.world.tips},
+    get baseHint(){return this.world.baseHint},
+    get pluckWord(){return this.world.pluckWord},
+    get intent(){return this.world.intent??'IDLE'},
+    get busy(){return this.world.busy??false},
+    get superbusy(){return this.world.superbusy??false},
+    get ribbonActive(){return this.world.ribbonActive??false},
+    get opening(){return this.world.opening??1},
+    get charge(){return this.world.charge??0},
+    get charged(){return this.world.charged??false},
+    get plucks(){return this.world.plucks??0},
+    get burstCount(){return this.world.burstCount??0},
+    rotate(d){if(!this.world.rotate)return false;return this.world.rotate(d)},
+    magnify(r,hand){if(!this.world.magnify)return false;return this.world.magnify(r,hand)},
+    blossom(v){if(!this.world.blossom)return false;return this.world.blossom(v)},
+    scatter(reduced,supernova){if(!this.world.scatter)return false;return this.world.scatter(reduced,supernova)},
+    reset(){this.world.reset?.()},
+    freeze(){this.world.freeze?.()},
+    cancelFlight(){this.world.cancelFlight?.()},
+    setIntent(mode){this.world.setIntent?.(mode)}
+  }
+  input.events.addEventListener('intentChange',e=>hub.setIntent(e.detail.mode))
+  // Mouse, touch and pointing-hand paths for Gaia drag and Lumina string crossing.
+  const lastPoint=new Map()
+  function worldDown(d){
+    if(d.source==='hand')return
+    const w=worldList[activeIndex]
+    if(w.id==='gaia')lastPoint.set(d.id,d.point)
+    else{lastPoint.delete(d.id);lastPoint.set(d.id,d.point)}
+  }
+  function worldMove(d,isDrag=false){
+    if(d.source==='hand')return
+    const w=worldList[activeIndex],prev=lastPoint.get(d.id)
+    lastPoint.set(d.id,d.point)
+    if(w.id==='gaia'){if(isDrag&&prev)w.drag(d.point.x-prev.x,d.point.y-prev.y)}
+    else if(w.id==='lumina'&&prev)w.pointerMove(d.point,prev,d.id)
+  }
+  input.events.addEventListener('pinchStart',e=>worldDown(e.detail))
+  input.events.addEventListener('pinchMove',e=>worldMove(e.detail,true))
+  input.events.addEventListener('pinchEnd',e=>{if(e.detail.source!=='hand')lastPoint.delete(e.detail.id)})
+  input.events.addEventListener('pointerMove',e=>{
+    const d=e.detail,w=worldList[activeIndex]
+    if(!w.pointerMove)return
+    if(d.source==='hand'&&!d.hand?.aiming)return
+    const prev=lastPoint.get(d.id)
+    lastPoint.set(d.id,d.point)
+    if(prev)w.pointerMove(d.point,prev,d.id)
+  })
+  input.events.addEventListener('inputReset',()=>lastPoint.clear())
+  for(const name of ['trackingLost','handInterrupted'])input.events.addEventListener(name,e=>{
+    const ids=e.detail?.ids
+    if(ids)for(const id of ids)lastPoint.delete(id)
+    else lastPoint.clear()
+  })
+  // Keep the legacy dev handle available for existing local diagnostics.
+  if(import.meta.env.DEV && new URLSearchParams(location.search).has('inspect')){
+    window.__couture={get world(){return worldList[activeIndex]},worlds:worldList,hub,pull,renderer,input,camera,audio,setWorld}
+  }
+  function setWorld(next){
+    next=(next+worldList.length)%worldList.length
+    if(next===activeIndex)return
+    activePull?.reset?.()
+    input.resetHands('reset')
+    if(activePull){activePull.dispose();activePull=null}
+    activeIndex=next
+    lastPoint.clear()
+    const w=worldList[activeIndex]
+    w.reset?.()
+    input.setHandRotation(!!w.handRotation)
+    attachWorld(activeIndex)
+    refreshWorldUI()
+    updateGuide(performance.now())
+  }
+  $('#left').onclick=()=>setWorld(activeIndex-1)
+  $('#right').onclick=()=>setWorld(activeIndex+1)
   document.addEventListener('visibilitychange',()=>{
-    if(document.hidden){pull.reset();audio.silence()}
+    if(document.hidden){activePull?.reset?.();audio.silence()}
     else audio.resume()
   })
-  window.addEventListener('pagehide',()=>{pull.reset();audio.silence()})
+  window.addEventListener('pagehide',()=>{activePull?.reset?.();audio.silence()})
   window.addEventListener('pageshow',audio.resume)
   const shown=input.shown
   const monitorView=setupCamera(input)
@@ -85,25 +202,24 @@ if(!gl){
   resize()
   window.addEventListener('resize',resize)
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
-  const updateGuide=guide(input,world,pull,reduced)
+  const updateGuide=guide(input,hub,pull,reduced)
+  refreshWorldUI()
   let t=0,previous=0
-  if(import.meta.env.DEV && new URLSearchParams(location.search).has('inspect')){
-    window.__couture={world,pull,renderer,input,camera,audio}
-  }
   renderer.setAnimationLoop(now=>{
     const dt=Math.min(64,Math.max(0,now-previous))
     previous=now
     if(!reduced.matches)t+=dt/1000
     input.advance(dt,monitorView.previewing())
     monitorView.draw()
-    world.update(t,dt/1000)
+    const active=worldList[activeIndex]
+    active.update(t,dt/1000)
     updateGuide(now)
-    renderer.render(world.scene,camera)
+    renderer.render(active.scene,camera)
     if(import.meta.env.DEV&&window.__morphPerf){
-      const view=world.pose
-      shown.roll=view.angle
-      shown.scale=view.zoom
-      shown.y=world.distance
+      const view=active.pose||{angle:0,zoom:1,bloom:1}
+      shown.roll=view.angle??0
+      shown.scale=view.zoom??1
+      shown.y=active.distance??0
     }
     if(import.meta.env.DEV)window.__morphPerf?.draw(now,shown)
   })

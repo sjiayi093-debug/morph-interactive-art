@@ -83,3 +83,10 @@
 - 音效：移除共鸣对常驻垫音的 1.85 倍增益、滤波 3400 Hz 偏移与额外常驻 F#4（`space()` 恢复 S3.1 原值，`couture` 不再调用共鸣滤波）；共鸣改为 25/50/75% 短促 tier 音与满值短和弦；`burst()` 去掉 73 Hz 长低音与长衰减，改为 0.42 s 内停止的短破裂音 + 8 颗 0.36 s 内停止的火花；`ribbon`/`charged` 短句缩短。OfflineAudioContext 显示动作后 1–1.5 s RMS 回基线（差 ≤1.5%），不再有持续高于环境床的能量。
 - 水滴：否决自动回收；`mercury.js` 改为银珠快速破裂（约 0.3 s 消失）+ 16 颗带空气阻力、重力、速度拉伸/体积保持的单程液滴 + 96 颗单次绘制 additive 银尘点，各自寿命内缩小淡出；环境 12 颗悬浮水滴只受快速阻尼的轻微扰动；调大液滴尺寸/初速度并抬高前景深度确保不被花瓣完全遮挡。写实方案 A 由本人确认。
 - 去彩虹：`silver.js` 将 RGB 错相薄膜项替换为同亮度区间的中性冷银高光，保留全部摄影棚反射与金属高光；共鸣提亮改中性银白，减少暖金染色。未使用外部插件、第三方粒子库或新依赖；Three.js 内置几何/着色器与原生 Web Audio 足够。未进入 S4（若继续整项目按 S4 起另行记录）。
+
+### S4 Gaia · S5 Lumina · S6 统一入口 · 2026-12-19
+
+- 本人指示「完成整个项目…如果要用到这些你要自主调用」。判断无需新插件或第三方库：Gaia/Lumina 全部使用现有 Three.js 程序化几何/着色器与原生 Web Audio；未新增依赖、素材、费用；不发布、不上传。
+- S4 Gaia 按 PROJECT_PLAN「单手旋转、双手缩放、重设基准」与 Brief 冰蓝强调色：外层冰晶壳 + 发光棱线 + 内部地幔核心 + 光环/星点 + 漂浮冰晶；`gestures` 改为始终创建 `WristGate` 并新增动态 `handRotation`/`setHandRotation`（第一世界仍关闭，Gaia 开启；Lumina 关闭以免与扫弦干扰）；鼠标/触屏拖动经世界指针绑定直接调用 `drag`，单掌转腕/双掌缩放经 guide→hub 路由；0/重置回初始并重设基准。
+- S5 Lumina 按 PROJECT_PLAN「五弦跨线、五声音阶与光波」与 Brief 淡紫强调色：程序化水母伞盖/核心/触手 + 五根发光弦；跨线改为二维线段相交并带单弦 110 ms 冷却，鼠标悬停、触屏拖动与指向食指（`hand.aiming`）共用 `pointerMove(point, prev, id)`；拨弦复用 `metalSound.pluck` 五声音阶，同时弦振、亮波、伞盖脉冲与光尘；缩放 0.78–1.36。
+- S6：`main` 建立世界 hub 代理（保持 `guide` 通用接口与旧 `window.__couture.world` 诊断兼容），三世界切换、标题/阶段号、按世界帮助过滤、`--accent` 配色与背景；`help.js` 支持 `handRotation`、世界 tips/baseHint/pluckWord/hasPull；`index.html` 启用箭头并补齐 Gaia/Lumina 双语帮助；`styles.css` 增加各世界强调色并保留 Couture 默认。测试覆盖更新并新增 `tests/worlds.test.js`；文档新增 `docs/s4-s6`。PENDING 保持本人验收、真人新世界手势与外部体验者测试。

@@ -1,10 +1,14 @@
-# MORPH / S2 · 本地手势输入
+# MORPH · 三个本地手势艺术世界
 
-在项目根目录使用 npm ci、npm run dev。打开终端显示的本机地址，默认不开摄像头。点击 Enable Camera 阅读提示并继续后，才会申请视频权限。− 隐藏画面并继续识别，× 完全关闭。鼠标拖动和触屏操作可独立使用。详见 [验收与实测](docs/HANDOVER.md)。仅 S2，等待本人验收。
+当前入口包含 Liquid Couture / 液态银花（01）、Gaia / 水晶地球（02）、Lumina / 流光水母（03），底部左右箭头切换。在项目根目录使用 `npm ci` 与 `npm run dev`，打开终端显示的本机地址。默认英文、静音、摄像头关闭；点击 Enable Camera 阅读提示并继续后才会申请视频权限。− 隐藏画面并继续识别，× 完全关闭。鼠标拖动、滚轮、键盘和触屏都可独立体验；摄像头手势说明见游戏内「Gesture guide / 手势帮助」。完整验收步骤与状态见 [docs/HANDOVER.md](docs/HANDOVER.md)，证据见 [docs/s4-s6/README.md](docs/s4-s6/README.md) 与 [docs/s3.5/README.md](docs/s3.5/README.md)。
 
 ## 历史说明
 
-# MORPH / S1 · Silver Study
+### MORPH / S2 · 本地手势输入（历史）
+
+在项目根目录使用 npm ci、npm run dev。默认不开摄像头；点击 Enable Camera 阅读提示并继续后才会申请视频权限。− 隐藏并继续识别，× 完全关闭。详见 [验收与实测](docs/HANDOVER.md)。
+
+### MORPH / S1 · Silver Study（历史）
 
 仅用于验证可旋转曲面、镜面反射和界面布局。当前无摄像头、音频或正式艺术世界。右上角菜单可切换语言和重置视角。左右键形按钮用于转动样件，正式世界上线后改为切换场景。
 

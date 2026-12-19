@@ -1,0 +1,166 @@
+{
+ "initial": {
+  "id": "couture",
+  "title": "Liquid Couture",
+  "stage": "01 / 03",
+  "hint": "Drag a petal",
+  "accent": "#d9ff43",
+  "pose": {
+   "angle": 0,
+   "zoom": 1,
+   "bloom": 1,
+   "open": 1
+  },
+  "intent": "IDLE",
+  "visibleHelp": [
+   "Point to highlight a petal",
+   "Spread two open hands, scr",
+   "Hold a fist to condense a ",
+   "↶",
+   "↷",
+   "Bloom · F / B",
+   "Scatter · W",
+   "Two-finger pull"
+  ]
+ },
+ "gaiaInitial": {
+  "id": "gaia",
+  "title": "Gaia",
+  "stage": "02 / 03",
+  "hint": "Drag to Rotate · Scroll to Zoom",
+  "accent": "#a6e6ff",
+  "pose": {
+   "angle": 0,
+   "zoom": 1,
+   "bloom": 1,
+   "tilt": 0
+  },
+  "intent": "IDLE",
+  "visibleHelp": [
+   "Turn one open palm at the ",
+   "Drag with mouse or finger ",
+   "↶",
+   "↷"
+  ]
+ },
+ "gaiaDrag": {
+  "before": {
+   "angle": 0,
+   "zoom": 1,
+   "bloom": 1,
+   "tilt": 0
+  },
+  "afterDrag": {
+   "angle": 0.6645338608342398,
+   "zoom": 1,
+   "bloom": 1,
+   "tilt": 0.17019089205301002
+  }
+ },
+ "gaiaWheel": {
+  "angle": 0.6720626952590075,
+  "zoom": 1.2402122406227971,
+  "bloom": 1,
+  "tilt": 0.17276834895188684
+ },
+ "gaiaReset": {
+  "angle": 0.0008000954822981303,
+  "zoom": 1,
+  "bloom": 1,
+  "tilt": 0
+ },
+ "gaiaHand": {
+  "a0": 0.0008000954822981303,
+  "a1": 0.4765875767547935,
+  "z0": 1,
+  "z1": 1.2196554415640517,
+  "zm": "ZOOM"
+ },
+ "luminaInitial": {
+  "id": "lumina",
+  "title": "Lumina",
+  "stage": "03 / 03",
+  "hint": "Sweep Across the Strings",
+  "accent": "#d3baff",
+  "pose": {
+   "angle": 0,
+   "zoom": 1,
+   "bloom": 1
+  },
+  "intent": "IDLE",
+  "visibleHelp": [
+   "Sweep your index finger or",
+   "Each string carries its ow"
+  ]
+ },
+ "luminaMouse": {
+  "plucks": 5,
+  "hint": "String Note",
+  "strings": [
+   0.08,
+   0.12,
+   0.15,
+   0.23,
+   0.36
+  ]
+ },
+ "luminaHand": {
+  "before": 5,
+  "after": 10
+ },
+ "luminaZoom": 1.2381434669438094,
+ "sound": {
+  "on": {
+   "enabled": true,
+   "text": "Sound on"
+  },
+  "off": {
+   "enabled": false,
+   "text": "Sound off"
+  },
+  "pluckedWithSound": 5
+ },
+ "luminaZh": {
+  "id": "lumina",
+  "title": "流光水母",
+  "stage": "03 / 03",
+  "hint": "弦音",
+  "accent": "#d3baff",
+  "pose": {
+   "angle": 0,
+   "zoom": 1,
+   "bloom": 1
+  },
+  "intent": "IDLE",
+  "visibleHelp": [
+   "用食指或鼠标横向扫过五根发光琴弦，拨出五声音阶并激起",
+   "每根弦音高不同，慢扫成旋律、快扫成滑音。滚轮或双掌拉"
+  ]
+ },
+ "backCouture": {
+  "id": "couture",
+  "title": "液态银花",
+  "stage": "01 / 03",
+  "hint": "拖动花瓣",
+  "accent": "#d9ff43",
+  "pose": {
+   "angle": 0,
+   "zoom": 1,
+   "bloom": 1,
+   "open": 1
+  },
+  "intent": "IDLE",
+  "visibleHelp": [
+   "伸食指瞄准高亮花瓣，捏住拉伸。双手可分别拉动两片花瓣",
+   "双掌拉开合拢、滚轮或触屏双指缩放。伸食指拨动五束花蕊",
+   "握拳收拢成液态银珠，再慢慢张手绽放。张掌快速横挥，银",
+   "↶",
+   "↷",
+   "开合 · F / B",
+   "散开重组 · W",
+   "双指独立拉伸"
+  ]
+ },
+ "errors": [],
+ "warnings": []
+}

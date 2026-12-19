@@ -1,0 +1,147 @@
+const {chromium}=require(process.env.HOME+'/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright')
+const fs=require('node:fs'),assert=require('node:assert/strict')
+;(async()=>{
+const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-gpu','--disable-background-networking']})
+try{
+const page=await browser.newPage({viewport:{width:1440,height:810},deviceScaleFactor:1})
+const errors=[],warnings=[]
+page.on('pageerror',e=>errors.push(String(e)))
+page.on('console',m=>{if(m.type()==='error')errors.push(m.text());if(m.type()==='warning')warnings.push(m.text())})
+await page.goto('http://127.0.0.1:5173/?inspect')
+await page.waitForFunction(()=>!!window.__couture);await page.waitForTimeout(700)
+const res={}
+const info=()=>page.evaluate(()=>({id:__couture.hub.id,title:document.querySelector('#worldTitle').textContent,stage:document.querySelector('#stage').textContent,hint:document.querySelector('#hint').textContent,accent:getComputedStyle(document.body).getPropertyValue('--accent'),pose:__couture.world.pose,intent:__couture.world.intent,visibleHelp:[...document.querySelectorAll('#instructions [data-world]')].filter(e=>!e.hidden).map(e=>e.textContent.slice(0,26))}))
+res.initial=await info()
+// Gaia
+await page.click('#right');await page.waitForTimeout(600)
+res.gaiaInitial=await info()
+const before=await page.evaluate(()=>__couture.world.pose)
+await page.mouse.move(900,360);await page.mouse.down();await page.mouse.move(1120,430,{steps:12});await page.mouse.up();await page.waitForTimeout(500)
+const afterDrag=await page.evaluate(()=>__couture.world.pose)
+res.gaiaDrag={before,afterDrag}
+assert.ok(Math.abs(afterDrag.angle-before.angle)>.2,'drag rotates Gaia')
+assert.ok(afterDrag.tilt>.05,'drag tilts Gaia')
+await page.mouse.move(900,400);await page.mouse.wheel(0,-180);await page.waitForTimeout(450)
+const afterWheel=await page.evaluate(()=>__couture.world.pose)
+res.gaiaWheel=afterWheel
+assert.ok(afterWheel.zoom>1.08,'wheel zooms Gaia')
+await page.screenshot({path:'/tmp/morph-s35/w-gaia-drag.png'})
+await page.keyboard.press('0');await page.waitForTimeout(900)
+const afterReset=await page.evaluate(()=>__couture.world.pose)
+res.gaiaReset=afterReset
+assert.ok(Math.abs(afterReset.angle)<.05&&Math.abs(afterReset.zoom-1)<.05&&Math.abs(afterReset.tilt)<.05,'0 resets Gaia')
+// Synthetic hand wrist rotation and two-hand zoom for Gaia
+const handStats=await page.evaluate(async()=>{
+ const {input,world}=__couture
+ const wait=ms=>new Promise(r=>setTimeout(r,ms))
+ function sample(x=.5,y=.45,amount=1,angle=0){
+  const p=Array.from({length:21},()=>({x:1-x,y:y+.12,z:0}))
+  for(let j=0;j<4;j++){const m=5+j*4;for(let i=0;i<4;i++){const f=i/3
+    p[m+i]={x:1-x+.038*(j-1),y:y-(i===1?.042:i===2?.087*amount:i===3?.2*amount-.058:0),z:-f*(1-amount)*.036}}}
+  p[4]={x:1-x-.136,y:y+.015,z:0};p[0].x+=Math.sin(angle)*.12;p[0].y=y+.12*Math.cos(angle)
+  return p
+ }
+ let clock=performance.now()
+ const feed=lm=>{clock+=34;return input.frame({landmarks:lm},clock,640,480)}
+ const a0=world.pose.angle
+ for(let i=0;i<24;i++){feed([sample(.45,.5,1,.05+i*.022)]);await wait(36)}
+ const a1=world.pose.angle
+ feed([]);await wait(320)
+ const z0=world.pose.zoom
+ for(let i=0;i<16;i++){const d=.24+i*.006;feed([sample(.5-d,.45),sample(.5+d,.45)]);await wait(36)}
+ const z1=world.pose.zoom
+ const zm=world.intent
+ feed([]);await wait(300)
+ return {a0,a1,z0,z1,zm}
+})
+res.gaiaHand=handStats
+assert.ok(Math.abs(handStats.a1-handStats.a0)>.05,'wrist turn rotates Gaia')
+assert.ok(handStats.z1>handStats.z0+.02,'two hands zoom Gaia')
+// Lumina
+await page.click('#right');await page.waitForTimeout(700)
+res.luminaInitial=await info()
+const crossing=await page.evaluate(()=>{
+ const {world,camera}=__couture
+ const s=world.strings[1],mid=18
+ // use each string's midpoint at t~0.5 after update; compute pixel path across all strings at a common y
+ const gy=-445+ (world.strings[0].world[mid*2+1]+world.strings[4].world[mid*2+1])/2
+ const toPx=lx=>{const wx=790+lx*1;const nx=(wx-camera.left)/(camera.right-camera.left);const wy=gy;const ny=(camera.top-wy)/(camera.top-camera.bottom);return [nx*1440,ny*810]}
+ return {left:toPx(-230),right:toPx(230),plucks:world.plucks}
+})
+await page.mouse.move(crossing.left[0],crossing.left[1]);await page.waitForTimeout(80)
+await page.mouse.move(crossing.right[0],crossing.right[1],{steps:36});await page.waitForTimeout(220)
+const afterSweep=await page.evaluate(()=>({plucks:__couture.world.plucks,hint:document.querySelector('#hint').textContent,strings:__couture.world.strings.map(s=>+s.glow.toFixed(2))}))
+res.luminaMouse=afterSweep
+await page.screenshot({path:'/tmp/morph-s35/w-lumina-pluck.png'})
+assert.ok(afterSweep.plucks>=5,`mouse sweep plucked ${afterSweep.plucks}`)
+assert.equal(afterSweep.hint,'String Note')
+// Synthetic pointing hand crosses strings
+const handCross=await page.evaluate(async()=>{
+ const {input,world,camera}=__couture
+ const wait=ms=>new Promise(r=>setTimeout(r,ms))
+ const p0=world.plucks
+ function sample(x=.5,y=.45,amount=1,pinch=false,angle=0){
+  const p=Array.from({length:21},()=>({x:1-x,y:y+.12,z:0}))
+  for(let j=0;j<4;j++){const m=5+j*4;for(let i=0;i<4;i++){const f=i/3
+    p[m+i]={x:1-x+.038*(j-1),y:y-(i===1?.042:i===2?.087*amount:i===3?.2*amount-.058:0),z:-f*(1-amount)*.036}}}
+  p[4]=pinch?{...p[8]}:{x:1-x-(amount<.4?.024:.136),y:y+.015,z:0}
+  p[0].x+=Math.sin(angle)*.12;p[0].y=y+.12*Math.cos(angle)
+  return p
+ }
+ function pointing(x,y,angle=0,gap=1){
+  const hand=sample(x-.038,y+.142,0,false,angle)
+  const straight=sample(x-.038,y+.142,1,false,angle)
+  for(let i=5;i<=8;i++)hand[i]=straight[i]
+  hand[4]={...hand[8],x:hand[8].x-.114*gap}
+  return hand
+ }
+ const mid=18
+ const localY=(world.strings[0].world[mid*2+1]+world.strings[4].world[mid*2+1])/2
+ const wy=-445+localY
+ const ny=(camera.top-wy)/(camera.top-camera.bottom)
+ const nx0=(790-220-camera.left)/(camera.right-camera.left)
+ const nx1=(790+220-camera.left)/(camera.right-camera.left)
+ let clock=performance.now()
+ for(let k=0;k<=16;k++){
+  const nx=nx0+(nx1-nx0)*k/16
+  clock+=34
+  input.frame({landmarks:[pointing(nx,ny,0,1)]},clock,640,480)
+  await wait(36)
+ }
+ input.frame({landmarks:[]},clock+34,640,480);await wait(220)
+ return {before:p0,after:world.plucks}
+})
+res.luminaHand=handCross
+assert.ok(handCross.after>=handCross.before+1,`hand crossing plucked ${handCross.after-handCross.before}`)
+// Lumina wheel zoom & sound toggle
+await page.mouse.move(700,500);await page.mouse.wheel(0,-160);await page.waitForTimeout(350)
+const lz=await page.evaluate(()=>__couture.world.pose.zoom)
+res.luminaZoom=lz
+assert.ok(lz>1.04,'wheel zooms Lumina')
+await page.evaluate(()=>__couture.input.resetHands('reset'));await page.waitForTimeout(250)
+const pBeforeSound=await page.evaluate(()=>__couture.world.plucks)
+await page.click('.sound');await page.waitForTimeout(180)
+const soundOn=await page.evaluate(()=>({enabled:__couture.audio.enabled,text:document.querySelector('.sound span').textContent}))
+await page.mouse.move(crossing.left[0],crossing.left[1]);await page.waitForTimeout(80)
+await page.mouse.move(crossing.right[0],crossing.right[1],{steps:36});await page.waitForTimeout(220)
+const soundPlucks=await page.evaluate(()=>__couture.world.plucks)
+await page.click('.sound');await page.waitForTimeout(120)
+const soundOff=await page.evaluate(()=>({enabled:__couture.audio.enabled,text:document.querySelector('.sound span').textContent}))
+res.sound={on:soundOn,off:soundOff,pluckedWithSound:soundPlucks-pBeforeSound}
+assert.equal(soundOn.enabled,true);assert.equal(soundOn.text,'Sound on');assert.ok(res.sound.pluckedWithSound>=5);assert.equal(soundOff.enabled,false)
+// language switch on Lumina
+await page.click('#menu');await page.click('#language');await page.waitForTimeout(150)
+res.luminaZh=await info()
+await page.keyboard.press('Escape')
+// Back to Couture via left twice
+await page.click('#left');await page.click('#left');await page.waitForTimeout(700)
+res.backCouture=await info()
+assert.equal(res.backCouture.id,'couture')
+// help visible paragraphs per world
+res.errors=errors;res.warnings=warnings
+console.log(JSON.stringify(res,null,1))
+assert.deepEqual(errors,[])
+assert.deepEqual(warnings,[])
+fs.writeFileSync('/tmp/morph-s35/worlds-result.json',JSON.stringify(res,null,1))
+}finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

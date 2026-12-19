@@ -33,9 +33,16 @@ export class Gestures {
     if(options.expressive){
       this.form=new HandFormControl()
       this.wave=new Wave()
-      if(options.handRotation!==false)this.wrist=new WristGate()
+      this.wrist=new WristGate()
+      this.handRotation=options.handRotation!==false
       this.intent='IDLE'
     }
+  }
+
+  setHandRotation(on) {
+    if(!this.form)return
+    this.handRotation=!!on
+    this.wrist.clear()
   }
 
   mode(next) {
@@ -231,15 +238,17 @@ export class Gestures {
           this.mode('AIMING')
           return visible
         }
-        if(this.wrist?.active)this.wave.clear()
+        if(this.handRotation&&this.wrist.active)this.wave.clear()
         else if(this.wave.sample(a,now)){
           this.mode('IDLE')
           this.emit('wave',{id:a.id})
           return visible
         }
-        const roll=this.wrist?.sample(a,now)
-        this.mode(this.wrist?.active?'ROTATING':'READY')
-        if(roll)this.emit('rotationChange',{dx:0,dy:0,roll,id:a.id})
+        if(this.handRotation){
+          const roll=this.wrist.sample(a,now)
+          this.mode(this.wrist.active?'ROTATING':'READY')
+          if(roll)this.emit('rotationChange',{dx:0,dy:0,roll,id:a.id})
+        } else this.mode('READY')
         return visible
       }
       // A brief change in palm foreshortening must not discard an ongoing zoom.

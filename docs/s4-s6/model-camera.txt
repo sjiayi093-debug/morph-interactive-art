@@ -1,0 +1,10 @@
+Chrome 159.0.8154.108 ["ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",1440,810,2,2160,1215]
+live hint Pinch & Pull
+kind clean url http://127.0.0.1:5173
+frames 600 two 600 slightlyBent 0 intentZoom 600 nearOverlap(<200px) 201 missingNearOverlap 0
+changes 570 minZoom 0.6500007219027297 maxZoom 1.0852683405988535 finalZoom 1.0834901460243147 expectedFromSpanRange 0.5856262609530225
+fps 60.005 p95ms 17.8 hz 29.948 rotationEvents 0 angle 0
+events [] hints ["Stamen Harp","Spread to Zoom"]
+hidden ["hidden",2]
+cleanup [1,["ended"],true,1]
+blocked 1 errors []
