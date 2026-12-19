@@ -11,3 +11,7 @@
 - JS 加载器 vision_wasm_module_internal.js 及 vision_wasm_module_internal.wasm 均来自同一 npm 包。WASM 为 13,793,942 字节，SHA-256 为 `9551169cf8ba633aef26ce709ec4fc9084540b119706440f66ce8f967418cf1a`，与加载器提供的哈希一致。构建后模型和 WASM 已逐字节比对。站点运行时从本机读取。
 - [MediaPipe 隐私说明](https://github.com/google-ai-edge/mediapipe#privacy-notice) 涉及使用及性能指标。本轮观察到 SDK 向 odml.pa.googleapis.com/v1/log 发起日志请求的尝试，已在本地拦截。无原始影像上传证据，不承诺所有程序完全无通信。
 - [MediaPipe 官方测试用例](https://github.com/google-ai-edge/mediapipe/blob/master/mediapipe/tasks/python/test/vision/hand_landmarker_test.py) 所用 [thumb_up](https://storage.googleapis.com/mediapipe-assets/thumb_up.jpg) 和 [right_hands](https://storage.googleapis.com/mediapipe-assets/right_hands.jpg) 仅由测试进程在内存中用于真实模型验证，未存入项目或产品。未将模型许可套用于测试照片。测试截图只含默认页面或 Chrome 虚拟图形。没有新增外部艺术素材、字体或音频。
+
+## S3 准备阶段 · 2026-12-19
+
+交互金属音用浏览器 Web Audio API 本地合成，无外部采样、音频或新增依赖。离线音频验证只保存数值。命中测试使用 Three.js 自建平面。尚未获取 Brief 第 2 页，未引入外部美术资产。

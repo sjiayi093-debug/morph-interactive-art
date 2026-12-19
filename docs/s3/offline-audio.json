@@ -1,0 +1,11 @@
+{
+  "method": "OfflineAudioContext, 48000 Hz, stereo, no playback",
+  "contextsBeforeToggle": 0,
+  "oscillators": 4,
+  "peak": 0.05712081491947174,
+  "attack": 0.02218943508653624,
+  "sustain": 0.004679340264200971,
+  "ring": 0.006384277435198671,
+  "decay": 0.0002800422415092687,
+  "end": 0
+}

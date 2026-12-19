@@ -3,7 +3,7 @@ import {Gestures} from './gestures.js'
 
 // Mouse/touch owns the scene from down to up. Camera tracking resumes
 // from a fresh pose so movement made during a drag is never replayed.
-export function controls(canvas) {
+export function controls(canvas,{pullOnly=false}={}) {
   const pose={x:0,y:0,roll:0,scale:1}
   const shown={...pose}
   let mode=0
@@ -32,16 +32,19 @@ export function controls(canvas) {
   }
   const gestures=new Gestures(emit)
   events.addEventListener('rotationChange',({detail:d})=>{
+    if(pullOnly) return
     pose.x+=d.dx
     pose.y+=d.dy
     // Image angles increase clockwise, Three.js positive Z turns counterclockwise.
     pose.roll-=d.roll
   })
   events.addEventListener('zoomChange',({detail:d})=>{
+    if(pullOnly) return
     pose.scale=Math.max(.52,Math.min(1.48,pose.scale*d.scale))
   })
   events.addEventListener('trackingLost',()=>rebase(0))
   function display() {
+    if(pullOnly) return // The world owns its single surface feedback point.
     for(let i=0;i<dots.length;i++) {
       const dot=dots[i],h=gestures.hands[i],last=lastDots[i]
       if(dot.hidden!==!h) dot.hidden=!h
@@ -71,7 +74,7 @@ export function controls(canvas) {
     return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)
   }
   canvas.onpointerdown=e=>{
-    if(e.button!==0 || active.size>=2) return
+    if(e.button!==0 || active.size>=(pullOnly?1:2)) return
     if(!active.size) resetHands('pointer')
     else emit('pinchEnd',pointerData(active.values().next().value))
     canvas.setPointerCapture(e.pointerId)
@@ -80,7 +83,11 @@ export function controls(canvas) {
   }
   canvas.onpointermove=e=>{
     const last=active.get(e.pointerId)
-    if(!last) return
+    if(!last) {
+      if(pullOnly && !active.size && e.pointerType!=='touch' && !gestures.hands.length)
+        emit('pointerMove',pointerData(e))
+      return
+    }
     const before=active.size===2?span():0
     active.set(e.pointerId,e)
     const data=pointerData(e)
@@ -90,7 +97,10 @@ export function controls(canvas) {
       return
     }
     emit('pinchMove',data)
-    emit('rotationChange',{...data,dx:(e.clientY-last.clientY)*.009,dy:(e.clientX-last.clientX)*.009,roll:0})
+    if(!pullOnly) emit('rotationChange',{...data,dx:(e.clientY-last.clientY)*.009,dy:(e.clientX-last.clientX)*.009,roll:0})
+  }
+  if(pullOnly) canvas.onpointerleave=()=>{
+    if(!active.size && !gestures.hands.length) emit('inputReset',{reason:'leave'})
   }
   function end(e) {
     if(!active.delete(e.pointerId)) return
@@ -106,7 +116,7 @@ export function controls(canvas) {
     resetHands(reason)
   }
   window.addEventListener('blur',()=>cancel('blur'))
-  for(const [selector,dy] of [['#left',-.4],['#right',.4]]) {
+  if(!pullOnly) for(const [selector,dy] of [['#left',-.4],['#right',.4]]) {
     document.querySelector(selector).onclick=()=>{
       if(!active.size) emit('rotationChange',{source:'button',dx:0,dy,roll:0})
     }
@@ -121,6 +131,11 @@ export function controls(canvas) {
     frame(result,time,w,h) {
       if(active.size) return []
       const hands=gestures.frame(result,time,w,h)
+      if(pullOnly && hands.length!==gestures.hands.length) {
+        // Break the lock on the first missing detection. The underlying tracker
+        // still keeps its grace period, so a closed pinch cannot relatch.
+        emit('inputReset',{reason:'interrupted'})
+      }
       rebase(hands.length===gestures.hands.length?hands.length:0)
       if(!gestures.hands.length) display()
       return hands
