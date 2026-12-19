@@ -1,6 +1,6 @@
 // One pinch owns exactly one surface hit. A miss stays a miss until release.
 // The world supplies its own hit test, depth projection and animated surface.
-export function bindPull(events,world,sound) {
+export function bindPull(events,world,sound,measure) {
   let owner=null,held=false
   const listeners=new Map()
   function on(type,fn) {
@@ -9,21 +9,23 @@ export function bindPull(events,world,sound) {
     events.addEventListener(type,listen)
   }
   const owns=d=>owner && owner.id===d.id && owner.source===d.source
-  function release() {
+  function release(interrupted=false) {
     owner=null
     if(!held) return
     held=false
+    measure?.()?.release(interrupted)
     world.release()
     sound.release()
   }
   function reset() {
-    release()
+    release(true)
     world.hover(null)
   }
   on('pinchStart',d=>{
     if(owner) return
     owner={source:d.source,id:d.id}
     held=world.grab(d.point)
+    measure?.()?.grab(held)
     if(held) sound.strike()
   })
   on('pinchMove',d=>{

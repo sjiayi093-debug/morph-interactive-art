@@ -16,6 +16,7 @@ export class Meter {
   constructor(){
     this.active=false
     this.discarded=0
+    this.pulls={attempts:0,acquired:0,interrupted:0,holdMs:[]}
     this.frames=[];this.intervals=[];this.video=[];this.inference=[];this.turn=[];this.zoom=[];this.drag=[];this.cursor=[]
     this.toRender=[];this.pipeline=[];this.results=[];this.longTasks=[];this.changes=[];this.lost=0;this.skeleton=0
     this.prev=null;this.lastVideo=-1;this.repeats=0;this.lastRAF=-1;this.duplicateDraws=0
@@ -33,6 +34,18 @@ export class Meter {
   }
   observe(entries){
     for(const entry of entries) if(entry.startTime>=this.startTime)this.longTasks.push([round(entry.startTime-this.startTime),round(entry.duration)])
+  }
+  grab(acquired){
+    this.pulls.attempts++
+    if(!acquired)return
+    this.pulls.acquired++
+    this.grabTime=performance.now()
+  }
+  release(interrupted){
+    if(this.grabTime==null)return
+    if(interrupted)this.pulls.interrupted++
+    this.pulls.holdMs.push(round(performance.now()-this.grabTime))
+    this.grabTime=null
   }
   sent(mediaTime){
     if(!this.active)return
@@ -80,7 +93,7 @@ export class Meter {
     const video=document.getElementById('feed')
     const settings=video.srcObject?.getVideoTracks()[0]?.getSettings()
     const f=this.frames
-    return {ms:round(this.duration),size:[innerWidth,innerHeight,devicePixelRatio],frameCount:f.length,
+    return {pulls:this.pulls,ms:round(this.duration),size:[innerWidth,innerHeight,devicePixelRatio],frameCount:f.length,
       fps:f.length>1?round(1000*d.length/(f.at(-1)-f[0])):null,dt:stats(d),over33:over(33),over50:over(50),
       longTasks:this.observer?this.longTasks:null,visibility:this.changes,duplicates:[this.duplicateDraws,this.repeats],
       camera:settings?[video.videoWidth,video.videoHeight,settings.frameRate,rate(this.video.length)]:null,

@@ -41,6 +41,8 @@ export function installPanel(locale) {
       '>50 ms   '+over50[0]+' ('+over50[1]+'%)',
       tr('Long tasks','主线程长任务')+'   '+(longTasks?.length??'—')
     ]
+    const {attempts,acquired,interrupted}=stats.pulls
+    rows.push(tr('Attempts / hits / interrupted','尝试 / 抓到 / 中断')+'   '+attempts+' / '+acquired+' / '+interrupted)
     if(camera) rows.push(
       camera[0]+'×'+camera[1]+' · '+camera[3].toFixed(1)+' '+tr('frames/s','帧/秒'),
       (summary.backend??'AI')+' · '+hz.toFixed(1)+' '+tr('results/s','次/秒'),
@@ -83,7 +85,7 @@ export function installPanel(locale) {
   save.onclick=()=>{
     const link=document.createElement('a')
     link.href=URL.createObjectURL(new Blob([JSON.stringify(summary,null,2)],{type:'application/json'}))
-    link.download='MORPH-S2.1-'+Date.now()+'.json'
+    link.download='MORPH-S3-'+Date.now()+'.json'
     link.click()
     setTimeout(()=>URL.revokeObjectURL(link.href),1000)
   }

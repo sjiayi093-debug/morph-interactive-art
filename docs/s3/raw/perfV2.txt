@@ -1,0 +1,20 @@
+{
+  mode: 'drag',
+  seconds: 6,
+  warm: 2,
+  fps: 59.982289352846294,
+  p50: 16.699999809265137,
+  p95: 18,
+  max: 18.59999990463257,
+  over33: 0,
+  over50: 0,
+  tasks: [],
+  repeated: 0,
+  events: [
+    [ 510.7000000476837, 'fan', true ],
+    [ 3010, 'fan', true ],
+    [ 5511.600000143051, 'fan', true ]
+  ],
+  geometryFirst: [ 18, 0, 2, 35 ],
+  geometryLast: [ 18, 0, 2, 35 ]
+}

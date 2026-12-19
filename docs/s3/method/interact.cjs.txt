@@ -1,0 +1,141 @@
+const {chromium}=require(process.env.HOME+'/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright')
+;(async()=>{
+const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-gpu','--use-fake-device-for-media-stream','--disable-background-networking']})
+try{
+const page=await browser.newPage({viewport:{width:1672,height:941},deviceScaleFactor:1})
+const errors=[]
+page.on('pageerror',e=>errors.push(String(e)))
+page.on('console',m=>{if(m.type()==='error') errors.push(m.text())})
+const assert=require('node:assert/strict')
+await page.addInitScript(()=>{
+ const probe=window.probe={voices:0,requests:0,hitLogs:[]}
+ const osc=AudioContext.prototype.createOscillator
+ AudioContext.prototype.createOscillator=function(...args){probe.voices++;return osc.apply(this,args)}
+ navigator.mediaDevices.getUserMedia=()=>{probe.requests++;throw Error('unexpected camera')}
+})
+await page.goto("http://127.0.0.1:5173/?inspect")
+await page.waitForSelector('#scene')
+
+await page.waitForFunction(()=>!!window.__couture)
+const state=()=>page.evaluate(()=>{
+ const {world,pull,renderer,audio}=window.__couture
+ return {selected:world.selected,hovered:world.hovered,held:pull.held,dist:world.distance,muted:!audio.enabled,voices:probe.voices,tip:!tip1.hidden}
+})
+const wait=t=>page.waitForTimeout(t)
+const body=await page.locator('body').innerText()
+assert.ok(body.includes('Liquid Couture')&&!/Silver Study|WebGL|S2|S1/.test(body))
+assert.equal(await page.locator('.steps button:disabled').count(),2)
+assert.equal(await page.locator('#performance').count(),0)
+console.log('initial',await state(),await page.evaluate(()=>[camera.dataset.state,probe.requests,document.documentElement.lang]))
+const vertices=await page.evaluate(async()=>{
+ const w=window.__couture.world.surfaces
+ const before=w.map(mesh=>mesh.geometry.attributes.position.array.slice())
+ await new Promise(r=>setTimeout(r,700))
+ return w.map((mesh,i)=>{
+   const p=mesh.geometry.attributes.position.array
+   const dx=p.map((x,k)=>Math.abs(x-before[i][k]))
+   return [mesh.name,Math.max(...dx),Math.max(...dx.slice(0,71*3))]
+ })
+})
+console.log('breathing: max, root delta',vertices)
+assert.ok(vertices.every(v=>v[1]>0 && v[2]===0))
+await page.click('.sound')
+await page.mouse.move(1530,388)
+await page.mouse.down()
+await page.mouse.move(992,435,{steps:15})
+await wait(130)
+let s=await state()
+console.log('empty to petal',s)
+assert.equal(s.held,false)
+assert.equal(s.voices,0)
+await page.mouse.up()
+let expectedVoices=0
+for(const [x,y,tx,ty] of [[999,444,1370,446],[362,573,242,718],[865,454,1536,184]]){
+ await page.mouse.move(x,y)
+ await wait(120)
+ const hot=await state()
+ assert.ok(hot.hovered && hot.tip)
+ const t=Date.now()
+ await page.mouse.down()
+ const start=await state()
+ assert.equal(start.selected,hot.hovered)
+ assert.equal(start.held,true)
+ const commandToLock=Date.now()-t
+ await page.mouse.move(tx,ty,{steps:17})
+ await wait(220)
+ const stretched=await state()
+ expectedVoices+=4
+ assert.equal(stretched.voices,expectedVoices)
+ assert.equal(stretched.selected,start.selected)
+ assert.ok(stretched.dist>65 && stretched.dist<=525.1)
+ const d=stretched.dist
+ await wait(240)
+ const steady=await state()
+ assert.ok(Math.abs(d-steady.dist)<1)
+ await page.mouse.up()
+ const duration=Date.now()-t
+ await page.waitForFunction(()=>window.__couture.world.selected===null,null,{timeout:3000})
+ console.log('drag',JSON.stringify({x,y,tx,ty,selected:start.selected,commandToLock,duration,dist:d,holdDelta:steady.dist-d,rest:await state()}))
+}
+await page.click('.sound')
+assert.equal((await state()).muted,true)
+await page.mouse.move(998,442)
+await page.mouse.down()
+await page.mouse.move(1233,452,{steps:8})
+await wait(100)
+await page.mouse.up()
+await page.mouse.move(877,467)
+await page.mouse.down()
+await wait(60)
+assert.equal((await state()).held,true)
+await page.mouse.up()
+assert.equal((await state()).voices,expectedVoices)
+console.log('quick regrab and mute pass')
+await page.click('#menu')
+await page.click('#language')
+await page.click('#menu')
+assert.equal(await page.locator('h1').innerText(),'液态银花')
+assert.equal(await page.locator('#hint').innerText(),'拖动花瓣')
+console.log('bilingual',await page.evaluate(()=>[document.documentElement.lang,enableText.textContent,hint.innerText]))
+await page.click('#full')
+await wait(250)
+console.log('full screen',await page.evaluate(()=>!!document.fullscreenElement))
+await page.click('#full')
+await wait(250)
+const cdp=await page.context().newCDPSession(page)
+await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1})
+const touch=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y,id:1}]})
+await touch('touchStart',987,442)
+await touch('touchMove',1245,421)
+await wait(240)
+console.log('touch',await state())
+assert.ok((await state()).dist>165)
+await touch('touchEnd')
+await wait(90)
+assert.equal((await state()).held,false)
+await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:false})
+await wait(1400)
+const synthetic=await page.evaluate(async()=>{
+ const {input,pull,world}=window.__couture
+ const history=[]
+ const frame=async(x,y,pinch,empty=false)=>{
+  const a=Array.from({length:21},()=>({x:1-x,y,z:0}))
+  a[5].x+=.07;a[17].x-=.07;a[4].x+=pinch?.02:.10
+  input.frame({landmarks:empty?[]:[a]},performance.now(),640,480)
+  await new Promise(r=>setTimeout(r,40))
+  history.push({held:pull.held,name:world.selected,dist:+world.distance.toFixed(2)})
+ }
+ await frame(.59,.47,false);await frame(.59,.47,true);await frame(.59,.47,true)
+ await frame(.66,.47,true);await frame(.74,.47,true)
+ await frame(.74,.47,true,true)
+ await frame(.74,.47,true);await frame(.74,.47,true)
+ await frame(.74,.47,false);await frame(.74,.47,false)
+ input.resetHands('suspended')
+ return history
+})
+console.log('synthetic landmarks pinch and interruption',synthetic)
+assert.ok(synthetic[2].held && synthetic[4].dist>40 && synthetic.slice(5).every(s=>!s.held))
+console.log('page errors',errors)
+if(errors.length)throw Error(JSON.stringify(errors))
+} finally {await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

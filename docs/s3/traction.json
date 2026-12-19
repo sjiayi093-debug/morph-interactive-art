@@ -1,0 +1,29 @@
+{
+  "method": "frozen rest surface, 60 Hz, 1672x941 design units, synthetic drag (999,444) to (1370,446)",
+  "first": {
+    "petal": "fan",
+    "uv": [
+      0.7758688715946928,
+      0.5032907476456735
+    ],
+    "gripTravel": 371.00539079641413,
+    "surfaceTravel": 216.75687269419595,
+    "spanBefore": 68.50350952148438,
+    "spanHeld": 68.46835327148438,
+    "settled": 1.7,
+    "finalError": 0
+  },
+  "final": {
+    "petal": "fan",
+    "uv": [
+      0.7930876288667574,
+      0.4657124664996017
+    ],
+    "gripTravel": 371.00539079641413,
+    "surfaceTravel": 153.96477512350103,
+    "spanBefore": 76.51300048828125,
+    "spanHeld": 14.035369873046875,
+    "settled": 1.7,
+    "finalError": 0
+  }
+}

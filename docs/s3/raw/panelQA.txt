@@ -1,0 +1,13 @@
+画面   60.0 FPS
+帧间隔 ms · 中位 / P95 / 最大
+16.6 / 17.9 / 22.2
+>33 ms   0 (0%)
+>50 ms   0 (0%)
+主线程长任务   0
+尝试 / 抓到 / 中断   4 / 3 / 1
+summary {
+  attempts: 4,
+  acquired: 3,
+  interrupted: 1,
+  holdMs: [ 442.5, 447.1, 123.9 ]
+} errors []

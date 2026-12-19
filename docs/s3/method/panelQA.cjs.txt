@@ -1,0 +1,49 @@
+const {chromium}=require(process.env.HOME+'/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright')
+;(async()=>{
+const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-gpu','--use-fake-device-for-media-stream','--disable-background-networking']})
+try{
+const page=await browser.newPage({viewport:{width:1672,height:941},deviceScaleFactor:1})
+const errors=[]
+page.on('pageerror',e=>errors.push(String(e)))
+page.on('console',m=>{if(m.type()==='error') errors.push(m.text())})
+await page.goto("http://127.0.0.1:5173/?inspect&perf=zh")
+await page.waitForSelector('#scene')
+
+const fs=require('node:fs'),assert=require('node:assert/strict')
+await page.click('#runPerf')
+await page.waitForFunction(()=>!!window.__morphPerf)
+const act=async(x,y,toX,toY)=>{
+ await page.mouse.move(x,y)
+ await page.mouse.down()
+ await page.mouse.move(toX,toY,{steps:15})
+ await page.waitForTimeout(200)
+ await page.mouse.up()
+ await page.waitForTimeout(1200)
+}
+await act(1510,680,950,451)
+await act(965,455,1340,451)
+await act(368,528,120,718)
+await page.evaluate(async()=>{
+ const {input}=window.__couture
+ const p=Array.from({length:21},()=>({x:.41,y:.47,z:0}))
+ p[5].x+=.07;p[17].x-=.07;p[4].x+=.02
+ for(let i=0;i<5;i++){
+  input.frame({landmarks:i===4?[]:[p]},performance.now(),640,480)
+  await new Promise(r=>setTimeout(r,40))
+ }
+ input.resetHands('lost')
+})
+await page.waitForSelector('#savePerf:not([hidden])',{timeout:24000})
+console.log(await page.locator('#performance output').innerText())
+const download=page.waitForEvent('download')
+await page.click('#savePerf')
+const file=await download
+assert.ok(file.suggestedFilename().startsWith('MORPH-S3-'))
+const path=__dirname+'/panel.json'
+await file.saveAs(path)
+const {pulls}=JSON.parse(fs.readFileSync(path))
+console.log('summary',pulls,'errors',errors)
+assert.ok(pulls.attempts===4 && pulls.acquired===3 && pulls.interrupted===1 && pulls.holdMs.length===3)
+if(errors.length)throw Error(JSON.stringify(errors))
+} finally {await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

@@ -1,0 +1,128 @@
+{
+  "pulls": {
+    "attempts": 4,
+    "acquired": 3,
+    "interrupted": 1,
+    "holdMs": [
+      442.5,
+      447.1,
+      123.9
+    ]
+  },
+  "ms": 20002.3,
+  "size": [
+    1672,
+    941,
+    1
+  ],
+  "frameCount": 1200,
+  "fps": 60,
+  "dt": {
+    "n": 1199,
+    "p50": 16.6,
+    "p95": 17.9,
+    "max": 22.2
+  },
+  "over33": [
+    0,
+    0
+  ],
+  "over50": [
+    0,
+    0
+  ],
+  "longTasks": [],
+  "visibility": [
+    [
+      0,
+      "visible"
+    ]
+  ],
+  "duplicates": [
+    0,
+    0
+  ],
+  "camera": null,
+  "inference": null,
+  "hz": 0,
+  "toRender": null,
+  "pipeline": null,
+  "discarded": 0,
+  "lost": 1,
+  "turn": {
+    "samples": 1199,
+    "heldPct": 100,
+    "travel": 0,
+    "step": {
+      "n": 1199,
+      "p50": 0,
+      "p95": 0,
+      "max": 0
+    },
+    "stepChange": {
+      "n": 1198,
+      "p50": 0,
+      "p95": 0,
+      "max": 0
+    }
+  },
+  "zoom": {
+    "samples": 1199,
+    "heldPct": 100,
+    "travel": 0,
+    "step": {
+      "n": 1199,
+      "p50": 0,
+      "p95": 0,
+      "max": 0
+    },
+    "stepChange": {
+      "n": 1198,
+      "p50": 0,
+      "p95": 0,
+      "max": 0
+    }
+  },
+  "drag": {
+    "samples": 1199,
+    "heldPct": 100,
+    "travel": 0,
+    "step": {
+      "n": 1199,
+      "p50": 0,
+      "p95": 0,
+      "max": 0
+    },
+    "stepChange": {
+      "n": 1198,
+      "p50": 0,
+      "p95": 0,
+      "max": 0
+    }
+  },
+  "tip": {
+    "samples": 63,
+    "heldPct": 15.873,
+    "travel": 53,
+    "step": {
+      "n": 63,
+      "p50": 1,
+      "p95": 1,
+      "max": 1
+    },
+    "stepChange": {
+      "n": 62,
+      "p50": 0,
+      "p95": 0,
+      "max": 1
+    }
+  },
+  "counts": [
+    0,
+    0,
+    0
+  ],
+  "skeleton": 0,
+  "backend": null,
+  "cameraState": "off"
+}

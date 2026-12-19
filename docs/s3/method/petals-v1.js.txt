@@ -1,0 +1,168 @@
+import * as T from 'three'
+import {pullMotion} from './pullMotion.js'
+
+// Each station has three independent 3D rails: margin, midrib, opposite margin.
+// x runs to the right, y down the composition, z toward the viewer.
+const designs=[
+ ['veil',.78,1.2,[
+  [530,560,-52, 550,532,-72, 595,555,-70],
+  [417,433,-40, 483,380,-130, 664,400,-165],
+  [239,388,-88, 387,233,-186, 757,237,-156],
+  [162,249,-112, 428,98,-218, 743,129,-130],
+  [280,171,-160, 493,28,-248, 663,67,-157]]],
+ ['crown',.72,3.1,[
+  [541,535,-65, 580,541,-50, 618,558,-45],
+  [554,367,-65, 683,352,-112, 751,431,-111],
+  [668,259,-115, 778,232,-155, 919,332,-97],
+  [703,159,-72, 807,119,-88, 972,210,-130],
+  [767,136,-84, 821,83,-149, 956,143,-135]]],
+ ['train',.58,5.2,[
+  [565,540,-42, 587,562,-40, 589,588,-18],
+  [830,492,-62, 836,579,-103, 722,711,-45],
+  [1034,545,-80, 985,632,-116, 803,814,-28],
+  [1220,568,-116, 1140,696,-185, 976,877,-80],
+  [1284,614,-168, 1242,780,-66, 1072,946,-158]]],
+ ['spear',.09,1.75,[
+  [570,525,-24, 570,560,-32, 612,562,5],
+  [687,330,-48, 750,380,-44, 816,409,4],
+  [910,235,-40, 955,258,72, 1025,294,16],
+  [1036,105,30, 1089,178,138, 1128,221,36],
+  [1085,-9,95, 1152,65,2, 1134,154,-55],
+  [1130,-33,31, 1208,58,-84, 1181,154,-127]]],
+ ['spire',.06,4.5,[
+  [515,535,0, 554,550,-17, 583,519,-31],
+  [476,330,36, 540,341,9, 599,352,-68],
+  [470,200,14, 531,205,-68, 637,159,-41],
+  [421,62,57, 534,79,-101, 657,104,34],
+  [456,-67,85, 555,-59,28, 628,49,76]]],
+ ['ruff',.02,3.9,[
+  [515,551,45, 545,540,32, 572,542,15],
+  [412,452,25, 468,421,123, 563,435,52],
+  [287,378,115, 397,335,196, 493,321,84],
+  [236,278,92, 403,232,179, 535,237,64],
+  [309,236,18, 465,205,68, 509,281,10]]],
+ ['fan',.06,2.5,[
+  [576,545,8, 597,573,40, 603,599,35],
+  [733,399,34, 725,458,104, 739,552,91],
+  [867,325,96, 844,479,48, 839,634,130],
+  [952,297,137, 983,442,8, 976,596,69],
+  [1046,377,85, 1112,446,85, 1042,536,78]]],
+ ['cascade',.03,5.6,[
+  [585,583,39, 605,617,29, 582,654,11],
+  [792,570,69, 750,623,168, 691,682,77],
+  [960,565,13, 868,718,68, 717,788,136],
+  [1130,687,107, 1044,800,180, 792,966,129],
+  [1321,795,69, 1187,880,241, 976,1024,-12],
+  [1410,755,1, 1354,997,118, 1261,1056,-68]]],
+ ['wing',.08,.6,[
+  [536,543,52, 539,591,71, 565,631,67],
+  [307,459,69, 323,512,118, 361,668,86],
+  [163,360,115, 145,489,43, 123,702,107],
+  [12,421,56, -17,568,198, -21,774,54],
+  [-92,527,6, -95,732,82, -111,805,5]]],
+ ['apron',.02,2.2,[
+  [563,542,86, 582,603,100, 618,631,68],
+  [401,470,163, 434,564,189, 657,682,160],
+  [176,458,98, 317,627,250, 646,756,193],
+  [39,526,117, 166,734,130, 448,675,274],
+  [-97,622,196, -32,914,197, 241,820,195],
+  [-180,792,133, -46,1038,148, 192,1040,120]]]
+]
+
+const {sin,cos,exp,sqrt,PI}=Math
+const U=92,V=58,stride=V+1
+function rail(stations,t,k) {
+  const end=stations.length-1,x=t*end,i=Math.min(end-1,Math.floor(x)),f=x-i
+  const a=stations[Math.max(0,i-1)][k],b=stations[i][k]
+  const c=stations[i+1][k],d=stations[Math.min(end,i+2)][k]
+  return b+.5*f*(c-a+f*(2*a-5*b+4*c-d+f*(3*(b-c)+d-a)))
+}
+
+function point(rows,u,v,phase,pos,k) {
+  const rim=v*v,lip=u**5
+  const t=u-lip*(.113*rim**2+.013*sin(phase+v*7))
+  const edge=t*t*(rim**3)
+  for(let axis=0;axis<3;axis++) {
+    const a=rail(rows,t,axis),b=rail(rows,t,axis+3),c=rail(rows,t,axis+6)
+    const x=b+.5*v*((c-a)+v*(a+c-2*b))
+    pos[k+axis]=axis===1?-x:x
+  }
+  const fold=sin(4.7*t+phase+v*3.2)
+  pos[k]+=edge*(12*fold+6*sin(t*19+phase))+lip*9*sin(phase+v*6)
+  pos[k+1]+=edge*14*sin(t*13+phase)+lip*11*cos(v*7+phase)
+  pos[k+2]+=t*(11*sin(v*5+phase+t*2)+6*cos(9*v+phase-t*4))
+    +edge*(25*fold+9*sin(t*15+phase))+lip*(20*cos(v*5+phase)-16)
+}
+
+function normals(p,n) {
+  for(let i=0;i<=U;i++)for(let j=0;j<=V;j++) {
+    const k=(i*stride+j)*3,a=i?k-3*stride:k,b=i<U?k+3*stride:k
+    const c=j?k-3:k,d=j<V?k+3:k
+    const x=p[b]-p[a],y=p[b+1]-p[a+1],z=p[b+2]-p[a+2]
+    const s=p[d]-p[c],t=p[d+1]-p[c+1],w=p[d+2]-p[c+2]
+    const X=y*w-z*t,Y=z*s-x*w,Z=x*t-y*s,L=1/sqrt(X*X+Y*Y+Z*Z+1e-18)
+    n[k]=X*L;n[k+1]=Y*L;n[k+2]=Z*L
+  }
+}
+
+export function petals(makeMaterial) {
+  const indices=[]
+  for(let i=0;i<U;i++)for(let j=0;j<V;j++) {
+    const k=i*stride+j
+    indices.push(k,k+stride,k+1,k+1,k+stride,k+stride+1)
+  }
+  return designs.map(([name,satin,phase,rows])=>{
+    const count=(U+1)*stride
+    const base=new Float32Array(count*3),uv=new Float32Array(count*2)
+    const wave=new Float32Array(count*3),weights=new Float32Array(count)
+    for(let i=0;i<=U;i++)for(let j=0;j<=V;j++) {
+      const m=i*stride+j,u=i/U,v=2*j/V-1
+      point(rows,u,v,phase,base,m*3)
+      uv[2*m]=u;uv[2*m+1]=j/V
+      wave[3*m]=u*u*(3.5+2*v)
+      wave[3*m+1]=u*u*5*cos(v*2.4+phase+u*2)
+      wave[3*m+2]=u*(5*sin(v*4+phase+u*3)+3*v)
+    }
+    const geo=new T.BufferGeometry(),p=base.slice(),n=new Float32Array(p.length)
+    geo.setIndex(indices)
+    geo.setAttribute('position',new T.BufferAttribute(p,3).setUsage(T.DynamicDrawUsage))
+    geo.setAttribute('normal',new T.BufferAttribute(n,3).setUsage(T.DynamicDrawUsage))
+    geo.setAttribute('uv',new T.BufferAttribute(uv,2))
+    const mesh=new T.Mesh(geo,makeMaterial(satin,phase))
+    mesh.name=name
+    const motion=pullMotion(525)
+    function grip(hit) {
+      const {x:u,y:v}=hit.uv
+      for(let m=0;m<count;m++) {
+        const a=uv[2*m],b=uv[2*m+1]
+        const du=(a-u)/.237,dv=(b-v)/.271
+        const falloff=exp(-1.12*(du*du+dv*dv))
+        weights[m]=Math.min(1,a/Math.min(u,.24))**2*falloff
+      }
+      motion.grab()
+    }
+    function update(t,dt) {
+      motion.advance(dt)
+      const off=motion.offset,breath=sin(t*.57+phase),curl=cos(t*.81+phase*.7)
+      const gain=1-.42*T.MathUtils.smoothstep(off.length(),80,390)
+      const depth=sin(t*.69+phase+.6)
+      for(let m=0,k=0;m<count;m++,k+=3) {
+        const f=weights[m]*gain
+        p[k]=base[k]+wave[k]*breath+f*off.x
+        p[k+1]=base[k+1]+wave[k+1]*curl+f*off.y
+        p[k+2]=base[k+2]+wave[k+2]*depth+f*off.z
+      }
+      normals(p,n)
+      geo.attributes.position.needsUpdate=geo.attributes.normal.needsUpdate=true
+      if(!geo.boundingSphere)geo.computeBoundingSphere()
+      if(!mesh.userData.radius)mesh.userData.radius=geo.boundingSphere.radius+20
+      geo.boundingSphere.radius=mesh.userData.radius+motion.offset.length()
+    }
+    update(0,0)
+    mesh.userData.index=(u,v)=>Math.round(u*U)*stride+Math.round(v*V)
+    mesh.userData.grip=grip
+    mesh.userData.motion=motion
+    mesh.userData.update=update
+    return mesh
+  })
+}

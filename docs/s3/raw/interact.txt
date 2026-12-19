@@ -1,0 +1,58 @@
+initial {
+  selected: null,
+  hovered: null,
+  held: false,
+  dist: 0,
+  muted: true,
+  voices: 0,
+  tip: false
+} [ 'off', 0, 'en' ]
+breathing: max, root delta [
+  [ 'veil', 2.7107086181640625, 0 ],
+  [ 'crown', 2.08428955078125, 0 ],
+  [ 'train', 3.6595306396484375, 0 ],
+  [ 'spear', 3.2751922607421875, 0 ],
+  [ 'spire', 2.446521759033203, 0 ],
+  [ 'ruff', 0.993896484375, 0 ],
+  [ 'fan', 3.0435714721679688, 0 ],
+  [ 'cascade', 3.6093006134033203, 0 ],
+  [ 'wing', 2.19403076171875, 0 ],
+  [ 'apron', 3.3594207763671875, 0 ]
+]
+empty to petal {
+  selected: null,
+  hovered: null,
+  held: false,
+  dist: 0,
+  muted: false,
+  voices: 0,
+  tip: false
+}
+drag {"x":999,"y":444,"tx":1370,"ty":446,"selected":"fan","commandToLock":15,"duration":762,"dist":371.00541343891945,"holdDelta":-0.0000226422752120925,"rest":{"selected":null,"hovered":null,"held":false,"dist":0,"muted":false,"voices":4,"tip":false}}
+drag {"x":362,"y":573,"tx":242,"ty":718,"selected":"apron","commandToLock":8,"duration":751,"dist":188.21531382133887,"holdDelta":-0.00001157403519869149,"rest":{"selected":null,"hovered":null,"held":false,"dist":0,"muted":false,"voices":8,"tip":false}}
+drag {"x":865,"y":454,"tx":1536,"ty":184,"selected":"fan","commandToLock":6,"duration":747,"dist":523.995468841573,"holdDelta":-0.00003448618895163236,"rest":{"selected":null,"hovered":null,"held":false,"dist":0,"muted":false,"voices":12,"tip":false}}
+quick regrab and mute pass
+bilingual [ 'zh-CN', '开启摄像头', '拖动花瓣' ]
+full screen true
+touch {
+  selected: 'fan',
+  hovered: null,
+  held: true,
+  dist: 258.85346366145444,
+  muted: true,
+  voices: 12,
+  tip: true
+}
+synthetic landmarks pinch and interruption [
+  { held: false, name: 'fan', dist: 0 },
+  { held: false, name: 'fan', dist: 0 },
+  { held: true, name: 'fan', dist: 0 },
+  { held: true, name: 'fan', dist: 88.6 },
+  { held: true, name: 'fan', dist: 182.63 },
+  { held: false, name: 'fan', dist: 151.89 },
+  { held: false, name: 'fan', dist: 113.6 },
+  { held: false, name: 'fan', dist: 56.96 },
+  { held: false, name: 'fan', dist: 27.45 },
+  { held: false, name: 'fan', dist: 0.85 }
+]
+page errors []

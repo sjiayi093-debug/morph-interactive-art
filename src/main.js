@@ -1,7 +1,21 @@
 import * as T from 'three'
-import {study} from './study.js'
+import {couture} from './couture.js'
+import {bindPull} from './bindPull.js'
+import {metalSound} from './metalSound.js'
 import {controls} from './input.js'
 import {setupCamera} from './camera.js'
+const audio=metalSound(),sound=document.querySelector('.sound')
+function audioLabel(){
+  const zh=document.documentElement.lang!=='en'
+  const text=audio.enabled?(zh?'声音开':'Sound on'):(zh?'声音关':'Sound off')
+  sound.querySelector('span').textContent=text
+  sound.setAttribute('aria-pressed',String(audio.enabled))
+  sound.setAttribute('aria-label',text)
+}
+sound.onclick=async()=>{
+  try { await audio.toggle();audioLabel() }
+  catch { sound.title='Sound unavailable / 声音不可用' }
+}
 let updateCamera
 const $=s=>document.querySelector(s)
 const canvas=$('#scene'),panel=$('aside')
@@ -9,6 +23,7 @@ function translate(zh){
   document.documentElement.lang=zh?'zh-CN':'en'
   document.querySelectorAll('[data-en]').forEach(el=>el.textContent=zh?el.dataset.zh:el.dataset.en)
   updateCamera?.()
+  audioLabel()
   $('#language').textContent=zh?'English':'简体中文'
 }
 translate(false)
@@ -31,8 +46,14 @@ if(!gl){
   $('main').textContent='WebGL 2 unavailable / 请检查浏览器图形加速'
 }else{
   const renderer=new T.WebGLRenderer({canvas,context:gl,alpha:true})
-  const camera=new T.PerspectiveCamera(37,1,.1,100)
-  const world=study(),input=controls(canvas)
+  const camera=new T.OrthographicCamera(0,1672,0,-941,1,4000)
+  camera.position.z=1800
+  const world=couture(camera,audio,$('#tip1')),input=controls(canvas,{pullOnly:true})
+  const pull=bindPull(input.events,world,audio,import.meta.env.DEV?()=>window.__morphPerf:null)
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden){pull.reset();audio.silence()}
+  })
+  window.addEventListener('pagehide',()=>{pull.reset();audio.silence()})
   const shown=input.shown
   const monitorView=setupCamera(input)
   updateCamera=monitorView.view
@@ -45,48 +66,34 @@ if(!gl){
       import('./dev/performance.js').then(m=>m.installPanel(locale))
     }
   }
-  // A sphere centred on the rotation pivot encloses the study in every pose.
-  const vertices=world.object.geometry.getAttribute('position')
-  const vertex=new T.Vector3()
-  let radius=0
-  for(let i=0;i<vertices.count;i++){
-    radius=Math.max(radius,vertex.fromBufferAttribute(vertices,i).length())
-  }
   function resize(){
-    camera.aspect=innerWidth/innerHeight
-    const halfHeight=innerHeight/2
-    const monitor=$('#camera')
-    const rect=monitor.getBoundingClientRect()
-    const corner=monitor.dataset.state==='open' ? Math.hypot(
-      Math.max(0,innerWidth/2-rect.right),Math.max(0,halfHeight-rect.bottom)
-    ) : Infinity
-    const clearance=Math.max(1,Math.min(
-      corner,
-      halfHeight-$('strong').getBoundingClientRect().bottom,
-      $('#hint').getBoundingClientRect().top-halfHeight
-    )-8)
-    const focalLength=halfHeight/Math.tan(T.MathUtils.degToRad(camera.fov/2))
-    const fitDistance=radius*Math.hypot(1,focalLength/clearance)
-    camera.position.z=Math.max(7.95/Math.min(1,camera.aspect*1.24),fitDistance)
-    camera.far=Math.max(100,camera.position.z+radius+1)
+    const aspect=innerWidth/innerHeight
+    const width=aspect<1?Math.max(890,1320*aspect):Math.min(1810,Math.max(1390,941*aspect))
+    const cx=aspect<1?630+Math.max(0,aspect-.65)*365:Math.min(836,570+width*.159)
+    const cy=aspect<1?478:470.5
+    camera.left=cx-width/2
+    camera.right=cx+width/2
+    camera.top=-cy+width/(aspect*2)
+    camera.bottom=-cy-width/(aspect*2)
     camera.updateProjectionMatrix()
     renderer.setPixelRatio(Math.min(devicePixelRatio,1.5))
     renderer.setSize(innerWidth,innerHeight,false)
   }
   resize()
   window.addEventListener('resize',resize)
-  new ResizeObserver(resize).observe($('#camera'))
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   let t=0,previous=0
-  $('#report').textContent='WebGL 2 · Three r'+T.REVISION
+  if(import.meta.env.DEV && new URLSearchParams(location.search).has('inspect')){
+    window.__couture={world,pull,renderer,input,camera,audio}
+  }
   renderer.setAnimationLoop(now=>{
-    if(!reduced.matches)t+=Math.min(now-previous,50)*.00028
-    input.advance(now-previous,monitorView.previewing())
-    monitorView.draw()
+    const dt=Math.min(64,Math.max(0,now-previous))
     previous=now
-    world.object.rotation.set(.42+shown.x+.14*Math.sin(t),-.21+shown.y+.35*Math.sin(t*.73),-.45+t*.19+shown.roll)
-    world.object.scale.setScalar(shown.scale)
+    if(!reduced.matches)t+=dt/1000
+    input.advance(dt,monitorView.previewing())
+    monitorView.draw()
+    world.update(t,dt/1000)
     renderer.render(world.scene,camera)
-    if(import.meta.env.DEV) window.__morphPerf?.draw(now,shown)
+    if(import.meta.env.DEV)window.__morphPerf?.draw(now,shown)
   })
 }

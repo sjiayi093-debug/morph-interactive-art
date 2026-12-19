@@ -9,22 +9,22 @@ const messages={
   stop:['Turn camera off','彻底关闭摄像头'],fold:['Hide preview · tracking stays on','隐藏预览，继续识别'],
   show:['Show camera preview','展开摄像头预览'],live:['LIVE','实时'],
   tracking:['Hand detected','已识别手部'],seeking:['Show your hand','请将手放入画面'],
-  mouse:['↔　Drag to rotate','↔　拖动旋转'],
-  wrist:['Turn wrist · pinch · spread hands','转腕 · 捏合 · 双手开合'],
-  compact:['Wrist · pinch · zoom','转腕 · 捏合 · 缩放'],
-  denied:['Camera access denied. Allow video in site settings or drag to rotate.','摄像头权限被拒绝。可在网站设置中允许视频，或拖动旋转。'],
-  busy:['Camera busy or unavailable. Close other camera apps or drag to rotate.','摄像头被占用或无法读取。请关闭其他相机应用，或拖动旋转。'],
-  missing:['No camera found. Connect a camera or drag to rotate.','未找到摄像头。请连接设备，或拖动旋转。'],
-  model:['Hand model unavailable. Retry or drag to rotate.','手部模型加载或运行失败。请重试，或拖动旋转。'],
-  unsupported:['Camera unavailable in this browser. Use localhost in Chrome or drag to rotate.','当前浏览器无法使用摄像头。请在 Chrome 中打开本机地址，或拖动旋转。']
+  mouse:['Drag a petal','拖动花瓣'],
+  touch:['Touch & Pull','轻触并拉伸'],
+  hand:['Pinch & Pull','捏合并拉伸'],
+  denied:['Camera access denied. Allow video in site settings or drag a petal.','摄像头权限被拒绝。可在网站设置中允许视频，或拖动花瓣。'],
+  busy:['Camera busy or unavailable. Close other camera apps or drag a petal.','摄像头被占用或无法读取。请关闭其他相机应用，或拖动花瓣。'],
+  missing:['No camera found. Connect a camera or drag a petal.','未找到摄像头。请连接设备，或拖动花瓣。'],
+  model:['Hand model unavailable. Retry or drag a petal.','手部模型加载或运行失败。请重试，或拖动花瓣。'],
+  unsupported:['Camera unavailable in this browser. Use localhost in Chrome or drag a petal.','当前浏览器无法使用摄像头。请在 Chrome 中打开本机地址，或拖动花瓣。']
 }
 const $=id=>document.getElementById(id)
 const stopTracks=stream=>stream?.getTracks().forEach(track=>{track.onended=null;track.stop()})
 export function setupCamera(input) {
   const box=$('camera'),video=$('feed'),overlay=skeleton($('bones'))
   let session=null,state='off',error='',informed=false
-  const compact=matchMedia('(max-width:740px) and (max-height:500px)')
-  compact.addEventListener('change',()=>view())
+  const touch=matchMedia('(pointer:coarse)')
+  touch.addEventListener('change',()=>view())
   const live=()=>state==='open'||state==='hidden'
   const tr=key=>messages[key][document.documentElement.lang==='en'?0:1]
   function label(id,key) {
@@ -49,7 +49,7 @@ export function setupCamera(input) {
     $('pending').textContent=$('pending').hidden?'':tr(state)
     $('cameraError').textContent=error?tr(error):''
     $('cameraError').hidden=!error
-    $('hint').textContent=tr(live()?(compact.matches?'compact':'wrist'):'mouse')
+    $('hint').textContent=tr(live()?'hand':touch.matches?'touch':'mouse')
     label('enable','off')
     label('stop','stop')
     label('fold','fold')

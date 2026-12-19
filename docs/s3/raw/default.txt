@@ -1,0 +1,42 @@
+Chrome 159.0.8154.108 [
+  'ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)',
+  1440,
+  810,
+  2,
+  2160,
+  1215,
+  0
+]
+model init 545.5999999046326 CPU
+model transition 687.7000000476837 ready
+before warmup [ 'open', 'true', 1 ]
+virtual camera and real model open CPU {"pulls":{"attempts":0,"acquired":0,"interrupted":0,"holdMs":[]},"ms":20001.8,"size":[1440,810,2],"frameCount":1200,"fps":60.001,"dt":{"n":1199,"p50":16.7,"p95":22.3,"max":28.3},"over33":[0,0],"over50":[0,0],"longTasks":[],"visibility":[[0,"visible"]],"duplicates":[0,0],"camera":[640,480,30,29.997],"inference":{"n":201,"p50":97.4,"p95":138.2,"max":236.8},"hz":10.049,"toRender":{"n":185,"p50":14.3,"p95":22.4,"max":24.3},"pipeline":{"n":185,"p50":126.2,"p95":160.4,"max":164.5},"discarded":16,"lost":8,"turn":{"samples":1199,"heldPct":100,"travel":0,"step":{"n":1199,"p50":0,"p95":0,"max":0},"stepChange":{"n":1198,"p50":0,"p95":0,"max":0}},"zoom":{"samples":1199,"heldPct":100,"travel":0,"step":{"n":1199,"p50":0,"p95":0,"max":0},"stepChange":{"n":1198,"p50":0,"p95":0,"max":0}},"drag":{"samples":1199,"heldPct":100,"travel":0,"step":{"n":1199,"p50":0,"p95":0,"max":0},"stepChange":{"n":1198,"p50":0,"p95":0,"max":0}},"tip":{"samples":1071,"heldPct":83.567,"travel":176,"step":{"n":1071,"p50":0,"p95":1,"max":1},"stepChange":{"n":1070,"p50":0,"p95":1,"max":1}},"counts":[0,201,0],"skeleton":1080}
+virtual camera and real model hidden CPU {"pulls":{"attempts":0,"acquired":0,"interrupted":0,"holdMs":[]},"ms":20002,"size":[1440,810,2],"frameCount":1200,"fps":59.992,"dt":{"n":1199,"p50":16.7,"p95":22.8,"max":27.3},"over33":[0,0],"over50":[0,0],"longTasks":[],"visibility":[[0,"visible"]],"duplicates":[0,0],"camera":[640,480,30,29.947],"inference":{"n":210,"p50":92.6,"p95":117.8,"max":145.7},"hz":10.499,"toRender":{"n":205,"p50":15.4,"p95":22.6,"max":24.6},"pipeline":{"n":205,"p50":125.8,"p95":160.3,"max":162.8},"discarded":5,"lost":4,"turn":{"samples":1199,"heldPct":100,"travel":0,"step":{"n":1199,"p50":0,"p95":0,"max":0},"stepChange":{"n":1198,"p50":0,"p95":0,"max":0}},"zoom":{"samples":1199,"heldPct":100,"travel":0,"step":{"n":1199,"p50":0,"p95":0,"max":0},"stepChange":{"n":1198,"p50":0,"p95":0,"max":0}},"drag":{"samples":1199,"heldPct":100,"travel":0,"step":{"n":1199,"p50":0,"p95":0,"max":0},"stepChange":{"n":1198,"p50":0,"p95":0,"max":0}},"tip":{"samples":1170,"heldPct":82.735,"travel":202,"step":{"n":1170,"p50":0,"p95":1,"max":1},"stepChange":{"n":1169,"p50":0,"p95":1,"max":1}},"counts":[0,210,0],"skeleton":0}
+model init 52981 CPU
+model transition 53355.39999985695 ready
+cleanup {
+  started: 2,
+  terminated: 2,
+  tracks: [ 'ended', 'ended' ],
+  videoCleared: true,
+  options: [
+    { audio: false, video: [Object] },
+    { audio: false, video: [Object] }
+  ]
+}
+denial Camera access denied. Allow video in site settings or drag a petal.
+zh denial 摄像头权限被拒绝。可在网站设置中允许视频，或拖动花瓣。
+model transition 54619 error synthetic CPU failure
+model init 54619.799999952316 GPU
+model transition 55166.09999990463 ready
+injected CPU failure then secondary backend [ 4, 4, [ 'ended', 'ended', 'ended' ], true ]
+models [
+  'GET http://127.0.0.1:5173/node_modules/@mediapipe/tasks-vision/wasm/vision_wasm_module_internal.js',
+  'GET http://127.0.0.1:5173/node_modules/@mediapipe/tasks-vision/wasm/vision_wasm_module_internal.wasm',
+  'GET http://127.0.0.1:5173/hand/hand_landmarker.task'
+] external [] blocked [
+  'MORPH blocked non-local or non-GET inference request https://odml.pa.googleapis.com',
+  'MORPH blocked non-local or non-GET inference request https://odml.pa.googleapis.com',
+  'MORPH blocked non-local or non-GET inference request https://odml.pa.googleapis.com'
+]
+errors []

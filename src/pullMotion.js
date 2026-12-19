@@ -34,6 +34,7 @@ export function pullMotion(limit=2.5) {
   }
   return {offset,advance,aim,limit,
     get held(){return held},
+    restart(){offset.setScalar(0);velocity.setScalar(0);target.setScalar(0);held=false},
     grab(){held=true;target.copy(offset);velocity.setScalar(0)},
     release(){
       if(!held) return

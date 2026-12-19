@@ -1,0 +1,15 @@
+Chrome 159.0.8154.108 [
+  'ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)',
+  1440,
+  810,
+  2,
+  2160,
+  1215,
+  0
+]
+model init 572.3000001907349 GPU
+model transition 722.2000000476837 ready
+before warmup [ 'open', 'true', 1 ]
+{"metrics":{"mode":"drag","seconds":20,"warm":5,"fps":59.99079374017241,"p50":16.699999809265137,"p95":20.699999809265137,"max":23.40000009536743,"over33":0,"over50":0,"tasks":[],"repeated":0,"events":[[6.700000047683716,"fan",true],[2506,"fan",true],[5006,"fan",true],[7506,"fan",true],[10006.299999952316,"fan",true],[12506.200000047684,"fan",true],[15005.5,"fan",true],[17506.5,"fan",true]],"geometryFirst":[18,0,2,36],"geometryLast":[18,0,2,37]},"backend":"GPU","summary":{"pulls":{"attempts":10,"acquired":10,"interrupted":0,"holdMs":[1549.1,1545.4,1547.6,1548,1548.8,1547.5,1547.7,1548.8,1547.3,1547.3]},"ms":25035.4,"size":[1440,810,2],"frameCount":1502,"fps":59.994,"dt":{"n":1501,"p50":16.7,"p95":20.6,"max":30.4},"over33":[0,0],"over50":[0,0],"longTasks":[],"visibility":[[0,"visible"]],"duplicates":[0,0],"camera":[640,480,30,29.998],"inference":{"n":750,"p50":29.7,"p95":33.6,"max":45},"hz":29.958,"toRender":{"n":750,"p50":7.1,"p95":17.8,"max":23.2},"pipeline":{"n":750,"p50":38.3,"p95":54.9,"max":69.3},"discarded":0,"lost":9,"turn":{"samples":1501,"heldPct":100,"travel":0,"step":{"n":1501,"p50":0,"p95":0,"max":0},"stepChange":{"n":1500,"p50":0,"p95":0,"max":0}},"zoom":{"samples":1501,"heldPct":100,"travel":0,"step":{"n":1501,"p50":0,"p95":0,"max":0},"stepChange":{"n":1500,"p50":0,"p95":0,"max":0}},"drag":{"samples":1501,"heldPct":100,"travel":0,"step":{"n":1501,"p50":0,"p95":0,"max":0},"stepChange":{"n":1500,"p50":0,"p95":0,"max":0}},"tip":{"samples":1482,"heldPct":19.298,"travel":1196,"step":{"n":1482,"p50":1,"p95":1,"max":1},"stepChange":{"n":1481,"p50":0,"p95":1,"max":1}},"counts":[0,750,0],"skeleton":561}}
+closed [ 'ended', true, 1, 1 ]
+errors []

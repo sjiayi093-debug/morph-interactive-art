@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MORPH · S2</title>
+<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MORPH · Liquid Couture</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23080910'/%3E%3Cpath d='M6 25V7l10 13L26 7v18' stroke='%23eff1f8' fill='none' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E"><link rel="stylesheet" href="/src/styles.css"></head>
 <body>
 <canvas id="scene" aria-label="MORPH 3D"></canvas>
@@ -22,12 +22,12 @@
   <div id="cameraError" role="alert" hidden></div>
 </div>
 <strong>MORPH</strong>
-<nav><span class="sound" data-en="▏▎▏ Sound off" data-zh="▏▎▏ 静音"></span>
+<nav><button type="button" class="sound" aria-pressed="false"><svg viewBox="0 0 54 30" aria-hidden="true"><path d="M2 14v2m5-5v8m5-12v16m5-13v10m5-16v22m5-25v28m5-21v14m5-17v20m5-15v10m5-8v6m5-4v2"/></svg><span>Sound off</span></button>
 <button id="full" aria-label="Fullscreen / 全屏"><svg viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></button>
 <button id="menu" aria-label="Menu / 菜单" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M1 8H23M1 16H23"/></svg></button></nav></header>
-<aside hidden><button id="language">简体中文</button><button id="reset" data-en="Reset view" data-zh="重置视角"></button><small id="report"></small></aside>
+<aside hidden><button id="language">简体中文</button><button id="reset" data-en="Release petal" data-zh="松开花瓣"></button></aside>
 <main role="status"></main>
-<footer><div><small class="stage">S2 &nbsp; / &nbsp; <span data-en="MATERIAL STUDY" data-zh="材质测试"></span></small><h1 data-en="Silver Study" data-zh="银色习作">Silver Study</h1></div>
-<span id="hint" data-en="↔　Drag to rotate" data-zh="↔　拖动旋转"></span>
-<div class="steps"><button id="left" aria-label="Rotate left / 向左旋转">←</button><button id="right" aria-label="Rotate right / 向右旋转">→</button></div></footer>
+<footer><div><small class="stage">01 / 03</small><h1 data-en="Liquid Couture" data-zh="液态银花">Liquid Couture</h1></div>
+<div class="guide"><svg viewBox="0 0 66 58" aria-hidden="true"><path d="M2 43c8-5 11-27 19-32l18-6c5-1 9 2 11 6M19 13l26-2q5 0 8 4l8 10M19 14l23 2q5 .5 9 3l10 6c4 4 0 7-4 5l-14-5-8 1-4 5 6 6 10-1 9-6q6-2 5 3c-5 3-5 7-10 9l-15 4-17 10M25 11l11-6 7 1"/><circle cx="61" cy="29" r="3"/></svg><span id="hint">Pinch &amp; Pull</span></div>
+<div class="steps"><button id="left" disabled aria-label="Previous world unavailable / 上一世界未开放">←</button><button id="right" disabled aria-label="Next world unavailable / 下一世界未开放">→</button></div></footer>
 <script type="module" src="/src/main.js"></script></body></html>

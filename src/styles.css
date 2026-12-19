@@ -79,3 +79,70 @@ main{position:fixed;top:46%;width:100%;text-align:center;pointer-events:none}
 }
 @media(hover:none){#fold,#stop{opacity:1}}
 @media(prefers-reduced-motion:reduce){.tip:after,#camera button{transition:none}}
+
+/* Liquid Couture — keep controls in the dark margins of the composition. */
+body{--edge:clamp(20px,2.25vw,48px);overflow:hidden;background:radial-gradient(ellipse at 42% 48%,#292b32 0,#0f1015 33%,#030305 58%,#010102 80%)}
+#scene{cursor:default}
+#scene:active{cursor:grabbing}
+body:after{content:'';position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse 45% 24% at 12% 100%,#000c,transparent 95%),linear-gradient(0deg,#01010670,transparent 14%);z-index:0}
+header,footer{z-index:2}
+header{top:clamp(10px,1.05vw,23px)}
+#camera{margin-top:clamp(3px,1.1vw,22px)}
+#preview{width:clamp(204px,19vw,328px)}
+strong{font:200 clamp(20px,1.87vw,37px)/44px 'Helvetica Neue',Arial,sans-serif;letter-spacing:.51em;transform:translateX(-50%) scaleX(1.3);color:white;text-shadow:0 1px 12px #000}
+nav{gap:clamp(13px,1.44vw,29px)}
+nav button{padding:0}
+nav svg{width:clamp(24px,2vw,36px)}
+#menu svg{width:clamp(27px,2.4vw,44px)}
+nav .sound{display:flex;filter:drop-shadow(0 1px 4px black);gap:1em;align-items:center;font:300 clamp(13px,1.06vw,19px) 'Helvetica Neue',sans-serif;margin-right:2vw}
+.sound svg{width:clamp(40px,3.6vw,65px);stroke-linecap:round}
+.sound[aria-pressed=false] svg{opacity:.74}
+h1{font:100 clamp(40px,3.79vw,78px)/1 'Helvetica Neue',Arial,sans-serif;letter-spacing:-.018em;transform-origin:left;transform:scaleX(1.19);text-shadow:0 1px 16px #000a}
+:lang(zh-CN) h1{font:200 clamp(34px,3.32vw,67px)/1.08 'PingFang SC',sans-serif;letter-spacing:.04em;transform:none}
+.stage{font-size:clamp(11px,1.01vw,19px);letter-spacing:.17em;color:white}
+.stage:before{width:2.25vw;height:3px;margin-right:1.47vw}
+.guide{position:absolute;bottom:-6px;left:50%;display:flex;align-items:center;gap:clamp(12px,1.6vw,26px);transform:translateX(-50%);filter:drop-shadow(0 1px 6px #000)}
+.guide svg{width:clamp(40px,4.2vw,80px);stroke-width:1.2;overflow:visible}
+.guide circle{fill:#dfff43;stroke:none;filter:drop-shadow(0 0 4px #dbff23)}
+#hint{position:static;transform:none;font:clamp(12px,1.17vw,20px) 'SFMono-Regular',Menlo,monospace;letter-spacing:.04em}
+.steps{height:auto;gap:1.8vw;padding-bottom:3px}
+.steps button:disabled{background:#0004;backdrop-filter:blur(5px);width:clamp(44px,3.55vw,66px);height:clamp(44px,3.55vw,66px);border-color:#ffffffb8;font:200 clamp(22px,2vw,34px) 'Helvetica Neue',Arial;color:#fffe;cursor:default}
+#tip1{z-index:1;background:white;box-shadow:0 0 5px 2px #efff41,0 0 22px 8px #cbff0080}
+#tip1:after{inset:-10px;border-color:#d8ff3ba8;border-style:dashed}
+#tip1.pinched{background:#fff;box-shadow:0 0 6px 3px #edff1d,0 0 19px 7px #caff00a8}
+#tip1.pinched:after{transform:scale(1.5);border-color:#dcff28}
+@media(max-width:920px){
+  nav{gap:4px}nav .sound{margin:0}nav .sound span{display:none}nav .sound svg{width:30px}
+  .sound[aria-pressed=false] svg{opacity:.57}
+  h1{font-size:clamp(30px,4.2vw,40px)}
+  #preview{width:clamp(146px,23vw,207px)}
+  #camera:is([data-state=open],[data-state=hidden])~nav .sound{display:flex}
+}
+@media(max-width:680px){
+  header,footer{left:14px;right:14px}
+  #camera{margin-top:0}
+  strong{font-size:16px;letter-spacing:.33em;transform:translateX(-50%) scaleX(1.1)}
+  nav{gap:0}nav button{min-width:34px}nav svg,#menu svg{width:21px}
+  nav .sound svg{width:24px}
+  .guide{bottom:74px;gap:10px}
+  #enable{min-width:42px}
+  #enableText{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
+  .guide svg{width:36px}
+  #enable{padding:0!important}
+  #camera:is([data-state=ask],[data-state=open],[data-state=loading],[data-state=waiting]){top:46px}
+  h1,:lang(zh-CN) h1{font-size:clamp(24px,6.8vw,34px)}
+  .steps{gap:9px}
+  .steps button:disabled{width:39px;height:39px;min-width:39px;min-height:39px}
+  body:after{background:linear-gradient(0deg,#000c,transparent 23%,transparent 82%,#0007)}
+}
+@media(max-width:415px){
+  strong{left:45%;font-size:14px}
+  nav button{min-width:31px}
+  #camera[data-state=hidden] #stop,#show{min-width:36px}
+}
+@media(max-width:365px){strong{font-size:12px;letter-spacing:.24em}}
+@media(max-height:510px) and (min-width:615px){
+  .guide{bottom:0}.guide svg{width:33px}
+  h1,:lang(zh-CN) h1{font-size:26px}
+  #preview{width:145px}
+}
