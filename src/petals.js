@@ -142,13 +142,25 @@ export function petals(makeMaterial) {
     const count=(U+1)*stride
     const base=new Float32Array(count*3),uv=new Float32Array(count*2)
     const wave=new Float32Array(count*3),weights=new Float32Array(count)
+    // Spatial wave bases are baked once. Only the phase changes each frame.
+    const edgeA=new Float32Array(count),edgeB=edgeA.slice(),ridgeA=edgeA.slice(),ridgeB=edgeA.slice()
+    const tip=rows.at(-1),theta=Math.atan2(571-tip[4],tip[3]-571)
+    const ax=cos(theta),ay=sin(theta)
+    const speed=.84+.086*sin(phase*2.47),sweep=1.11+.16*cos(phase)
+    let clock=0,prev=0,rate=1
     for(let i=0;i<=U;i++)for(let j=0;j<=V;j++) {
       const m=i*stride+j,u=i/U,v=2*j/V-1
       point(rows,u,v,phase,base,m*3,name)
       uv[2*m]=u;uv[2*m+1]=j/V
-      wave[3*m]=u*u*(3.5+2*v)
-      wave[3*m+1]=u*u*5*cos(v*2.4+phase+u*2)
-      wave[3*m+2]=u*(5*sin(v*4+phase+u*3)+3*v)
+      const lip=u*u*(.2+.8*v*v),q=u*4.4+phase+v*2.1
+      const ripple=6.7*u+2.9*v+phase+sin(v*3+phase)*.48
+      wave[3*m]=u*u*(19+4*cos(phase)+4*v)
+      wave[3*m+1]=u*(.3+.7*u)*(11+5*v)
+      wave[3*m+2]=u*(24+7*cos(phase+v*2))
+      edgeA[m]=lip*sin(q)
+      edgeB[m]=lip*cos(q)
+      ridgeA[m]=u*sin(ripple)
+      ridgeB[m]=u*cos(ripple)
     }
     const geo=new T.BufferGeometry(),p=base.slice(),n=new Float32Array(p.length)
     geo.setIndex(indices)
@@ -179,18 +191,33 @@ export function petals(makeMaterial) {
     }
     function update(t,dt) {
       motion.advance(dt)
-      const off=motion.offset,breath=sin(t*.57+phase),curl=cos(t*.81+phase*.7)
+      // Ease the grabbed sheet's clock to a stop instead of snapping it to rest.
+      rate+=((motion.held?0:1)-rate)*(1-exp(-dt*(motion.held?24:4.6)))
+      clock+=(t-prev)*rate
+      prev=t
+      const off=motion.offset
+      const breath=.67*sin(clock*.811+.52*sin(phase*2))+.43*sin(clock*speed+phase)
+      const curl=cos(clock*sweep+phase*.78)
+      const a=clock*(1.26+.13*sin(phase))
+      const c=cos(a),s=sin(a)
+      const b=clock*(.7+.083*cos(phase*2.4))
+      const r=cos(b),q=sin(b)
+      if(mesh.material.uniforms?.drift)mesh.material.uniforms.drift.value=.165*sin(.51*clock+.42*phase)+.052*sin(.73*clock+phase)
       const length=off.length(),gain=1/sqrt(1+(length/164)**2)
       const narrow=.93*T.MathUtils.smoothstep(length,38,315)
       const nx=-off.y/(length||1),ny=off.x/(length||1)
       residue*=exp(-dt*14)
       if(residue<.0001)residue=0
-      const depth=sin(t*.69+phase+.6)
+      const depth=sin(clock*speed+phase+.6)
       for(let m=0,k=0;m<count;m++,k+=3) {
         const f=weights[m]
-        const x=rest[k]=base[k]+wave[k]*breath
-        const y=rest[k+1]=base[k+1]+wave[k+1]*curl
-        const z=rest[k+2]=base[k+2]+wave[k+2]*depth
+        const edge=edgeA[m]*c-edgeB[m]*s
+        const flowing=ridgeA[m]*r-ridgeB[m]*q
+        const reach=wave[k]*breath+5*edge
+        const side=wave[k+1]*curl+10*edge
+        const x=rest[k]=base[k]+ax*reach-ay*side
+        const y=rest[k+1]=base[k+1]+ay*reach+ax*side
+        const z=rest[k+2]=base[k+2]+wave[k+2]*depth+14*edge+10*flowing
         const pinch=((x-origin.x)*nx+(y-origin.y)*ny)*narrow
         p[k]=x+carry[k]*residue+f*(gain*off.x-nx*pinch)
         p[k+1]=y+carry[k+1]*residue+f*(gain*off.y-ny*pinch)
@@ -199,7 +226,7 @@ export function petals(makeMaterial) {
       normals(p,n)
       geo.attributes.position.needsUpdate=geo.attributes.normal.needsUpdate=true
       if(!geo.boundingSphere)geo.computeBoundingSphere()
-      if(!mesh.userData.radius)mesh.userData.radius=geo.boundingSphere.radius+20
+      if(!mesh.userData.radius)mesh.userData.radius=geo.boundingSphere.radius+124
       geo.boundingSphere.radius=mesh.userData.radius+motion.offset.length()+residue*460
     }
     update(0,0)

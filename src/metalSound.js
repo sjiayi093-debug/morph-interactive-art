@@ -1,90 +1,175 @@
-// One sustained bank of inharmonic partials per successful grab.
-// All pitches are synthesized locally. Only a deliberate button press creates audio.
+// D-major pentatonic voicing. One opt-in graph with separate room and action buses.
+// Keep the S3 factory name so older saved tests and controls can still import it.
 export function metalSound(createContext=()=>new AudioContext()) {
-  let ctx, bus, voice, tail, enabled=false
-  function envelope(param,value,time,seconds) {
-    param.cancelAndHoldAtTime(time)
-    param.setTargetAtTime(value,time,seconds)
+  let ctx,master,air,bed,actions,enabled=false,paused=false,pending=false
+  const active=new Map(),voices=new Set(),pads=[]
+  const notes=[146.83,220,293.66,329.63,369.99,440,493.88,587.33,659.25,739.99,880,987.77,1174.66]
+  const now=()=>ctx.currentTime
+  function soften(param,v,sec=.035) {
+    param.cancelAndHoldAtTime(now())
+    param.setTargetAtTime(v,now(),sec)
   }
-  function stop(v,fade) {
-    if(!v) return
-    const t=ctx.currentTime
-    for(const {osc,amp} of v) {
-      envelope(amp.gain,0,t,fade/6)
-      osc.stop(t+fade)
-    }
+  function output(node,volume){
+    const g=ctx.createGain()
+    g.gain.value=volume
+    g.connect(node)
+    return g
   }
-  function release() {
-    if(!voice) return
-    stop(tail,.04)
-    tail=voice
-    voice=null
-    const t=ctx.currentTime
-    for(const {osc,amp,weight,hz} of tail) {
-      envelope(osc.frequency,hz,t,.15)
-      envelope(amp.gain,weight*.22,t,.014)
-      amp.gain.setTargetAtTime(0,t+.055,.22)
-      osc.stop(t+1.55)
+  function noise(seconds,decay){
+    const n=Math.floor(ctx.sampleRate*seconds),b=ctx.createBuffer(2,n,ctx.sampleRate)
+    for(let ch=0;ch<2;ch++) {
+      const a=b.getChannelData(ch)
+      for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*(decay?(1-i/n)**3:1)
     }
+    return b
   }
-  async function toggle() {
-    if(!ctx) {
-      ctx=createContext()
-      bus=ctx.createGain()
-      bus.gain.value=0
-      bus.connect(ctx.destination)
+  function init(){
+    ctx=createContext()
+    const limiter=ctx.createDynamicsCompressor()
+    limiter.threshold.value=-19
+    limiter.ratio.value=5
+    limiter.attack.value=.006
+    limiter.release.value=.23
+    limiter.connect(ctx.destination)
+    master=output(limiter,0)
+    const filter=ctx.createBiquadFilter()
+    filter.type='lowpass'
+    filter.frequency.value=2450
+    filter.Q.value=.4
+    filter.connect(master)
+    bed=output(filter,.64)
+    actions=output(filter,.86)
+    const room=ctx.createConvolver()
+    room.buffer=noise(1.85,true)
+    room.connect(output(master,.24))
+    filter.connect(room)
+    for(const [index,pan] of [[0,-.56],[1,.48],[4,-.33],[6,.35]]){
+      pads.push(tone(notes[index],pan,bed))
     }
-    if(enabled) {
-      enabled=false
-      stop(voice,.06)
-      stop(tail,.06)
-      voice=tail=null
-      envelope(bus.gain,0,ctx.currentTime,.008)
-    } else {
-      if(ctx.state!=='running') await ctx.resume()
-      enabled=ctx.state==='running'
-      if(enabled) envelope(bus.gain,.125,ctx.currentTime,.012)
-    }
-    return enabled
+    const wind=ctx.createBufferSource(),band=ctx.createBiquadFilter()
+    wind.buffer=noise(2.7,false)
+    wind.loop=true
+    band.type='bandpass'
+    band.frequency.value=720
+    band.Q.value=.86
+    air=output(bed,0)
+    wind.connect(band).connect(air)
+    wind.start()
   }
-  function strike() {
-    if(!enabled || voice) return
-    stop(tail,.06)
-    tail=null
-    last=-1
-    const now=ctx.currentTime
-    voice=[[369.99,.46,-.13],[556,.22,.16],[1018,.135,-.28],[1501,.06,.32]].map(([hz,weight,pan])=>{
-      const osc=ctx.createOscillator(),amp=ctx.createGain(),space=ctx.createStereoPanner()
-      space.pan.value=pan
-      osc.frequency.value=hz
-      osc.connect(amp).connect(space).connect(bus)
-      amp.gain.setValueAtTime(0,now)
-      amp.gain.linearRampToValueAtTime(weight,now+.009)
-      amp.gain.setTargetAtTime(weight*.125,now+.012,hz>900?.055:.115)
-      osc.onended=()=>{
-        osc.disconnect()
-        amp.disconnect()
-        space.disconnect()
-        if(tail?.[0].osc===osc) tail=null
+  function tone(hz,pan,bus=actions,at=now()){
+    const osc=ctx.createOscillator(),amp=ctx.createGain(),p=ctx.createStereoPanner()
+    osc.type='sine'
+    osc.frequency.value=hz
+    p.pan.value=pan
+    amp.gain.value=0
+    osc.connect(amp).connect(p).connect(bus)
+    const v={osc,g:amp.gain,hz}
+    voices.add(v)
+    osc.onended=()=>{voices.delete(v);osc.disconnect();amp.disconnect();p.disconnect()}
+    osc.start(at)
+    return v
+  }
+  function quiet(){
+    active.clear()
+    for(const v of voices)if(!pads.includes(v)){
+      soften(v.g,0,.012)
+      v.osc.stop(now()+.1)
+    }
+    for(const v of pads)soften(v.g,0,.07)
+    soften(air.gain,0)
+  }
+  async function toggle(){
+    if(pending)return enabled
+    if(!ctx)init()
+    pending=true
+    try{
+      if(!enabled && ctx.state!=='running')await ctx.resume()
+      enabled=!enabled && ctx.state==='running'
+      if(!enabled)quiet()
+      soften(master.gain,enabled?.31:0,enabled?.12:.012)
+      return enabled
+    }finally{pending=false}
+  }
+  const live=()=>enabled && !paused
+  function strike(id=0,pan=0){
+    if(!live() || active.has(id) || voices.size>24)return
+    const t=now()
+    const root=active.size?5:2
+    const bank=[root,root+2,root+5,root+7].map((index,i)=>{
+      const v=tone(notes[index],Math.max(-.92,Math.min(.92,pan+(i-1.5)*.075)))
+      const f=v.osc.frequency
+      if(i>=2){
+        f.setValueAtTime(v.hz*(i===2?.81:.92),t)
+        f.exponentialRampToValueAtTime(v.hz,t+.075)
       }
-      osc.start(now)
-      return {osc,amp,weight,hz}
+      v.g.setValueAtTime(0,t)
+      v.g.linearRampToValueAtTime([.16,.055,.21,.044][i],t+(i===2?.014:.028))
+      v.g.setTargetAtTime(i<2?.023:0,t+.037,i===2?.075:.17)
+      return v
     })
+    active.set(id,{bank,last:-1})
   }
-  let last=-1
-  function tension(amount) {
-    if(!voice) return
-    const x=Math.max(0,Math.min(1,amount))
-    if(Math.abs(last-x)<.002) return
-    last=x
-    for(const {osc,hz} of voice) {
-      osc.frequency.setTargetAtTime(hz*(1+.23*x),ctx.currentTime,.035)
+  function tension(x,id=0){
+    const v=active.get(id)
+    if(!live()||!v)return
+    x=Math.max(0,Math.min(1,x))
+    if(Math.abs(x-v.last)<.008)return
+    v.last=x
+    // The pluck stays in tune. Only the two sustained strings change colour.
+    for(let i=0;i<2;i++){
+      const {osc,hz,g}=v.bank[i]
+      osc.frequency.setTargetAtTime(hz*(1+x*(i?.008:.004)),now(),.1)
+      g.setTargetAtTime(.023+x*(i?.075:.045),now()+.058,.115)
     }
   }
-  function silence() {
-    stop(voice,.045)
-    stop(tail,.045)
-    voice=tail=null
+  function release(id=0,interrupted=false){
+    const v=active.get(id)
+    if(!v)return
+    active.delete(id)
+    const t=now()
+    for(const [i,{osc,g,hz}] of v.bank.entries()){
+      soften(osc.frequency,hz,.08)
+      g.cancelAndHoldAtTime(t)
+      if(!interrupted){
+        g.linearRampToValueAtTime([.135,.04,.07,.018][i],t+.033+i*.018)
+        g.setTargetAtTime(0,t+.044+i*.018,.31-.044*i)
+      }else g.setTargetAtTime(0,t,.025)
+      osc.stop(t+(interrupted?.18:1.95))
+    }
   }
-  return {toggle,strike,release,tension,silence,get enabled(){return enabled}}
+  const phrases={close:[5,4,2,0],bloom:[0,2,4,5,7,9],scatter:[7,10,8,12,9,11],gather:[5,2,4,0]}
+  function cue(kind){
+    if(!live())return
+    const dust=kind==='scatter',delay=dust?.061:kind==='gather'?.058:.155
+    for(const [i,n] of phrases[kind].entries()){
+      if(voices.size>=22)break
+      const at=now()+i*delay,v=tone(notes[n],.52*Math.sin(i*2),actions,at)
+      v.g.setValueAtTime(0,at)
+      v.g.linearRampToValueAtTime(dust?.046:.109,at+(dust?.027:.095))
+      v.g.setTargetAtTime(0,at+(dust?.031:.105),dust?.16:.36)
+      v.osc.stop(at+2.15)
+    }
+  }
+  let previous=-1
+  function space(t,zoom=1,spin=0){
+    if(!live() || now()-previous<.05)return
+    previous=now()
+    for(const [i,v] of pads.entries()){
+      const bloom=(.5+.5*Math.sin(t*(.26+i*.037)+i*2.5))**3
+      const amount=i<2?.026:.013*zoom
+      v.g.setTargetAtTime(amount*bloom+Math.max(0,zoom-1)*.009,now(),.35)
+    }
+    air.gain.setTargetAtTime(Math.min(.084,Math.max(0,Math.abs(spin)-.32)*.04),now(),.16)
+  }
+  function silence(){
+    if(!ctx)return
+    quiet()
+    soften(master.gain,0,.015)
+    paused=true
+  }
+  function resume(){
+    paused=false
+    if(enabled)soften(master.gain,.31,.17)
+  }
+  return {toggle,strike,release,tension,space,cue,silence,resume,get enabled(){return enabled}}
 }

@@ -52,8 +52,10 @@ if(!gl){
   const pull=bindPull(input.events,world,audio,import.meta.env.DEV?()=>window.__morphPerf:null)
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden){pull.reset();audio.silence()}
+    else audio.resume()
   })
   window.addEventListener('pagehide',()=>{pull.reset();audio.silence()})
+  window.addEventListener('pageshow',audio.resume)
   const shown=input.shown
   const monitorView=setupCamera(input)
   updateCamera=monitorView.view
@@ -93,6 +95,7 @@ if(!gl){
     input.advance(dt,monitorView.previewing())
     monitorView.draw()
     world.update(t,dt/1000)
+    audio.space(t)
     renderer.render(world.scene,camera)
     if(import.meta.env.DEV)window.__morphPerf?.draw(now,shown)
   })

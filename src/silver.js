@@ -18,6 +18,7 @@ varying vec3 vP;
 varying vec2 vUv;
 uniform float satin;
 uniform float phase;
+uniform float drift;
 uniform float detail;
 float soft(float x,float span){return exp2(-x*x/(span*span));}
 float card(float x,float width,float blur){return 1.-smoothstep(width,width+blur,abs(x));}
@@ -65,6 +66,9 @@ void main(){
  vec3 r=reflect(eye,n);
  float fres=pow(1.-clamp(dot(n,-eye),0.,1.),3.);
  float blur=.014+satin*.108;
+ // Move the reflected strip-light rig, never the global brightness.
+ float tilt=drift*(.55+.45*u);
+ r.yz=mat2(cos(tilt),sin(tilt),-sin(tilt),cos(tilt))*r.yz;
  vec3 col=studio(r,blur);
  vec3 shade=vec3(.128,.127,.14)+.49*vec3(.87,.87,.94)*soft(r.y-r.x*.28-.24,.72);
  col=mix(col,shade,satin*.84);
@@ -102,6 +106,6 @@ void main(){
  gl_FragColor=vec4(col,1.);
 }`
 export function silver(satin=0,phase=0,detail=1) {
-  return new T.ShaderMaterial({uniforms:{satin:{value:satin},phase:{value:phase},detail:{value:detail}},
+  return new T.ShaderMaterial({uniforms:{drift:{value:0},satin:{value:satin},phase:{value:phase},detail:{value:detail}},
     vertexShader,fragmentShader,side:T.DoubleSide})
 }

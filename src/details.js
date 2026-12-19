@@ -49,17 +49,20 @@ export function details(scene) {
     bead(a+2,b-2,lift+1,r*.77,r*.88,-.3,group)
     sway.push(group)
   }
-  for(const [x,y,w,h,angle] of [[1266,196,20,33,-.54],[1347,644,21,39,.81],[1385,747,7,11,.65],[91,335,13,20,-.12],[1140,372,6,10,.8],[1204,395,4,5,.7],[1134,524,6,14,-.89],[1232,406,2,3,1],[1231,501,2.4,3.4,1]]) {
-    const m=bead(x,y,60,w,h,angle)
-    drops.push({m,x,y,angle})
+  for(const [x,y,w,h,angle] of [[1266,196,20,33,-.54],[1347,644,21,39,.81],[1385,747,7,11,.65],[91,335,13,20,-.12],[1140,372,6,10,.8],[1204,395,4,5,.7],[1134,524,6,14,-.89],[1232,406,2,3,1],[1231,501,2.4,3.4,1],[1425,303,8,13,.4],[1324,241,3,5,-.7],[1016,115,5,8,.83]]) {
+    const z=40+162*sin(1.95*drops.length+.5)
+    const m=bead(x,y,z,w,h,angle)
+    drops.push({m,x,y,z,angle,rate:.76+.17*cos(2.2*drops.length)})
   }
   return {objects,update(t) {
-    for(let i=0;i<sway.length;i++)sway[i].rotation.z=.013*sin(.72*t+i*.9)
+    for(let i=0;i<sway.length;i++){
+      sway[i].rotation.z=.032*sin((.72+.04*i)*t+i*.87)+.009*sin(.49*t+i)
+      sway[i].rotation.x=.024*cos(.77*t+i*.87)
+    }
     for(let i=0;i<drops.length;i++) {
-      const {m,x,y,angle}=drops[i]
-      m.position.x=x+4*sin(t*.44+i)
-      m.position.y=-y+7*cos(t*.51+i*1.7)
-      m.rotation.z=angle+.12*sin(t*.42+i*.9)
+      const {m,x,y,z,angle,rate}=drops[i],a=t*rate+i*1.78
+      m.position.set(x+10*sin(a*.74)+4*cos(a),-y+16*cos(a),z+47*sin(a))
+      m.rotation.set(.17*sin(a),.22*cos(a*.64),angle+.19*sin(a*.8))
     }
   }}
 }

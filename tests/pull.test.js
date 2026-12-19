@@ -61,29 +61,33 @@ test('S3 synthetic: bounded travel, small overshoot and exact rest at 30/60/120 
 
 test('S3 synthetic: sound is opt-in, sustained tension never retriggers, mute is immediate',async()=>{
   let contexts=0,starts=0,stops=0
-  const param=()=>({setTargetAtTime(){},setValueAtTime(){},linearRampToValueAtTime(){},cancelAndHoldAtTime(){}})
-  const node=()=>({gain:param(),frequency:param(),pan:param(),connect(next){return next},start(){starts++},stop(){stops++}})
+  const param=()=>({exponentialRampToValueAtTime(){},setTargetAtTime(){},setValueAtTime(){},linearRampToValueAtTime(){},cancelAndHoldAtTime(){}})
+  const node=()=>({threshold:param(),ratio:param(),attack:param(),release:param(),Q:param(),gain:param(),frequency:param(),pan:param(),connect(next){return next},start(){starts++},stop(){stops++}})
   const sound=metalSound(()=>{
     contexts++
-    return {currentTime:0,state:'running',createGain:node,createOscillator:node,createStereoPanner:node}
+    return {currentTime:0,state:'running',sampleRate:480,
+      createGain:node,createOscillator:node,createStereoPanner:node,createBiquadFilter:node,
+      createConvolver:node,createDynamicsCompressor:node,createBufferSource:node,
+      createBuffer:(_,n)=>({getChannelData:()=>new Float32Array(n)})}
   })
   sound.strike()
   assert.equal(contexts,0)
   assert.equal(await sound.toggle(),true)
+  const room=starts
   sound.strike()
   for(let i=0;i<100;i++){
     sound.strike()
     sound.tension(i/100)
   }
-  assert.equal(starts,4)
+  assert.equal(starts-room,4)
   sound.release()
   sound.release()
   assert.equal(stops,4)
   sound.strike()
-  assert.equal(starts,8)
+  assert.equal(starts-room,8)
   assert.equal(await sound.toggle(),false)
   sound.strike()
-  assert.equal(starts,8)
+  assert.equal(starts-room,8)
   assert.equal(contexts,1)
 })
 

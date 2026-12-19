@@ -85,7 +85,14 @@ export function couture(camera,sound,marker) {
     if(marker.hidden)marker.hidden=false
     if(marker.classList.contains('pinched')!==held)marker.classList.toggle('pinched',held)
   }
+  let driftTime=0,previous=0,driftRate=1
   function update(t,dt) {
+    driftRate+=((hit?.object.userData.motion.held?0:1)-driftRate)*(1-Math.exp(-8*dt))
+    driftTime+=(t-previous)*driftRate
+    previous=t
+    camera.position.x=3.3*Math.sin(.47*driftTime)
+    camera.position.y=4.6*Math.sin(.56*driftTime)
+    camera.updateMatrixWorld()
     for(const mesh of surfaces) mesh.userData.update(t,dt)
     ornaments.update(t)
     if(dirty || (hoverPoint && t-hoverTime>.125)) {
