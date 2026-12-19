@@ -202,6 +202,17 @@ if(!gl){
   resize()
   window.addEventListener('resize',resize)
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+  // Warm all shaders and buffers once (including hidden effects and the other
+  // worlds) so first use never stalls a frame.
+  if(!reduced.matches){
+    for(const w of worldList){
+      const hidden=[]
+      w.scene.traverse(o=>{if(!o.visible){hidden.push(o);o.visible=true}})
+      renderer.render(w.scene,camera)
+      for(const o of hidden)o.visible=false
+    }
+  }
+  renderer.render(worldList[0].scene,camera)
   const updateGuide=guide(input,hub,pull,reduced)
   refreshWorldUI()
   let t=0,previous=0

@@ -250,7 +250,7 @@ export function couture(camera,sound,marker,second) {
     }
     return true
   }
-  let angle=0,zoom=1,bloom=1,turn=0,scale=1,open=1
+  let angle=0,zoom=1,bloom=1,bloomVel=0,turn=0,scale=1,open=1
   let reachedClosed=false
   const clamp=T.MathUtils.clamp
   function freeze(){turn=angle;scale=zoom;open=bloom}
@@ -266,7 +266,7 @@ export function couture(camera,sound,marker,second) {
     if(open>.78&&reachedClosed){sound.cue('bloom');reachedClosed=false;addCharge(.07)}
   }
   function reset(){
-    handZoom=false;flight.clear();turn=0;angle=Math.atan2(Math.sin(angle),Math.cos(angle));open=scale=1;reachedClosed=false
+    handZoom=false;flight.clear();turn=0;angle=Math.atan2(Math.sin(angle),Math.cos(angle));open=scale=1;bloomVel=0;reachedClosed=false
     orbPrimed=false;prevBloom=1;suppressBurst=true;ribbonPoints.clear();ribbonActive=false;ribbonFx.clear();pluckGate.clear()
     charge=chargeGlow=0;chargeTier=0;chargeCue=false;chargeIdle=0;echoAge=99;echoStrength=0;lean.amount=0;lean.x=lean.y=lean.z=0
   }
@@ -280,8 +280,16 @@ export function couture(camera,sound,marker,second) {
       const step=Math.log(scale/zoom)*(-Math.expm1(-dt/.042))
       zoom*=Math.exp(clamp(step,-dt*1.65,dt*1.65))
     }else zoom+=(scale-zoom)*(1-Math.exp(-dt*15))
-    bloom+=clamp((open-bloom)*(1-Math.exp(-dt*8)),-1.65*dt,1.65*dt)
-    if(Math.abs(bloom-open)<.0002)bloom=open
+    // Smooth acceleration as well as speed: hand-form targets arrive in 30 Hz
+    // steps, so the flower eases rather than stepping between speeds.
+    const desired=clamp((open-bloom)*8,-1.65,1.65)
+    bloomVel+=(desired-bloomVel)*(1-Math.exp(-dt*22))
+    const prior=bloom
+    if(dt>0)bloom+=bloomVel*dt
+    if((open-bloom)*(open-prior)<=0||Math.abs(open-bloom)<.0003&&Math.abs(bloomVel)<.004){
+      bloom=open;bloomVel=0
+    }
+    bloom=clamp(bloom,0,1)
     const center=Math.max(smooth(0,.35,1-zoom),1-bloom,smooth(0,1,1-Math.cos(angle)))
     const cx=(camera.left+camera.right)/2,cy=(camera.top+camera.bottom)/2
     pivot.position.set(570+(cx-570)*center,-570+(cy+570)*center-(1-bloom)*136-46*smooth(0,.35,1-zoom),0)

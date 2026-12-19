@@ -90,3 +90,10 @@
 - S4 Gaia 按 PROJECT_PLAN「单手旋转、双手缩放、重设基准」与 Brief 冰蓝强调色：外层冰晶壳 + 发光棱线 + 内部地幔核心 + 光环/星点 + 漂浮冰晶；`gestures` 改为始终创建 `WristGate` 并新增动态 `handRotation`/`setHandRotation`（第一世界仍关闭，Gaia 开启；Lumina 关闭以免与扫弦干扰）；鼠标/触屏拖动经世界指针绑定直接调用 `drag`，单掌转腕/双掌缩放经 guide→hub 路由；0/重置回初始并重设基准。
 - S5 Lumina 按 PROJECT_PLAN「五弦跨线、五声音阶与光波」与 Brief 淡紫强调色：程序化水母伞盖/核心/触手 + 五根发光弦；跨线改为二维线段相交并带单弦 110 ms 冷却，鼠标悬停、触屏拖动与指向食指（`hand.aiming`）共用 `pointerMove(point, prev, id)`；拨弦复用 `metalSound.pluck` 五声音阶，同时弦振、亮波、伞盖脉冲与光尘；缩放 0.78–1.36。
 - S6：`main` 建立世界 hub 代理（保持 `guide` 通用接口与旧 `window.__couture.world` 诊断兼容），三世界切换、标题/阶段号、按世界帮助过滤、`--accent` 配色与背景；`help.js` 支持 `handRotation`、世界 tips/baseHint/pluckWord/hasPull；`index.html` 启用箭头并补齐 Gaia/Lumina 双语帮助；`styles.css` 增加各世界强调色并保留 Couture 默认。测试覆盖更新并新增 `tests/worlds.test.js`；文档新增 `docs/s4-s6`。PENDING 保持本人验收、真人新世界手势与外部体验者测试。
+
+### S3.6 握拳/张手流畅度与去低频音 · 2026-12-19
+
+- 本人要求：握拳闭合、张拳张开的卡顿要改；开启声音后一直存在的长低频音很绕人，要取消；并明确要求此后所有指令先理解复述、经本人确认「执行」后再动手。本阶段在取得「按你的建议来」确认后执行。
+- 保留 `7ba1cdc` 三世界结构，不改玩法/视觉/手势阈值。卡顿修复：Gestures 单手 150 ms 宽限内短暂缺帧保留当前意图与 HandFormControl 状态/目标（超时仍重置）；HandFormControl 伸展量轻度低通（0.68）与 0.985/0.015 吸附；couture 开合改为带速度平滑的二阶跟随（desired=clamp(err*8,±1.65)，bloomVel 时间常数 1/22 s，过零/近目标精确吸附、reset 清速度）；main 启动对三世界全部对象（含隐藏特效）预热渲染并恢复可见性。测试相应更新：花型连续发射点 6→8 且单调、丢失重置改用真实 expire、新增短暂丢手保持、加速度/无过冲/噪声目标限速测试。
+- 去低频音：判断持续嗡鸣来自 S3.1 常驻 4 个垫音（146.8/220/370/494 Hz）与风声床而非仅共鸣放大；按本人「彻底取消」选择，删除全部常驻振荡器/噪声源/bed，`space()` 置空（空闲 RMS=0）；乐句 close/bloom/gather 移除 146.8 Hz 低音，全部提示/动作音 ≥293 Hz；burst 改中频短破裂 540→300 Hz/.34 s；release 与 room 缩短。音色听感仍留本人验收；未新增插件、库或付费资源。
+- 记录：新增 `docs/TOOLS.md`（依赖、工具、访问网站、无插件/无付费、历史 GPT/Codex 日志在本机 `~/.codex/sessions/2026/12/19/` 与 Claude 会话日志在 `~/.claude/projects/...`，仓库内仅摘要与证据，不复制私人原始日志）；新增 `docs/s3.6` 证据。最新真实模型样例因宿主机 load≈37 变慢，保留异常、待空闲复测。

@@ -27,7 +27,7 @@ export function handForm(h){
 }
 
 export class HandFormControl {
-  reset(){this.id=null;this.closed=0;this.opened=0;this.active=false}
+  reset(){this.id=null;this.closed=0;this.opened=0;this.active=false;this.raw=0}
   sample(hand,emit){
     if(this.id!==hand.id){this.reset();this.id=hand.id}
     const f=hand.form
@@ -36,10 +36,15 @@ export class HandFormControl {
       this.closed=f.curled&&f.amount<.30?this.closed+1:0
       if(this.closed<4)return !!this.closed
       this.active=true
-      this.value=0
+      this.value=0;this.raw=0
     }
     const goal=unit((f.amount-.29)/.57)
-    if(Math.abs(goal-this.value)>.024 || goal===1 || goal===0)this.value=goal
+    // Light temporal smoothing softens single-frame landmark noise while
+    // keeping the hand-driven response immediate enough at about 30 Hz.
+    this.raw+=(goal-this.raw)*.68
+    if(this.raw>.985)this.raw=1
+    if(this.raw<.015)this.raw=0
+    if(Math.abs(this.raw-this.value)>.024 || this.raw===1 || this.raw===0)this.value=this.raw
     emit('bloomChange',{value:this.value})
     this.opened=this.value>.97?this.opened+1:0
     if(this.opened>=4)this.reset()

@@ -202,8 +202,12 @@ export class Gestures {
       } else if(h.pinched) this.emit('pinchMove',data)
     }
     if(dual&&!this.form) for(const h of this.hands) this.release(h)
-    if(this.form && (dual||!visible.length)){this.form.reset();this.wave.clear()}
+    if(this.form && (dual||!this.hands.length)){this.form.reset();this.wave.clear()}
     if(!visible.length || visible.length!==this.hands.length) {
+      // A brief single-hand dropout inside the grace window must not freeze the
+      // current view or reset an in-progress bloom; keep the last intent alive
+      // until the hand really expires (handled above) or returns.
+      if(this.form && this.hands.length===1 && !visible.length) return visible
       const survivor=visible[0]
       if(dual && survivor && pair && now-pair.seen<=130 &&
         !survivor.pinched && !survivor.count && !survivor.aiming && survivor.form?.amount>.5){

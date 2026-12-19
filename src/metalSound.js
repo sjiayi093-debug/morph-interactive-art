@@ -1,8 +1,8 @@
 // D-major pentatonic voicing. One opt-in graph with separate room and action buses.
 // Keep the S3 factory name so older saved tests and controls can still import it.
 export function metalSound(createContext=()=>new AudioContext()) {
-  let ctx,master,air,bed,actions,enabled=false,paused=false,pending=false
-  const active=new Map(),voices=new Set(),pads=[]
+  let ctx,master,actions,enabled=false,paused=false,pending=false
+  const active=new Map(),voices=new Set()
   const notes=[146.83,220,293.66,329.63,369.99,440,493.88,587.33,659.25,739.99,880,987.77,1174.66]
   const now=()=>ctx.currentTime
   function soften(param,v,sec=.035) {
@@ -37,24 +37,13 @@ export function metalSound(createContext=()=>new AudioContext()) {
     filter.frequency.value=2450
     filter.Q.value=.4
     filter.connect(master)
-    bed=output(filter,.64)
     actions=output(filter,.86)
     const room=ctx.createConvolver()
-    room.buffer=noise(1.85,true)
-    room.connect(output(master,.24))
+    room.buffer=noise(1.25,true)
+    room.connect(output(master,.16))
     filter.connect(room)
-    for(const [index,pan] of [[0,-.56],[1,.48],[4,-.33],[6,.35]]){
-      pads.push(tone(notes[index],pan,bed))
-    }
-    const wind=ctx.createBufferSource(),band=ctx.createBiquadFilter()
-    wind.buffer=noise(2.7,false)
-    wind.loop=true
-    band.type='bandpass'
-    band.frequency.value=720
-    band.Q.value=.86
-    air=output(bed,0)
-    wind.connect(band).connect(air)
-    wind.start()
+    // No continuous oscillators or wind bed: sound is completely silent
+    // between deliberate actions so no low-frequency drone can linger.
   }
   function tone(hz,pan,bus=actions,at=now()){
     const osc=ctx.createOscillator(),amp=ctx.createGain(),p=ctx.createStereoPanner()
@@ -71,12 +60,10 @@ export function metalSound(createContext=()=>new AudioContext()) {
   }
   function quiet(){
     active.clear()
-    for(const v of voices)if(!pads.includes(v)){
+    for(const v of voices){
       soften(v.g,0,.012)
       v.osc.stop(now()+.1)
     }
-    for(const v of pads)soften(v.g,0,.07)
-    soften(air.gain,0)
   }
   async function toggle(){
     if(pending)return enabled
@@ -131,10 +118,10 @@ export function metalSound(createContext=()=>new AudioContext()) {
       soften(osc.frequency,hz,.08)
       g.cancelAndHoldAtTime(t)
       if(!interrupted){
-        g.linearRampToValueAtTime([.135,.04,.07,.018][i],t+.033+i*.018)
-        g.setTargetAtTime(0,t+.044+i*.018,.31-.044*i)
+        g.linearRampToValueAtTime([.125,.036,.06,.016][i],t+.033+i*.018)
+        g.setTargetAtTime(0,t+.044+i*.018,.24-.036*i)
       }else g.setTargetAtTime(0,t,.025)
-      osc.stop(t+(interrupted?.18:1.95))
+      osc.stop(t+(interrupted?.18:1.5))
     }
   }
   // Stamen harp: five ascending pentatonic voices, each with a bright overtone.
@@ -158,13 +145,14 @@ export function metalSound(createContext=()=>new AudioContext()) {
   function burst(){
     if(!live()||voices.size>18)return
     const t=now()
-    const pop=tone(240,-.06,actions,t)
-    pop.osc.frequency.setValueAtTime(250,t)
-    pop.osc.frequency.exponentialRampToValueAtTime(118,t+.15)
+    const pop=tone(520,-.06,actions,t)
+    pop.osc.type='triangle'
+    pop.osc.frequency.setValueAtTime(540,t)
+    pop.osc.frequency.exponentialRampToValueAtTime(300,t+.11)
     pop.g.setValueAtTime(0,t)
-    pop.g.linearRampToValueAtTime(.105,t+.007)
-    pop.g.setTargetAtTime(0,t+.028,.05)
-    pop.osc.stop(t+.42)
+    pop.g.linearRampToValueAtTime(.085,t+.006)
+    pop.g.setTargetAtTime(0,t+.024,.045)
+    pop.osc.stop(t+.34)
     const spray=[4,5,7,9,12,9,7,12]
     for(const [i,n] of spray.entries()){
       if(voices.size>24)break
@@ -191,7 +179,9 @@ export function metalSound(createContext=()=>new AudioContext()) {
     w.g.setTargetAtTime(0,t+.013,.055)
     w.osc.stop(t+.38)
   }
-  const phrases={close:[5,4,2,0],bloom:[0,2,4,5,7,9],scatter:[7,10,8,12,9,11],gather:[5,2,4,0],
+  // Every phrase stays in the mid/high register (>= F#4, 369.99 Hz) so no cue
+  // can leave a low-frequency hum behind.
+  const phrases={close:[7,5,4,5],bloom:[4,5,7,9,12,9],scatter:[7,10,8,12,9,11],gather:[9,7,5,4],
     ribbon:[5,9,7,12],charged:[5,9,7,12],supernova:[4,5,7,9,12,9,7,12,9,7]}
   function cue(kind){
     if(!live())return
@@ -206,17 +196,8 @@ export function metalSound(createContext=()=>new AudioContext()) {
       v.osc.stop(at+(short?1.05:2.15))
     }
   }
-  let previous=-1
-  function space(t,zoom=1,spin=0){
-    if(!live() || now()-previous<.05)return
-    previous=now()
-    for(const [i,v] of pads.entries()){
-      const bloom=(.5+.5*Math.sin(t*(.26+i*.037)+i*2.5))**3
-      const amount=i<2?.026:.013*zoom
-      v.g.setTargetAtTime(amount*bloom+Math.max(0,zoom-1)*.009,now(),.35)
-    }
-    air.gain.setTargetAtTime(Math.min(.084,Math.max(0,Math.abs(spin)-.32)*.04),now(),.16)
-  }
+  // Kept for existing world callers; there is no continuous ambience any more.
+  function space(){}
   function silence(){
     if(!ctx)return
     quiet()

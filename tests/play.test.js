@@ -221,12 +221,12 @@ test('S3.5 synthetic: bindPull routes empty pinches to the ribbon and pointing f
 
 test('S3.5 synthetic: new sound cues stay silent until opt-in and decay quickly without a low drone',async()=>{
   const make=()=>{
-    const state={starts:0,stops:[]}
+    const state={starts:0,stops:[],oscs:[]}
     const param=()=>({value:0,exponentialRampToValueAtTime(){},setTargetAtTime(){},setValueAtTime(){},linearRampToValueAtTime(){},cancelAndHoldAtTime(){}})
     const node=()=>({threshold:param(),ratio:param(),attack:param(),release:param(),Q:param(),gain:param(),frequency:param(),pan:param(),detune:param(),connect(next){return next},start(){state.starts++},stop(t){state.stops.push(t)}})
     const sound=metalSound(()=>({currentTime:0,state:'running',sampleRate:480,
-      createGain:node,createOscillator:node,createStereoPanner:node,createBiquadFilter:node,
-      createConvolver:node,createDynamicsCompressor:node,createBufferSource:node,
+      createGain:()=>node(),createOscillator:()=>{const n=node();state.oscs.push(n);return n},createStereoPanner:()=>node(),createBiquadFilter:()=>node(),
+      createConvolver:()=>node(),createDynamicsCompressor:()=>node(),createBufferSource:()=>node(),
       createBuffer:(_,n)=>({getChannelData:()=>new Float32Array(n)})}))
     return {sound,state}
   }
@@ -237,6 +237,8 @@ test('S3.5 synthetic: new sound cues stay silent until opt-in and decay quickly 
     sound.tier(0)
     assert.equal(state.starts,0)
     assert.equal(await sound.toggle(),true)
+    assert.equal(state.starts,0,'enabling sound starts no continuous voice')
+    assert.equal(state.oscs.length,0,'no ambient pads or wind oscillator exist')
     const base=state.starts
     sound.pluck(0,-.3,.9)
     assert.ok(state.starts-base>=3,'pluck uses fundamental and overtones')
@@ -263,14 +265,27 @@ test('S3.5 synthetic: new sound cues stay silent until opt-in and decay quickly 
     assert.ok(state.starts>=4,kind)
     assert.ok(Math.max(...state.stops)<=(kind==='supernova'?3.6:1.4),kind+' releases')
   }
-  // The ambient bed keeps its original gain: there is no resonance boost or
-  // filter sweep to leave a persistent hum after interacting.
+  // Idle stays truly silent: no pads, no wind, and space() adds nothing.
   {
     const {sound,state}=make()
     assert.equal(await sound.toggle(),true)
-    const before=state.stops.length
     sound.space(1,1,0)
-    assert.equal(state.stops.length,before)
+    assert.equal(state.oscs.length,0,'space creates no sustained voice')
+  }
+  // No cue or action voice sits in the low register (everything >= ~293 Hz).
+  for(const kind of ['close','bloom','scatter','gather','ribbon','charged','supernova']){
+    const {sound,state}=make()
+    assert.equal(await sound.toggle(),true)
+    sound.cue(kind)
+    const freqs=state.oscs.map(o=>o.frequency.value)
+    assert.ok(freqs.length>0&&Math.min(...freqs)>=290,`${kind} min ${Math.min(...freqs)}`)
+  }
+  {
+    const {sound,state}=make()
+    assert.equal(await sound.toggle(),true)
+    sound.pluck(0);sound.burst();sound.tier(0);sound.strike(0,0)
+    const freqs=state.oscs.map(o=>o.frequency.value)
+    assert.ok(Math.min(...freqs)>=290,`action min ${Math.min(...freqs)}`)
   }
 })
 

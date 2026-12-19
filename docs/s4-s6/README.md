@@ -18,7 +18,7 @@
 
 - 底部 `01 / 03` 与标题随世界切换：Liquid Couture / 液态银花、Gaia / 水晶地球、Lumina / 流光水母；左右箭头启用（首尾循环），世界切换会释放当前拉花/捏合、清除追踪基准、切换手势旋转开关、重建绑定的输入处理器与提示。
 - CSS 变量 `--accent`：Couture 黄绿 `#d9ff43`、Gaia 冰蓝 `#a6e6ff`、Lumina 淡紫 `#d3baff`，联动阶段线、指南图标、按钮悬停、滑块、指尖光点及微弱页面背景氛围；帮助说明按 `data-world` 过滤，语言切换同步更新标题与全部文案。
-- 声音沿用同一个 `metalSound` 单图与用户主动开关：Couture 保留水滴/竖琴/爆发/共鸣短音；Lumina 拨弦复用五声拨弦音色；Gaia 保留统一环境垫音（不新增持续音）。无摄像头时鼠标/触屏可完成 Gaia 旋转缩放、Lumina 扫弦与 Couture 既有全部操作；摄像头路径共用同一 `controls/gestures` 管线。
+- 声音沿用同一个 `metalSound` 单图与用户主动开关：Couture 保留水滴/竖琴/爆发/共鸣短音；Lumina 拨弦复用五声拨弦音色。S3.6 按本人反馈已移除全部常驻环境垫音与低频音：开启声音后空闲完全静音，动作音均为中高频短尾，见 [../s3.6/README.md](../s3.6/README.md)。无摄像头时鼠标/触屏可完成 Gaia 旋转缩放、Lumina 扫弦与 Couture 既有全部操作；摄像头路径共用同一 `controls/gestures` 管线。
 - `window.__couture`（仅开发 `?inspect`）保留 `world` 指向当前世界并新增 `worlds / hub / setWorld`；正式包不暴露任何检查对象。
 
 ## 验证证据
@@ -33,6 +33,10 @@
 - 性能（1440×810 DPR 2 独立无头 Chrome，Meter，见 [bench.json](bench.json)）：Gaia 空闲 60.007 FPS（P95 17.3 ms、最大 18.0 ms）、持续拖动+缩放 60.007 FPS（P95 17.4、最大 18.3）；Lumina 空闲 60.006 FPS（P95 17.4、最大 25.5）、连续扫弦 150 次 60.001 FPS（P95 17.6、最大 18.4）；连续切换世界 59.921 FPS（P95 18.1 ms、最大 35.2 ms，479 帧中 1 帧 >33 ms、0 帧 >50 ms）。切换时的一次 35.2 ms 长帧保留记录，推测为首次进入世界时着色器/几何上传，未做预热优化。
 - Couture 回归：S3.5 功能/手势检查、边界回滞、双片独立拉、鼠标键盘触屏、瞄准预选与缩放获取、正式包检查全部通过；真实 MediaPipe 公开双手样例在统一入口下复跑 600 帧、60.005 FPS、P95 17.8 ms、29.948 次/秒、错误 0、无 trackingLost（[model-camera.txt/json](model-camera.txt)）。
 - 截图（Chrome 实际画面）：[Liquid Couture](s4-couture.jpg) · [Gaia](s4-gaia.jpg) · [Gaia 拖动+滚轮后](s4-gaia-rotate-zoom.jpg) · [Lumina](s4-lumina.jpg) · [Lumina 扫弦后](s4-lumina-pluck.jpg)。
+
+## 后续
+
+后续 S3.6 按本人反馈进一步修复握拳/张手卡顿并彻底移除常驻环境垫音与低频提示音，测试总数增至 49 项，见 [../s3.6/README.md](../s3.6/README.md)。
 
 ## 未完成 / 待本人验收
 

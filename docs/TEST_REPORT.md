@@ -1,5 +1,22 @@
 # MORPH · Liquid Couture 测试报告
 
+## S3.6 握拳/张手流畅度与去除持续低频音 · 2026-12-19 · 本人验收前
+
+本人反馈握拳闭合/张手张开「特别卡顿」、操作后仍有「很长的低频音很绕人心烦」。本段在 `7ba1cdc` 基础上修复，不改玩法造型、三世界结构或手势阈值。详见 [s3.6/README.md](s3.6/README.md)。
+
+- 卡顿根因：相机约 30 Hz 下单帧丢手走 `visible.length===0` 分支会 `HandFormControl.reset()` 并切 `AIMING`，`couture.setIntent('AIMING')` 的 `freeze()` 把目标 `open` 钉死；手回来已非握拳无法重启花型控制 → 花半途停住/抽动。修复：150 ms 宽限内单手短暂缺失保留当前意图与花型控制/目标；超时仍安全重置。另对 `HandFormControl` 伸展量加轻度低通（0.68），`couture.pose` 开合改速度平滑二阶跟随（速度时间常数 1/22 s、上限 1.65/s、无过冲精确停住），启动预热全部世界/隐藏特效着色器与缓冲。
+- 低频音根因：S3.1 的 4 个常驻垫音振荡器（146.8/220/370/494 Hz）与循环风声床一直在响，上次仅移除共鸣放大。修复：全部删除，`space()` 改为空操作，开启声音空闲完全静音；`close/bloom/gather` 乐句低音移除，全部提示音频率 ≥369.99 Hz、动作音 ≥293 Hz；`burst` 短促破裂音由 250→118 Hz 改为 540→300 Hz、0.34 s 停；释放尾音与混响缩短；所有动作音 2 s 后归零。
+- 证据：49 项 Node 测试全过（[s3.6/unit-final2.txt](s3.6/unit-final2.txt)）；构建通过 640.34 kB / gzip 173.11 kB（[s3.6/build-final2.txt](s3.6/build-final2.txt)）。Chrome 合成开声音握拳→0，张手每 7 帧注入整帧丢手共 6 次（意图 BLOOM/READY 不再 AIMING），最终 bloom=1、bursts=1、213 帧最大间隔 16.8 ms、>20 ms 0 帧、最大步长 0.0277、方向翻转 0；真实超时后安全停止（[s3.6/fist-fix.json](s3.6/fist-fix.json)）。OfflineAudioContext：开声空闲峰值/RMS 全 0，各动作 1–1.5 s 残余 ≤0.0003、2 s 后 0（[s3.6/audio-tail.json](s3.6/audio-tail.json)）。
+- 回归：feature/gesture/worlds 三套 Chrome 检查与 Couture 边界/双拉/散开/鼠标键盘触屏/瞄准/正式包全过，错误警告空（结果在 `s3.6/`）。真实模型样例最新复跑受宿主机 load average≈37 干扰为 58.39 FPS、11.89 次/秒、12 次 trackingLost，与同入口干净运行 60.005 FPS、29.948 次/秒、0 lost 差异明显，保留异常观察、待空闲复测；本次未改推理/相机。
+- 工具与讨论记录：新增 [docs/TOOLS.md](TOOLS.md) 汇总全部依赖/版本/许可、测试工具、访问网站、无插件/无付费说明及以前 GPT/Codex 本机会话日志与仓库摘要位置。
+
+### 检查状态
+
+- PASS · 49 项测试、构建、Chrome 合成握拳/张手含丢帧、离线音频、三世界与既有回归。
+- PENDING · 本人真人摄像头复测卡顿与听感；高负载下模型样例复测；其余三世界验收/外部体验者/长时间运行。
+- N/A · 发布、推送、收费服务。
+
+
 ## S4 Gaia · S5 Lumina · S6 统一入口 · 2026-12-19 · 本人验收前
 
 按本人「完成整个项目…如果要用到这些你要自主调用」继续完成 PROJECT_PLAN 剩余世界与统一入口，停在本地等待本人验收；未使用插件或第三方库，无新增依赖或素材。详见 [s4-s6/README.md](s4-s6/README.md)。

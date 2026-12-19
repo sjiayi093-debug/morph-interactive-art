@@ -1,0 +1,62 @@
+{
+ "closed": 0,
+ "drops": 6,
+ "dropInfo": [
+  {
+   "i": 7,
+   "intent": "BLOOM",
+   "active": true,
+   "bloom": 0
+  },
+  {
+   "i": 14,
+   "intent": "BLOOM",
+   "active": true,
+   "bloom": 0.005
+  },
+  {
+   "i": 21,
+   "intent": "BLOOM",
+   "active": true,
+   "bloom": 0.32
+  },
+  {
+   "i": 28,
+   "intent": "READY",
+   "active": true,
+   "bloom": 0.732
+  },
+  {
+   "i": 35,
+   "intent": "READY",
+   "active": true,
+   "bloom": 0.992
+  },
+  {
+   "i": 42,
+   "intent": "READY",
+   "active": true,
+   "bloom": 1
+  }
+ ],
+ "bloom": 1,
+ "bursts": 1,
+ "intent": "READY",
+ "charge": 0.24,
+ "frameCount": 213,
+ "spanMs": 3539.7,
+ "maxGapMs": 16.8,
+ "over20": 0,
+ "over33": 0,
+ "maxBloomStep": 0.0277,
+ "signFlipsOpen": 0,
+ "beforeLoss": true,
+ "bloomBefore": 0.242,
+ "afterLoss": {
+  "intent": "IDLE",
+  "hands": 0
+ },
+ "bloomAfterExpiry": 0.4834,
+ "errors": [],
+ "warnings": []
+}

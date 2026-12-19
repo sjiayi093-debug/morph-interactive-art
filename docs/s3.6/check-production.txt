@@ -1,0 +1,2 @@
+dev globals, panel, camera and default language [ false, false, false, 'off', 'en' ]
+production grab, bud, bloom, wave, Chinese help, console []

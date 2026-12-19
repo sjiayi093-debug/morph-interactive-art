@@ -36,7 +36,10 @@ test('synthetic 21 points: fist confirmation, continuous bloom, latch and pinch 
   const half=of('bloomChange').at(-1).value
   assert.ok(half>.15&&half<.85,String(half))
   for(let i=0;i<8;i++)feed(sample())
-  assert.equal(of('bloomChange').length,6)
+  const arrived=of('bloomChange').map(e=>e.value)
+  assert.ok(arrived.length>=6&&arrived.length<=9,`emitted ${arrived.length}`)
+  for(let i=1;i<arrived.length;i++)assert.ok(arrived[i]>=arrived[i-1],'opening stays monotonic')
+  assert.equal(arrived.at(-1),1)
   assert.equal(of('pinchStart').length,0)
   for(let i=0;i<5;i++)feed(sample(.5,.45,1,true))
   assert.equal(of('pinchStart').length,1)
@@ -134,6 +137,7 @@ test('synthetic duplicate held pinch cannot start a wave; lost and restored palm
   for(let i=0;i<4;i++)feed(sample(.45,.45,0))
   assert.equal(of('bloomChange').length,1)
   feed()
+  g.expire(g.hands[0].time+200)
   for(let i=0;i<6;i++)feed(sample(.45,.45,.6))
   assert.equal(of('bloomChange').length,1)
   g.reset('suspended')
@@ -156,4 +160,74 @@ test('four folded fingers with extended thumb are not a closed fist',()=>{
   assert.equal(of('bloomChange').length,0)
   for(let i=0;i<8;i++)feed(sample(.5,.45,0))
   assert.equal(of('bloomChange')[0].value,0)
+})
+
+
+test('S3.5 synthetic: brief single-hand dropout during bloom preserves opening control and target',()=>{
+  const {g,feed,of}=rig()
+  for(let i=0;i<4;i++)feed(sample(.45,.45,0))
+  assert.equal(g.intent,'BLOOM')
+  assert.equal(g.form.active,true)
+  for(let i=0;i<4;i++)feed(sample(.45,.45,.5))
+  const before=of('bloomChange').length
+  assert.ok(before>1)
+  assert.equal(g.intent,'BLOOM')
+  // One missed detection inside the grace window must not freeze or reset the opening.
+  feed()
+  assert.equal(g.intent,'BLOOM')
+  assert.equal(g.form.active,true)
+  assert.equal(g.hands.length,1)
+  for(let i=0;i<6;i++)feed(sample(.45,.45,1))
+  const after=of('bloomChange')
+  assert.ok(after.length>before,'opening resumes after the brief dropout')
+  assert.equal(after.at(-1).value,1)
+  assert.equal(of('trackingLost').length,0)
+  // A real expiry beyond the grace window still resets the form safely.
+  feed();g.expire(g.hands[0].time+200)
+  assert.equal(g.form.active,false)
+  assert.equal(g.hands.length,0)
+})
+
+test('S3.5 synthetic: bloom acceleration eases at 60 Hz and settles exactly',()=>{
+  const camera=new OrthographicCamera(0,1672,0,-941,1,4000)
+  camera.position.z=1800
+  const w=couture(camera,{space(){},cue(){}},{hidden:true},{hidden:true})
+  const dt=1/60
+  let t=0
+  const advance=()=>{t+=dt;w.update(t,dt);return w.pose.bloom}
+  w.update(t,dt)
+  w.blossom(0)
+  let prev=w.pose.bloom,prevStep=0,maxAccel=0,monotonic=true
+  for(let i=0;i<120;i++){
+    const b=advance(),step=b-prev
+    if(step>1e-9)monotonic=false
+    if(i>0)maxAccel=Math.max(maxAccel,Math.abs(step-prevStep))
+    prev=b;prevStep=step
+  }
+  assert.ok(monotonic,'closing is monotonic with no overshoot')
+  assert.ok(maxAccel<.015,`acceleration is eased (${maxAccel})`)
+  assert.equal(w.pose.bloom,0)
+  w.blossom(1)
+  let up=true
+  prev=w.pose.bloom
+  for(let i=0;i<120;i++){
+    const b=advance()
+    if(b<prev-1e-9)up=false
+    prev=b
+  }
+  assert.ok(up,'opening is monotonic with no overshoot')
+  assert.equal(w.pose.bloom,1)
+  // Rapid noisy target reversals do not produce sudden slope reversals.
+  w.blossom(0)
+  for(let i=0;i<8;i++)advance()
+  for(let i=0;i<40;i++){
+    w.blossom(i%2?.55:.45)
+    const before=w.pose.bloom
+    const b=advance()
+    const step=b-before
+    assert.ok(Math.abs(step)<=1.65*dt+.002,'speed limit holds under noisy targets')
+  }
+  w.blossom(1)
+  for(let i=0;i<160;i++)advance()
+  assert.equal(w.pose.bloom,1)
 })

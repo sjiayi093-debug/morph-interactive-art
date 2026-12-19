@@ -1,0 +1,37 @@
+const {chromium}=require(process.env.HOME+'/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright')
+const fs=require('node:fs')
+;(async()=>{
+const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-gpu','--autoplay-policy=no-user-gesture-required']})
+try{
+const page=await browser.newPage()
+await page.goto('http://127.0.0.1:5173/?inspect');await page.waitForFunction(()=>!!window.__couture)
+const res=await page.evaluate(async()=>{
+ const {metalSound}=await import('/src/metalSound.js')
+ const SR=48000,LEN=5
+ async function render(actions){
+  const ctx=new OfflineAudioContext(2,SR*LEN,SR)
+  Object.defineProperty(ctx,'state',{get:()=> 'running'})
+  const s=metalSound(()=>ctx)
+  await s.toggle()
+  s.space(0,1,0)
+  actions(s)
+  const buf=await ctx.startRendering()
+  const L=buf.getChannelData(0),R=buf.getChannelData(1)
+  const rms=(a,b)=>{let e=0,n=0;for(let i=Math.floor(a*SR);i<Math.floor(b*SR);i++){e+=L[i]*L[i]+R[i]*R[i];n+=2}return Math.sqrt(e/n)}
+  let peak=0;for(let i=0;i<L.length;i++)peak=Math.max(peak,Math.abs(L[i]),Math.abs(R[i]))
+  const windows={}
+  for(const [a,b] of [[0,.5],[.5,1],[1,1.5],[1.5,2],[2,3],[3,4],[4,5]])windows[a+'-'+b]=+rms(a,b).toFixed(6)
+  return {peak:+peak.toFixed(5),rms:windows}
+ }
+ const base=await render(()=>{})
+ const pluck=await render(s=>{s.pluck(1,.2,.9);s.tier(0);s.burst();s.cue('charged')})
+ const ribbon=await render(s=>{s.cue('ribbon')})
+ const burst=await render(s=>{s.burst()})
+ const charged=await render(s=>{s.cue('charged')})
+ const pl=await render(s=>{s.pluck(2,-.3,.9)})
+ return {base,pluck,ribbon,burst,charged,pl}
+})
+console.log(JSON.stringify(res,null,1))
+fs.writeFileSync('/tmp/morph-s35/audio-tail.json',JSON.stringify({method:'OfflineAudioContext 48kHz stereo 5s; base = toggled sound, no action (idle); actions = listed calls starting at t=0',...res},null,1))
+}finally{await browser.close()}
+})()

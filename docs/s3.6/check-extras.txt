@@ -1,0 +1,37 @@
+mouse rotate + wheel {
+  angle: 0.8639334966766663,
+  zoom: 1.2289004924511224,
+  bloom: 1,
+  open: 1,
+  held: 0,
+  busy: false,
+  enabled: false
+}
+open and sound {
+  angle: 5.067533671631415e-25,
+  zoom: 1.0000000000000004,
+  bloom: 1,
+  open: 1,
+  held: 0,
+  busy: false,
+  enabled: true
+}
+two touch zoom {
+  angle: 4.6128283638196304e-46,
+  zoom: 1.3186460427289215,
+  bloom: 1,
+  open: 1,
+  held: 0,
+  busy: false,
+  enabled: false
+}
+two touch pulls {
+  angle: 5.517178905421935e-51,
+  zoom: 1.0000144643315598,
+  bloom: 1,
+  open: 1,
+  held: 2,
+  busy: false,
+  enabled: false
+}
+mute, help, slider, reset during flight, console []
