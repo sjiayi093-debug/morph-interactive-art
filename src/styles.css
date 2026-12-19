@@ -82,7 +82,7 @@ main{position:fixed;top:46%;width:100%;text-align:center;pointer-events:none}
 
 /* Liquid Couture — keep controls in the dark margins of the composition. */
 body{--accent:#d9ff43;--edge:clamp(20px,2.25vw,48px);overflow:hidden;background:radial-gradient(ellipse at 42% 48%,#292b32 0,#0f1015 33%,#030305 58%,#010102 80%)}
-body[data-world="1"]{--accent:#a6e6ff;background:radial-gradient(ellipse at 45% 46%,#132b3d 0,#091522 34%,#02060b 62%,#010103 82%)}
+body[data-world="1"]{--accent:#a6e6ff;background:radial-gradient(ellipse at 50% 46%,#0a1a32 0,#04101f 33%,#01050a 58%,#000 81%)}
 body[data-world="2"]{--accent:#d3baff;background:radial-gradient(ellipse at 48% 44%,#24193b 0,#120c25 34%,#05030d 62%,#010103 82%)}
 #scene{cursor:default}
 #scene:active{cursor:grabbing}
