@@ -1,3 +1,4 @@
+import {Wave} from './wave.js'
 import {handForm,HandFormControl} from './handForm.js'
 // Coordinates used by consumers are normalized to the mirrored view.
 // Screen distances are measured in video-height units, independent of CSS size.
@@ -28,11 +29,11 @@ export class Gestures {
     this.config={...defaults,...options}
     this.hands=[]
     this.serial=0
-    if(options.expressive)this.form=new HandFormControl()
+    if(options.expressive){this.form=new HandFormControl();this.wave=new Wave()}
   }
 
   release(hand) {
-    if (hand.pinched) this.emit('pinchEnd',{id:hand.id,point:hand.index})
+    if (hand.pinched) this.emit('pinchEnd',{id:hand.id,point:hand.index,interrupted:true})
     hand.pinched=false
     hand.count=0
   }
@@ -40,6 +41,8 @@ export class Gestures {
   reset(reason='reset') {
     for(const h of this.hands) this.release(h)
     if(this.hands.length) this.emit('trackingLost',{reason,ids:this.hands.map(h=>h.id)})
+    this.releasedUntil=0
+    this.wave?.clear()
     this.form?.reset()
     this.hands=[]
     this.baseline=null
@@ -73,9 +76,24 @@ export class Gestures {
     const matches=[]
     for(const hand of this.hands) for(const c of candidates) {
       const d=distance(hand.center,c.center,ratio)
-      if(d<this.config.jump) matches.push({hand,c,cost:d+(hand.side===c.side?0:.065)})
+      if(d>=this.config.jump)continue
+      const horizon=Math.min(75,now-hand.time)
+      const predicted=this.form?Math.hypot((hand.center.x+hand.vx*horizon-c.center.x)*ratio,
+        hand.center.y+hand.vy*horizon-c.center.y):d
+      matches.push({hand,c,cost:predicted+(hand.side===c.side?0:(this.form ? .012 : .065))})
     }
     matches.sort((a,b)=>a.cost-b.cost)
+    // For two hands choose the minimum total cost, even if labels or input order swap.
+    if(this.form&&this.hands.length===2&&candidates.length===2){
+      let pair,lowest=Infinity
+      for(const x of matches)for(const y of matches){
+        if(x.c!==y.c&&x.hand!==y.hand&&x.cost+y.cost<lowest){
+          lowest=x.cost+y.cost
+          pair=[x,y]
+        }
+      }
+      if(pair)matches.splice(0,matches.length,...pair)
+    }
     const visible=[]
     for(const {hand,c} of matches) {
       if(c.track || visible.includes(hand)) continue
@@ -99,6 +117,7 @@ export class Gestures {
     }
 
     const dual=this.hands.length===2
+    if(dual)this.form?.reset()
     for(const {track:h,p,world,side,confidence,center,gap} of candidates) {
       if(!h) continue
       const fresh=h.missing || !h.index
@@ -120,6 +139,11 @@ export class Gestures {
       sample.y=h.index.y
       sample.time=now
       h.trail.push(sample)
+      if(this.form){
+        const dt=Math.max(16,now-h.time)
+        h.vx=fresh?0:.72*(center.x-h.center.x)/dt+.28*h.vx
+        h.vy=fresh?0:.72*(center.y-h.center.y)/dt+.28*h.vy
+      }
       h.center=center
       h.points=p
       h.world=world
@@ -133,7 +157,7 @@ export class Gestures {
       if(this.form)h.form=handForm(h)
       const data={id:h.id,point:h.index,thumb:h.thumb,hand:h}
       this.emit('pointerMove',data)
-      if(dual) { this.release(h); continue }
+      if(dual&&!this.form) { this.release(h); continue }
       if(this.form&&!h.pinched&&(h.form?.curled || this.form.active || (h.form&&h.form.amount<.42))){
         h.count=0
         continue
@@ -142,12 +166,13 @@ export class Gestures {
       h.count=toggle?h.count+1:0
       if(h.count>=this.config.confirm) {
         h.pinched=!h.pinched
+        if(this.form&&!h.pinched)this.releasedUntil=now+200
         h.count=0
         this.emit(h.pinched?'pinchStart':'pinchEnd',data)
       } else if(h.pinched) this.emit('pinchMove',data)
     }
-    if(dual) for(const h of this.hands) this.release(h)
-    if(this.form && (dual||!visible.length))this.form.reset()
+    if(dual&&!this.form) for(const h of this.hands) this.release(h)
+    if(this.form && (dual||!visible.length)){this.form.reset();this.wave.clear()}
     if(!visible.length || visible.length!==this.hands.length) {
       this.baseline=null
       return visible
@@ -159,7 +184,13 @@ export class Gestures {
       const blocked=dual ? pinching||!visible.every(h=>h.form?.spread)
         : a.pinched || (!this.form.active&&!a.form?.curled&&pinching)
       if(blocked)this.form.reset()
-      if(blocked || (!dual && this.form.sample(a,this.emit))) {
+      if(blocked || now<this.releasedUntil || (!dual && this.form.sample(a,this.emit))) {
+        this.wave.clear()
+        this.baseline=null
+        return visible
+      }
+      if(!dual && this.wave.sample(a,now)){
+        this.emit('wave',{id:a.id})
         this.baseline=null
         return visible
       }
@@ -169,7 +200,9 @@ export class Gestures {
       this.baseline={span}
       if(span>.07 && old?.span>.07) {
         const scale=span/old.span
-        if(Math.abs(scale-1)<(now<old.activeUntil ? .0015:.005)) this.baseline=old
+        // Ignore small incidental palm spacing changes when returning from a pull.
+        const threshold=now<old.activeUntil ? .0015 : (this.form ? .022 : .005)
+        if(Math.abs(scale-1)<threshold)this.baseline=old
         else if(scale>.72 && scale<1.38) {
           this.baseline.activeUntil=now+100
           this.emit('zoomChange',{scale:Math.pow(scale,.72),distance:span})

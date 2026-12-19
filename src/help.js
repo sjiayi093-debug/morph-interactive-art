@@ -1,0 +1,73 @@
+const words={
+  pull:['Pinch & Pull','捏合并拉伸'],pair:['Pull Two Petals','双手拉伸'],
+  rotate:['Turn Your Wrist','转腕旋转'],zoom:['Spread to Zoom','双手缩放'],
+  fist:['Make a Fist','握拳收拢'],bloom:['Open to Bloom','张手绽放'],
+  wave:['Wave to Scatter','挥手散开'],gather:['Reassembling','银花重组']
+}
+export function guide(input,world,pull,reduced){
+  const $=s=>document.querySelector(s)
+  const hint=$('#hint'),slider=$('#opening'),help=$('#help'),guide=$('#instructions')
+  const camera=$('#camera'),dual=$('#dual')
+  let until=0,last='',base='',lastSlide=-1
+  function label(key){
+    last=key
+    until=performance.now()+1150
+  }
+  const free=()=>!pull.held&&!world.busy
+  const action={
+    rotate:d=>world.rotate(d),zoom:d=>world.magnify(d),
+    bloom:v=>world.blossom(v),wave:()=>world.scatter(reduced.matches)
+  }
+  function apply(k,v){
+    if(!free())return
+    if(action[k](v)===false)return
+    label(k==='bloom'&&v<.13?'fist':k)
+    if(k==='wave')until=performance.now()+1960
+  }
+  const hear=(name,fn)=>input.events.addEventListener(name,e=>fn(e.detail))
+  hear('rotationChange',d=>apply('rotate',d.roll?d.roll*1.65:d.dy))
+  hear('zoomChange',d=>apply('zoom',d.scale))
+  hear('bloomChange',d=>apply('bloom',d.value))
+  hear('wave',()=>apply('wave'))
+  hear('inputReset',d=>{
+    if(d.reason==='reset')world.reset()
+    else if(['suspended','blur'].includes(d.reason)&&!pull.held){world.cancelFlight();world.freeze()}
+    if(d.reason!=='leave')until=0
+  })
+  help.onclick=()=>{
+    guide.hidden=!guide.hidden
+    help.setAttribute('aria-expanded',String(!guide.hidden))
+  }
+  dual.onclick=()=>{
+    if(input.touching)return
+    const next=dual.getAttribute('aria-pressed')!=='true'
+    input.dualTouch(next)
+    dual.setAttribute('aria-pressed',String(next))
+    label(next?'pair':'zoom')
+  }
+  slider.oninput=()=>apply('bloom',slider.valueAsNumber/100)
+  for(const b of guide.querySelectorAll('[data-action]'))b.onclick=()=>apply(b.dataset.action,+b.dataset.step)
+  const keys={ArrowLeft:['rotate',-.48],ArrowRight:['rotate',.48],'=':['zoom',1.12],
+    '+':['zoom',1.12],'-':['zoom',.89],f:['bloom',0],b:['bloom',1],w:['wave']}
+  window.addEventListener('keydown',e=>{
+    if(e.metaKey||e.ctrlKey||e.altKey||e.target.matches('input'))return
+    const key=e.key.toLowerCase()
+    if(key==='0'){$('#reset').click();return}
+    if(Object.hasOwn(keys,key)){e.preventDefault();apply(...keys[key])}
+  })
+  const coarse=matchMedia('(pointer: coarse)')
+  const tips=['pull','rotate','fist','bloom','zoom','pair','wave']
+  return function update(now){
+    const live=camera.dataset.state==='open'||camera.dataset.state==='hidden'
+    const zh=document.documentElement.lang!=='en'
+    const key=world.busy?(now<until?'wave':'gather'):pull.count===2?'pair':pull.held?'pull':
+      now<until?last:world.opening<.88?'bloom':live?tips[Math.floor(now/5400)%tips.length]:null
+    if(!live)base=coarse.matches?(zh?'轻触并拉伸':'Touch & Pull'):(zh?'拖动花瓣':'Drag a petal')
+    const value=key?words[key][+zh]:base
+    if(hint.textContent!==value)hint.textContent=value
+    if(!guide.hidden&&document.activeElement!==slider){
+      const v=Math.round(world.opening*100)
+      if(v!==lastSlide||slider.valueAsNumber!==v){slider.value=v;lastSlide=v}
+    }
+  }
+}

@@ -18,7 +18,11 @@ export function handForm(h){
   const a=extension(p,5,r,w),b=extension(p,9,r,w),c=extension(p,13,r,w),d=extension(p,17,r,w)
   const amount=(a+b+c+d)/4
   if(!Number.isFinite(amount))return null
-  return {amount,curled:(b+c+d)/3<.34&&a<.43,spread:Math.min(a,b,c,d)>.59&&amount>.78}
+  // Four folded fingers plus an extended thumb is a thumbs-up, not a fist.
+  const thumb=p[4]
+  const reach=q=>Math.hypot((thumb.x-q.x)*r,thumb.y-q.y,(thumb.z-q.z)*r)/w
+  const raised=reach(p[5])>.48 && (reach(p[0])>1.18 || reach(p[9])>.88)
+  return {amount,curled:!raised&&(b+c+d)/3<.34&&a<.43,spread:Math.min(a,b,c,d)>.59&&amount>.78}
 }
 
 export class HandFormControl {

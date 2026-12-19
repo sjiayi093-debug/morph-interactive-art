@@ -58,7 +58,7 @@ export function details(scene) {
     const m=bead(x,y,z,w,h,angle)
     drops.push({m,x,y,z,angle,rate:.76+.17*cos(2.2*drops.length)})
   }
-  return {objects,update(t,open=1) {
+  return {objects,update(t,open=1,flight=0) {
     for(let i=0;i<sway.length;i++){
       sway[i].scale.setScalar(.39+.61*open)
       sway[i].position.z=(74+i*4)*open
@@ -67,7 +67,7 @@ export function details(scene) {
     }
     for(let i=0;i<drops.length;i++) {
       const {m,x,y,z,angle,rate}=drops[i],a=t*rate+i*1.78
-      const reach=.69+.31*open
+      const reach=.69+.31*open+.19*flight
       m.position.set(570+(x-570)*reach+10*sin(a*.74)+4*cos(a),-475+(475-y)*reach+16*cos(a),z+47*sin(a))
       m.rotation.set(.17*sin(a),.22*cos(a*.64),angle+.19*sin(a*.8))
     }

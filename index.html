@@ -25,7 +25,25 @@
 <nav><button type="button" class="sound" aria-pressed="false"><svg viewBox="0 0 54 30" aria-hidden="true"><path d="M2 14v2m5-5v8m5-12v16m5-13v10m5-16v22m5-25v28m5-21v14m5-17v20m5-15v10m5-8v6m5-4v2"/></svg><span>Sound off</span></button>
 <button id="full" aria-label="Fullscreen / 全屏"><svg viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></button>
 <button id="menu" aria-label="Menu / 菜单" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M1 8H23M1 16H23"/></svg></button></nav></header>
-<aside hidden><button id="language">简体中文</button><button id="reset" data-en="Release petal" data-zh="松开花瓣"></button></aside>
+<aside hidden>
+  <button id="language">简体中文</button>
+  <button id="reset" data-en="Reset view" data-zh="重置视角"></button>
+  <button id="help" aria-expanded="false" aria-controls="instructions" data-en="Gesture guide" data-zh="手势帮助"></button>
+  <section id="instructions" hidden>
+    <p data-en="Pinch a lit petal and pull. Use both hands on different petals." data-zh="食指移至亮点，捏住拉伸。双手可分别拉动两片花瓣。"></p>
+    <p data-en="Turn your wrist or Shift-drag. Spread two open hands, scroll or pinch the screen to zoom." data-zh="转腕或按住 Shift 拖动旋转。双掌拉开合拢、滚轮或触屏双指缩放。"></p>
+    <p data-en="Hold a fist, then slowly open your hand. Sweep an open palm sideways to scatter." data-zh="握拳稍停，再慢慢张手绽放。张掌快速横挥，银花散开后自动重组。"></p>
+    <div class="nudge">
+      <button data-action="rotate" data-step="-.52" aria-label="Turn left / 左转">↶</button>
+      <button data-action="rotate" data-step=".52" aria-label="Turn right / 右转">↷</button>
+      <button data-action="zoom" data-step=".88" aria-label="Zoom out / 缩小">−</button>
+      <button data-action="zoom" data-step="1.14" aria-label="Zoom in / 放大">+</button>
+    </div>
+    <label><span data-en="Bloom · F / B" data-zh="开合 · F / B"></span><input id="opening" type="range" min="0" max="100" value="100"></label>
+    <button data-action="wave" data-en="Scatter · W" data-zh="散开重组 · W"></button>
+    <button id="dual" aria-pressed="false" data-en="Two-finger pull" data-zh="双指独立拉伸"></button>
+  </section>
+</aside>
 <main role="status"></main>
 <footer><div><small class="stage">01 / 03</small><h1 data-en="Liquid Couture" data-zh="液态银花">Liquid Couture</h1></div>
 <div class="guide"><svg viewBox="0 0 66 58" aria-hidden="true"><path d="M2 43c8-5 11-27 19-32l18-6c5-1 9 2 11 6M19 13l26-2q5 0 8 4l8 10M19 14l23 2q5 .5 9 3l10 6c4 4 0 7-4 5l-14-5-8 1-4 5 6 6 10-1 9-6q6-2 5 3c-5 3-5 7-10 9l-15 4-17 10M25 11l11-6 7 1"/><circle cx="61" cy="29" r="3"/></svg><span id="hint">Pinch &amp; Pull</span></div>

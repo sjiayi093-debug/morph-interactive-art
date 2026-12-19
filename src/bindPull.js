@@ -1,59 +1,57 @@
-// One pinch owns exactly one surface hit. A miss stays a miss until release.
-// The world supplies its own hit test, depth projection and animated surface.
+// A missed pinch stays a miss until release. Each tracked identity has its own lock.
 export function bindPull(events,world,sound,measure) {
-  let owner=null,held=false
-  const listeners=new Map()
+  const owners=new Map(),listeners=new Map()
   function on(type,fn) {
     const listen=e=>fn(e.detail)
     listeners.set(type,listen)
     events.addEventListener(type,listen)
   }
-  const owns=d=>owner && owner.id===d.id && owner.source===d.source
-  function release(interrupted=false) {
-    owner=null
-    if(!held) return
-    held=false
-    measure?.()?.release(interrupted)
-    world.release()
-    sound.release()
+  function release(id,interrupted=false){
+    const owner=owners.get(id)
+    owners.delete(id)
+    if(!owner?.held)return
+    measure?.()?.release(interrupted,id)
+    world.release(id)
+    sound.release(id,interrupted)
   }
-  function reset() {
-    release(true)
+  function reset(){
+    for(const id of owners.keys())release(id,true)
     world.hover(null)
   }
   on('pinchStart',d=>{
-    if(owner) return
-    owner={source:d.source,id:d.id}
-    held=world.grab(d.point)
-    measure?.()?.grab(held)
-    if(held) sound.strike()
+    if(owners.has(d.id)||owners.size>=2||world.busy)return
+    const held=world.grab(d.point,d.id)
+    owners.set(d.id,{source:d.source,held})
+    measure?.()?.grab(held,d.id)
+    if(held)sound.strike(d.id,(d.point.x-.5)*1.34)
   })
   on('pinchMove',d=>{
-    if(held && owns(d)) world.move(d.point)
+    if(owners.get(d.id)?.held)world.move(d.point,d.id)
   })
   on('pinchEnd',d=>{
-    if(owns(d)) {
-      release()
-      if(d.source==='touch') world.hover(null)
-    }
+    release(d.id,!!d.interrupted)
+    world.hover(null,d.id)
   })
   on('pointerMove',d=>{
-    if(!owner) world.hover(d.point)
+    if(!owners.has(d.id)&&!world.busy)world.hover(d.point,d.id)
   })
-  on('trackingLost',d=>{
-    if(!owner || (owner.source==='hand' && (!d.ids || d.ids.includes(owner.id)))) reset()
-  })
+  on('trackingRestored',()=>{if(!owners.size)world.hover(null)})
+  function interrupt(d){
+    for(const [id,owner] of owners)if(owner.source==='hand'&&(!d.ids||d.ids.includes(id)))release(id,true)
+    if(d.ids)for(const id of d.ids)world.hover(null,id)
+    else world.hover(null)
+  }
+  on('trackingLost',interrupt)
+  on('handInterrupted',interrupt)
   on('inputReset',d=>{
-    // Background camera resets must not interrupt a valid mouse or touch drag.
-    if(!owner || owner.source==='hand' || d.reason==='reset' || d.reason==='blur') reset()
+    if(d.reason==='reset'||d.reason==='blur'||d.reason==='pointer')reset()
+    else interrupt(d)
   })
   return {
-    get held(){return held},
-    get source(){return owner?.source},
+    get held(){for(const o of owners.values())if(o.held)return true;return false},
+    get count(){let n=0;for(const o of owners.values())if(o.held)n++;return n},
+    get source(){return owners.values().next().value?.source},
     reset,
-    dispose(){
-      reset()
-      for(const [type,fn] of listeners) events.removeEventListener(type,fn)
-    }
+    dispose(){reset();for(const [type,fn] of listeners)events.removeEventListener(type,fn)}
   }
 }

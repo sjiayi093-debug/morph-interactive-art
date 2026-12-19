@@ -73,7 +73,7 @@ export function controls(canvas,{pullOnly=false,expressive=false}={}) {
     const [a,b]=active.values()
     return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)
   }
-  let orbit=false
+  let orbit=false,twoPetals=false
   if(expressive)canvas.onwheel=e=>{
     e.preventDefault()
     if(!active.size)emit('zoomChange',{source:'wheel',scale:Math.exp(-Math.max(-90,Math.min(90,e.deltaY))*.0024)})
@@ -81,11 +81,11 @@ export function controls(canvas,{pullOnly=false,expressive=false}={}) {
   canvas.onpointerdown=e=>{
     if(e.button!==0 || active.size>=(pullOnly&&!expressive?1:2)) return
     if(!active.size) resetHands('pointer')
-    else emit('pinchEnd',pointerData(active.values().next().value))
+    else if(!twoPetals)emit('pinchEnd',{...pointerData(active.values().next().value),interrupted:true})
     canvas.setPointerCapture(e.pointerId)
     active.set(e.pointerId,e)
-    orbit=expressive&&(e.shiftKey||active.size>1)
-    if(active.size===1&&!orbit) emit('pinchStart',pointerData(e))
+    orbit=expressive&&(e.shiftKey||(active.size>1&&!twoPetals))
+    if((active.size===1||twoPetals)&&!orbit) emit('pinchStart',pointerData(e))
   }
   canvas.onpointermove=e=>{
     const last=active.get(e.pointerId)
@@ -98,7 +98,7 @@ export function controls(canvas,{pullOnly=false,expressive=false}={}) {
     active.set(e.pointerId,e)
     const data=pointerData(e)
     emit('pointerMove',data)
-    if(active.size===2) {
+    if(active.size===2&&!twoPetals) {
       if(before>10 && span()>10) emit('zoomChange',{...data,scale:span()/before})
       return
     }
@@ -111,6 +111,7 @@ export function controls(canvas,{pullOnly=false,expressive=false}={}) {
   }
   function end(e) {
     if(!active.delete(e.pointerId)) return
+    if(twoPetals){emit('pinchEnd',pointerData(e));return}
     if(active.size&&expressive)return
     if(active.size) emit('pinchStart',pointerData(active.values().next().value))
     else emit('pinchEnd',pointerData(e))
@@ -134,6 +135,8 @@ export function controls(canvas,{pullOnly=false,expressive=false}={}) {
     Object.assign(pose,{x:0,y:0,roll:0,scale:1})
   }
   return {pose,shown,advance,events,resetHands,
+    dualTouch(enabled){if(!active.size)twoPetals=enabled},
+    get touching(){return !!active.size},
     get hands() { return gestures.hands },
     expire(now) { gestures.expire(now);rebase(0);display() },
     frame(result,time,w,h) {
@@ -142,7 +145,8 @@ export function controls(canvas,{pullOnly=false,expressive=false}={}) {
       if(pullOnly && hands.length!==gestures.hands.length) {
         // Break the lock on the first missing detection. The underlying tracker
         // still keeps its grace period, so a closed pinch cannot relatch.
-        emit('inputReset',{reason:'interrupted'})
+        if(expressive)emit('handInterrupted',{ids:gestures.hands.filter(h=>h.missing).map(h=>h.id)})
+        else emit('inputReset',{reason:'interrupted'})
       }
       rebase(hands.length===gestures.hands.length?hands.length:0)
       if(!gestures.hands.length) display()

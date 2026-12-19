@@ -1,3 +1,4 @@
+import {scatter} from './scatter.js'
 import * as T from 'three'
 import {petals} from './petals.js'
 import {silver} from './silver.js'
@@ -43,53 +44,106 @@ function threads(scene) {
   }
 }
 
-export function couture(camera,sound,marker) {
+export function couture(camera,sound,marker,second) {
   const scene=new T.Scene(),surfaces=petals(silver)
   const pivot=new T.Group(),root=new T.Group()
   root.position.set(-570,570,0)
   pivot.add(root)
   root.add(...surfaces)
   scene.add(pivot)
-  const ornaments=details(root),picker=surfacePicker(camera,surfaces,ornaments.objects)
-  const drawThreads=threads(root)
-  const delta=new T.Vector3(),end=new T.Vector3(),screen=new T.Vector3()
-  let hit=null,hoverPoint=null,over=null,dirty=false,hoverTime=-1
-  function hover(p) {
-    hoverPoint=p
-    dirty=true
-  }
-  function grab(p) {
-    const h=picker.lock(p)
-    if(!h || h.uv.x<.14){picker.unlock();hover(null);return false}
-    freeze()
-    h.object.worldToLocal(h.point)
-    hit=h
-    hover(null)
-    h.object.userData.grip(h)
-    return true
-  }
-  function move(p) {
-    if(!hit || !picker.displacement(p,delta))return
-    hit.object.userData.motion.aim(delta)
-  }
-  function release() {
-    hit?.object.userData.motion.release()
-    picker.unlock()
-    hover(null)
-  }
-  function markerAt(point,held) {
-    if(!point) {
-      if(!marker.hidden){
-        marker.hidden=true
-        marker.classList.remove('pinched')
-      }
-      return
+  const ornaments=details(root),flight=scatter(surfaces,sound)
+  function channel(marker){
+    const picker=surfacePicker(camera,surfaces,ornaments.objects)
+    const drawThreads=threads(root)
+    const delta=new T.Vector3(),end=new T.Vector3(),screen=new T.Vector3()
+    let hit=null,hoverPoint=null,over=null,dirty=false,hoverTime=-1
+    function hover(p) {
+      hoverPoint=p
+      dirty=true
     }
-    screen.copy(point).project(camera)
-    const x=(screen.x+1)*innerWidth*.5,y=(1-screen.y)*innerHeight*.5
-    marker.style.transform='translate3d('+x+'px,'+y+'px,0)'
-    if(marker.hidden)marker.hidden=false
-    if(marker.classList.contains('pinched')!==held)marker.classList.toggle('pinched',held)
+    function grab(p) {
+      const h=picker.lock(p)
+      if(!h || h.uv.x<.14){picker.unlock();hover(null);return false}
+      if(h.object.userData.motion.held){picker.unlock();hover(null);return false}
+      for(const other of slots)if(other!==slot)other.detach(h.object)
+      freeze()
+      h.object.worldToLocal(h.point)
+      hit=h
+      hover(null)
+      h.object.userData.grip(h)
+      return true
+    }
+    function move(p) {
+      if(!hit || !picker.displacement(p,delta))return
+      hit.object.userData.motion.aim(delta)
+    }
+    function release() {
+      hit?.object.userData.motion.release()
+      picker.unlock()
+      hover(null)
+    }
+    function markerAt(point,held) {
+      if(!marker)return
+      if(!point) {
+        if(!marker.hidden){
+          marker.hidden=true
+          marker.classList.remove('pinched')
+        }
+        return
+      }
+      screen.copy(point).project(camera)
+      const x=(screen.x+1)*innerWidth*.5,y=(1-screen.y)*innerHeight*.5
+      marker.style.transform='translate3d('+x+'px,'+y+'px,0)'
+      if(marker.hidden)marker.hidden=false
+      if(marker.classList.contains('pinched')!==held)marker.classList.toggle('pinched',held)
+    }
+    function refresh(t){
+      // Throttle hover-only triangle tests. A pinch still raycasts the current mesh immediately.
+      if((dirty && (!hoverPoint || !over || t===0 || t-hoverTime>=.041)) || (hoverPoint && t-hoverTime>.125)) {
+        hoverTime=t
+        over=hoverPoint?picker.pick(hoverPoint):null
+        if(over && over.uv.x<.14)over=null
+        dirty=false
+      }
+      const motion=hit?.object.userData.motion
+      const distance=motion?.offset.length()||0
+      if(hit) {
+        end.copy(hit.point).add(motion.offset)
+        end.z+=smooth(0,150,distance)*48*Math.cos(angle)**2
+        if(motion.held)sound.tension(distance/motion.limit,slot.id)
+        else if(distance===0)hit=null
+      }
+      drawThreads(hit,end,distance)
+      markerAt(motion?.held?hit.object.localToWorld(end):over?.point,!!motion?.held)
+    }
+    const slot={id:null,grab,move,release,hover,refresh,
+      detach(mesh){if(hit?.object===mesh)hit=null},
+      get held(){return !!hit?.object.userData.motion.held},
+      get name(){return hit?.object.name??null},
+      get hovered(){return over?.object.name??null},
+      get distance(){return hit?.object.userData.motion.offset.length()??0}}
+    return slot
+  }
+  const slots=[channel(marker),channel(second)]
+  function find(id){return slots.find(s=>s.id===id)}
+  function assign(id){
+    const slot=find(id)??slots.find(s=>s.id===null)??slots.find(s=>!s.held)
+    if(slot)slot.id=id
+    return slot
+  }
+  function hover(p,id){
+    if(!p){
+      for(const s of slots)if(id==null||s.id===id){s.hover(null);if(!s.held)s.id=null}
+    }else if(!flight.active)assign(id??0)?.hover(p)
+  }
+  function grab(p,id=0){return !flight.active&&!!assign(id)?.grab(p)}
+  function move(p,id=0){find(id)?.move(p)}
+  function release(id=0){find(id)?.release()}
+  function scatterNow(reduced){
+    if(slots.some(s=>s.held)||bloom<.86||!flight.start(reduced))return false
+    hover(null)
+    freeze()
+    return true
   }
   let angle=0,zoom=1,bloom=1,turn=0,scale=1,open=1
   let reachedClosed=false
@@ -102,7 +156,7 @@ export function couture(camera,sound,marker) {
     if(open<.12&&!reachedClosed){sound.cue('close');reachedClosed=true}
     if(open>.78&&reachedClosed){sound.cue('bloom');reachedClosed=false}
   }
-  function reset(){turn=0;angle=Math.atan2(Math.sin(angle),Math.cos(angle));open=scale=1;reachedClosed=false}
+  function reset(){flight.clear();turn=0;angle=Math.atan2(Math.sin(angle),Math.cos(angle));open=scale=1;reachedClosed=false}
   function pose(dt) {
     const spin=clamp((turn-angle)*(1-Math.exp(-dt*17)),-dt*3.6,dt*3.6)
     angle+=spin
@@ -118,35 +172,24 @@ export function couture(camera,sound,marker) {
   }
   let driftTime=0,previous=0,driftRate=1
   function update(t,dt) {
-    driftRate+=((hit?.object.userData.motion.held?0:1)-driftRate)*(1-Math.exp(-8*dt))
+    driftRate+=((slots[0].held||slots[1].held?0:1)-driftRate)*(1-Math.exp(-8*dt))
     driftTime+=(t-previous)*driftRate
     previous=t
     camera.position.x=3.3*Math.sin(.47*driftTime)
     camera.position.y=4.6*Math.sin(.56*driftTime)
     camera.updateMatrixWorld()
     pose(dt)
-    for(const mesh of surfaces) mesh.userData.update(t,dt,bloom)
-    ornaments.update(t,bloom)
-    if(dirty || (hoverPoint && t-hoverTime>.125)) {
-      hoverTime=t
-      over=hoverPoint?picker.pick(hoverPoint):null
-      if(over && over.uv.x<.14)over=null
-      dirty=false
-    }
-    const motion=hit?.object.userData.motion
-    const distance=motion?.offset.length()||0
-    if(hit) {
-      end.copy(hit.point).add(motion.offset)
-      end.z+=smooth(0,150,distance)*48
-      if(motion.held)sound.tension(distance/motion.limit)
-      else if(distance===0)hit=null
-    }
-    drawThreads(hit,end,distance)
-    markerAt(motion?.held?hit.object.localToWorld(end):over?.point,!!motion?.held)
+    const flying=flight.advance(dt),pulse=flight.pulse
+    for(const mesh of surfaces) mesh.userData.update(t,dt,bloom,pulse)
+    ornaments.update(t,bloom,flying)
+    for(const slot of slots)slot.refresh(t)
   }
-  return {scene,update,rotate,magnify,blossom,reset,freeze,
+  return {scene,update,rotate,magnify,blossom,reset,freeze,scatter:scatterNow,
+    get busy(){return flight.active},cancelFlight:flight.clear,
+    get opening(){return bloom},
     get pose(){return {angle,zoom,bloom,open}},grab,move,release,hover,surfaces,
-    get selected(){return hit?.object.name??null},
-    get distance(){return hit?.object.userData.motion.offset.length()??0},
-    get hovered(){return over?.object.name??null}}
+    get selected(){return slots[0].name??slots[1].name},
+    get locks(){return slots.map(s=>s.held?s.name:null)},
+    get distance(){return max(slots[0].distance,slots[1].distance)},
+    get hovered(){return slots[0].hovered??slots[1].hovered}}
 }

@@ -198,20 +198,20 @@ export function petals(makeMaterial) {
       }
       motion.grab()
     }
-    function update(t,dt,open=1) {
+    function update(t,dt,open=1,pulse=0) {
       motion.advance(dt)
       // Ease the grabbed sheet's clock to a stop instead of snapping it to rest.
       rate+=((motion.held?0:1)-rate)*(1-exp(-dt*(motion.held?24:4.6)))
       clock+=(t-prev)*rate
       prev=t
       const off=motion.offset
-      const breath=.67*sin(clock*.811+.52*sin(phase*2))+.43*sin(clock*speed+phase)
+      const breath=.66*pulse+.67*sin(clock*.811+.52*sin(phase*2))+.43*sin(clock*speed+phase)
       const curl=cos(clock*sweep+phase*.78)
       const a=clock*(1.26+.13*sin(phase))
       const c=cos(a),s=sin(a)
       const b=clock*(.7+.083*cos(phase*2.4))
       const r=cos(b),q=sin(b)
-      if(mesh.material.uniforms?.drift)mesh.material.uniforms.drift.value=.165*sin(.51*clock+.42*phase)+.052*sin(.73*clock+phase)
+      if(mesh.material.uniforms?.drift)mesh.material.uniforms.drift.value=.09*pulse+.165*sin(.51*clock+.42*phase)+.052*sin(.73*clock+phase)
       const length=off.length(),gain=1/sqrt(1+(length/164)**2)
       const narrow=.93*T.MathUtils.smoothstep(length,38,315)
       const nx=-off.y/(length||1),ny=off.x/(length||1)

@@ -107,10 +107,10 @@ h1{font:100 clamp(40px,3.79vw,78px)/1 'Helvetica Neue',Arial,sans-serif;letter-s
 #hint{position:static;transform:none;font:clamp(12px,1.17vw,20px) 'SFMono-Regular',Menlo,monospace;letter-spacing:.04em}
 .steps{height:auto;gap:1.8vw;padding-bottom:3px}
 .steps button:disabled{background:#0004;backdrop-filter:blur(5px);width:clamp(44px,3.55vw,66px);height:clamp(44px,3.55vw,66px);border-color:#ffffffb8;font:200 clamp(22px,2vw,34px) 'Helvetica Neue',Arial;color:#fffe;cursor:default}
-#tip1{z-index:1;background:white;box-shadow:0 0 5px 2px #efff41,0 0 22px 8px #cbff0080}
-#tip1:after{inset:-10px;border-color:#d8ff3ba8;border-style:dashed}
-#tip1.pinched{background:#fff;box-shadow:0 0 6px 3px #edff1d,0 0 19px 7px #caff00a8}
-#tip1.pinched:after{transform:scale(1.5);border-color:#dcff28}
+:is(#tip1,#tip2){z-index:1;background:white;box-shadow:0 0 5px 2px #efff41,0 0 22px 8px #cbff0080}
+:is(#tip1,#tip2):after{inset:-10px;border-color:#d8ff3ba8;border-style:dashed}
+:is(#tip1,#tip2).pinched{background:#fff;box-shadow:0 0 6px 3px #edff1d,0 0 19px 7px #caff00a8}
+:is(#tip1,#tip2).pinched:after{transform:scale(1.5);border-color:#dcff28}
 @media(max-width:920px){
   nav{gap:4px}nav .sound{margin:0}nav .sound span{display:none}nav .sound svg{width:30px}
   .sound[aria-pressed=false] svg{opacity:.57}
@@ -146,3 +146,15 @@ h1{font:100 clamp(40px,3.79vw,78px)/1 'Helvetica Neue',Arial,sans-serif;letter-s
   h1,:lang(zh-CN) h1{font-size:26px}
   #preview{width:145px}
 }
+
+aside{max-height:calc(100dvh - var(--edge) - 70px);overflow:auto;backdrop-filter:blur(18px);background:#090a0ce8;padding:10px 18px}
+aside>button{width:100%;text-align:left}
+#instructions{width:min(268px,100vw - 82px);border-top:1px solid #fff3;font-size:13px;line-height:1.5}
+#instructions[hidden]{display:none}
+#instructions p{margin:12px 4px;color:#e3e4e8}
+.nudge,#instructions label{display:flex;align-items:center;justify-content:space-between}
+.nudge{font-size:20px;border-block:1px solid #fff2}
+#instructions label{padding:10px 4px 0}
+#opening{accent-color:#d9ff43;width:50%;height:32px}
+#dual[aria-pressed=true]{color:#d9ff43}
+#dual[aria-pressed=true]:before{content:'✓ '}

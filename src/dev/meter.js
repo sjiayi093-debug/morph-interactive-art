@@ -16,6 +16,7 @@ export class Meter {
   constructor(){
     this.active=false
     this.discarded=0
+    this.grabs=new Map()
     this.pulls={attempts:0,acquired:0,interrupted:0,holdMs:[]}
     this.frames=[];this.intervals=[];this.video=[];this.inference=[];this.turn=[];this.zoom=[];this.drag=[];this.cursor=[]
     this.toRender=[];this.pipeline=[];this.results=[];this.longTasks=[];this.changes=[];this.lost=0;this.skeleton=0
@@ -35,17 +36,17 @@ export class Meter {
   observe(entries){
     for(const entry of entries) if(entry.startTime>=this.startTime)this.longTasks.push([round(entry.startTime-this.startTime),round(entry.duration)])
   }
-  grab(acquired){
+  grab(acquired,id=0){
     this.pulls.attempts++
     if(!acquired)return
     this.pulls.acquired++
-    this.grabTime=performance.now()
+    this.grabs.set(id,performance.now())
   }
-  release(interrupted){
-    if(this.grabTime==null)return
+  release(interrupted,id=0){
+    if(!this.grabs.has(id))return
     if(interrupted)this.pulls.interrupted++
-    this.pulls.holdMs.push(round(performance.now()-this.grabTime))
-    this.grabTime=null
+    this.pulls.holdMs.push(round(performance.now()-this.grabs.get(id)))
+    this.grabs.delete(id)
   }
   sent(mediaTime){
     if(!this.active)return

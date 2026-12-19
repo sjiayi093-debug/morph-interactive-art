@@ -1,0 +1,21 @@
+Chrome 159.0.8154.108 [
+  'ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)',
+  1440,
+  810,
+  2,
+  2160,
+  1215,
+  0
+]
+model init 640.3999998569489 GPU
+model transition 821.2000000476837 ready
+live hint Pinch & Pull
+before warmup [ 'open', 'true', 1 ]
+public sample form {
+  bloom: 0,
+  form: { amount: 0.038045432084010775, curled: true, spread: false },
+  gap: 1.1225466231513481,
+  thumbReach: 0.8656958526548235,
+  fromIndex: 0.6133531669939328,
+  fromWrist: 1.4059983313049582
+}

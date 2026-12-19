@@ -1,0 +1,43 @@
+Chrome 159.0.8154.108 [
+  'ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)',
+  1440,
+  810,
+  2,
+  2160,
+  1215,
+  0
+]
+model init 585.2999999523163 GPU
+model transition 745.6000001430511 ready
+live hint Pinch & Pull
+before warmup [ 'open', 'true', 1 ]
+sample open GPU 1 60.004 { n: 1199, p50: 16.7, p95: 20.7, max: 22.7 } 29.895 { n: 598, p50: 38.3, p95: 57.2, max: 75.4 }
+sample hidden GPU 1 60.01 { n: 1199, p50: 16.7, p95: 21, max: 26.5 } 29.498 { n: 590, p50: 39.9, p95: 70.1, max: 97.1 }
+model init 53044.700000047684 GPU
+model transition 53227.799999952316 ready
+cleanup {
+  started: 2,
+  terminated: 2,
+  tracks: [ 'ended', 'ended' ],
+  videoCleared: true,
+  options: [
+    { audio: false, video: [Object] },
+    { audio: false, video: [Object] }
+  ]
+}
+denial Camera access denied. Allow video in site settings or drag a petal.
+zh denial 摄像头权限被拒绝。可在网站设置中允许视频，或拖动花瓣。
+model transition 54354 error synthetic GPU failure
+model init 54354.200000047684 CPU
+model transition 54488.10000014305 ready
+injected GPU failure then secondary backend [ 4, 4, [ 'ended', 'ended', 'ended' ], true ]
+models [
+  'GET http://127.0.0.1:5173/node_modules/@mediapipe/tasks-vision/wasm/vision_wasm_module_internal.js',
+  'GET http://127.0.0.1:5173/node_modules/@mediapipe/tasks-vision/wasm/vision_wasm_module_internal.wasm',
+  'GET http://127.0.0.1:5173/hand/hand_landmarker.task'
+] external [] blocked [
+  'MORPH blocked non-local or non-GET inference request https://odml.pa.googleapis.com',
+  'MORPH blocked non-local or non-GET inference request https://odml.pa.googleapis.com',
+  'MORPH blocked non-local or non-GET inference request https://odml.pa.googleapis.com'
+]
+errors []
