@@ -1,6 +1,7 @@
 const words={
   aim:['Aim · Pinch to pull','瞄准花瓣 · 捏合拉伸'],pull:['Pinch & Pull','捏合并拉伸'],pair:['Pull Two Petals','双手拉伸'],
   zoom:['Spread to Zoom','双手缩放'],pluck:['Stamen Harp','花蕊拨弦'],ribbon:['Liquid Ribbon','掌心银丝桥'],
+  circle:['Circle to Rotate','画圈旋转'],
   fist:['Make a Fist','握拳收拢'],bloom:['Open to Bloom','张手绽放'],burst:['Mercury Burst','银珠绽放'],
   charge:['Resonance Full · Sweep!','共鸣已满 · 挥手超新星'],supernova:['Supernova!','超新星！'],
   wave:['Wave to Scatter','挥手散开'],gather:['Reassembling','银花重组'],
@@ -71,7 +72,8 @@ export function guide(input,world,pull,reduced){
     if(Object.hasOwn(keys,key)){e.preventDefault();apply(...keys[key])}
   })
   const coarse=matchMedia('(pointer: coarse)')
-  const tips=['pull','pluck','fist','bloom','zoom','ribbon','pair','wave']
+  const rotateKeys=[...guide.querySelectorAll('[data-action="rotate"]')]
+  const tips=['pull','pluck','fist','bloom','zoom','circle','ribbon','pair','wave']
   return function update(now){
     if(typeof world.plucks==='number'&&world.plucks!==plucks){plucks=world.plucks;label(world.pluckWord||'pluck')}
     if(typeof world.burstCount==='number'&&world.burstCount!==bursts){bursts=world.burstCount;last='burst';burstUntil=performance.now()+1150}
@@ -79,12 +81,17 @@ export function guide(input,world,pull,reduced){
     const zh=document.documentElement.lang!=='en'
     const liveTips=world.tips||tips
     const key=world.busy?(world.superbusy?'supernova':now<until?'wave':'gather'):
-      world.ribbonActive?'ribbon':pull.count===2?'pair':pull.held?'pull':
+      world.ribbonActive?'ribbon':world.circling?'circle':pull.count===2?'pair':pull.held?'pull':
       now<burstUntil?'burst':now<until?last:(world.hasPull!==false&&world.intent==='AIMING')?'aim':world.charge>=1?'charge':world.opening<.88?'bloom':
       live?liveTips[Math.floor(now/5400)%liveTips.length]:null
     if(!live)base=world.baseHint?words[world.baseHint][+zh]:(coarse.matches?(zh?'轻触并拉伸':'Touch & Pull'):(zh?'拖动花瓣':'Drag a petal'))
     const value=key?words[key][+zh]:base
     if(hint.textContent!==value)hint.textContent=value
+    const dir=typeof world.circleDir==='number'?world.circleDir:0
+    for(const b of rotateKeys){
+      const on=dir!==0&&Math.sign(+b.dataset.step)===dir
+      if(b.classList.contains('active')!==on)b.classList.toggle('active',on)
+    }
     if(!guide.hidden&&document.activeElement!==slider&&typeof world.opening==='number'){
       const v=Math.round(world.opening*100)
       if(v!==lastSlide||slider.valueAsNumber!==v){slider.value=v;lastSlide=v}

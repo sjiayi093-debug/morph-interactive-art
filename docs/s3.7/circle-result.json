@@ -1,0 +1,143 @@
+{
+ "keysInfo": {
+  "note": [
+   {
+    "hidden": false,
+    "text": "Rotate: point an index finger in empty space and trace a circle — the left or right rotate key lights up with the direction, or tap it."
+   }
+  ],
+  "keys": [
+   {
+    "step": "-.52",
+    "label": "Turn left · circle with index finger / 左转 · 食指画圈",
+    "title": "Circle with index finger left / 食指画圈左转"
+   },
+   {
+    "step": ".52",
+    "label": "Turn right · circle with index finger / 右转 · 食指画圈",
+    "title": "Circle with index finger right / 食指画圈右转"
+   }
+  ]
+ },
+ "hand": {
+  "a0": 0,
+  "startLocks": [],
+  "during": {
+   "angle": 5.979,
+   "circling": true,
+   "dir": 1,
+   "keys": [
+    ".52"
+   ],
+   "locks": [],
+   "plucks": 0,
+   "hint": "Circle to Rotate",
+   "trace": [
+    [
+     8,
+     0.898,
+     true,
+     1,
+     ".52",
+     "Circle to Rotate"
+    ],
+    [
+     16,
+     2.206,
+     true,
+     1,
+     ".52",
+     "Circle to Rotate"
+    ],
+    [
+     24,
+     3.426,
+     true,
+     1,
+     ".52",
+     "Circle to Rotate"
+    ],
+    [
+     32,
+     4.697,
+     true,
+     1,
+     ".52",
+     "Circle to Rotate"
+    ],
+    [
+     40,
+     5.979,
+     true,
+     1,
+     ".52",
+     "Circle to Rotate"
+    ],
+    [
+     "rev",
+     3.289,
+     true,
+     -1,
+     "-.52"
+    ]
+   ]
+  },
+  "after": {
+   "angle": 6.126,
+   "circling": false,
+   "keys": [],
+   "hint": "Aim · Pinch to pull",
+   "intent": "AIMING"
+  },
+  "forward": 6.126,
+  "reverse": -6.126,
+  "plucks": 0,
+  "plucksDelta": 0
+ },
+ "handHint": {
+  "angle": 0.0001,
+  "circling": false,
+  "dir": 0,
+  "locks": [],
+  "plucks": 0,
+  "hint": "Aim · Pinch to pull",
+  "activeKeys": []
+ },
+ "afterReset": {
+  "angle": 0,
+  "circling": false,
+  "dir": 0,
+  "locks": [],
+  "plucks": 0,
+  "hint": "Drag a petal",
+  "activeKeys": []
+ },
+ "mouse": {
+  "beforeMouse": 0,
+  "duringMouse": {
+   "angle": 5.8102,
+   "circling": true,
+   "dir": 1,
+   "locks": [],
+   "plucks": 0,
+   "hint": "Circle to Rotate",
+   "activeKeys": [
+    ".52"
+   ]
+  },
+  "afterMouse": {
+   "angle": 5.9976,
+   "circling": false,
+   "dir": 0,
+   "locks": [],
+   "plucks": 0,
+   "hint": "Drag a petal",
+   "activeKeys": []
+  },
+  "delta": 5.998
+ },
+ "shiftDragDelta": 1.192,
+ "wheelZoom": 1.241,
+ "errors": [],
+ "warnings": []
+}

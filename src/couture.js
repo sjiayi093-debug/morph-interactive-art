@@ -59,8 +59,8 @@ export function couture(camera,sound,marker,second) {
   let intent='IDLE',preview=null
   let plucks=0,charge=0,chargeTier=0,chargeIdle=0,chargeGlow=0,chargeCue=false
   let echoAge=99,echoStrength=0,echoMax=0,echoFade=0,burstCount=0
-  let ribbonActive=false,ribbonMax=0
-  const pluckGate=new Map(),ribbonPoints=new Map()
+  let ribbonActive=false,ribbonMax=0,circling=false,circleId=null,circleBoost=0
+  const pluckGate=new Map(),ribbonPoints=new Map(),circleState=new Map()
   const heartLocal=new T.Vector3(570,-570,0),lean={x:0,y:0,z:0,amount:0}
   const worldA=new T.Vector3(),worldB=new T.Vector3(),worldMid=new T.Vector3(),localMid=new T.Vector3(),probe=new T.Vector3()
   const viewW=()=>globalThis.innerWidth||1280,viewH=()=>globalThis.innerHeight||720
@@ -119,6 +119,7 @@ export function couture(camera,sound,marker,second) {
     if(ribbonPoints.size===2&&!ribbonActive){
       const [p1,p2]=[...ribbonPoints.values()]
       ribbonActive=true;ribbonMax=0
+      cancelCircles()
       ribbonFx.start(screenToWorld(p1,worldA),screenToWorld(p2,worldB))
       sound.cue?.('ribbon')
       fireEcho(.55)
@@ -143,9 +144,103 @@ export function couture(camera,sound,marker,second) {
       if(ribbonMax>150)addCharge(.12)
     }
   }
+  // Index + thumb empty pinch: tracing a circle rotates the flower by the
+  // relative arc angle (one full loop = one full turn). A short dead band and
+  // turning-angle lock keep aiming, plucking and ribbon gestures untouched.
+  const CIRCLE_LOCK=.4,CIRCLE_GAIN=1,CIRCLE_IDLE=650,CIRCLE_STEP=3.5
+  let circleDir=0
+  function endCircles(){
+    circling=false;circleId=null;circleDir=0
+  }
+  function cancelCircles(){
+    circleState.clear();endCircles();circleBoost=0
+  }
+  function feedCircle(id,t,point){
+    const W=viewW(),H=viewH(),px=point.x*W,py=point.y*H
+    const now=performance.now()
+    if(!t.last){t.last={x:px,y:py};t.lastMove=now;return false}
+    const dx=px-t.last.x,dy=py-t.last.y,dist=Math.hypot(dx,dy)
+    if(dist<CIRCLE_STEP)return false
+    if(!t.locked&&dist>170){t.prev=null;t.accum=0;t.last={x:px,y:py};t.lastMove=now;return false}
+    const v={x:dx/dist,y:dy/dist}
+    if(!t.prev){t.prev=v;t.last={x:px,y:py};t.lastMove=now;return false}
+    const cross=t.prev.x*v.y-t.prev.y*v.x,dot=t.prev.x*v.x+t.prev.y*v.y
+    const turn=Math.atan2(cross,dot)
+    if(Math.abs(turn)>2.2){
+      if(!t.locked){t.accum=0;t.prev=v;t.last={x:px,y:py};t.lastMove=now}
+      return false
+    }
+    let applied=false
+    if(Math.abs(turn)>=.012){
+      if(!t.locked){
+        t.accum+=turn
+        if(Math.abs(t.accum)>=CIRCLE_LOCK){
+          t.locked=true;circling=true;circleId=id;circleBoost=1;circleDir=Math.sign(t.accum)
+          rotate(t.accum*CIRCLE_GAIN);t.accum=0;applied=true
+        }
+      }else{
+        circleBoost=1;circleDir=Math.sign(turn);rotate(turn*CIRCLE_GAIN);applied=true
+      }
+    }
+    t.prev=v;t.last={x:px,y:py};t.lastMove=now
+    return applied
+  }
+  // Mouse / touch fallback: press and drag a circle in empty space.
+  function circleDown(id,point){
+    if(!point||ribbonActive||slots.some(s=>s.held))return false
+    circleState.set(id,{last:null,prev:null,accum:0,locked:false,lastMove:performance.now()})
+    return true
+  }
+  function circleUp(id){
+    const t=circleState.get(id)
+    if(!t)return
+    circleState.delete(id)
+    if(circleId===id)endCircles()
+  }
+  function circleReset(ids){
+    if(ids){
+      for(const id of ids){
+        if(circleState.delete(id)&&circleId===id)endCircles()
+      }
+    }else cancelCircles()
+  }
+  function circleMove(id,point){
+    if(!point||ribbonActive)return
+    const t=circleState.get(id)
+    if(!t)return
+    feedCircle(id,t,point)
+  }
+  function circleLocked(id){return !!circleState.get(id)?.locked}
+  // Index finger: trace a circle in empty space. Petals and stamen hotspots
+  // keep priority until the arc locks; once locked the spin owns the pointer.
+  function indexCircle(id,point){
+    if(!point)return 'none'
+    const t=circleState.get(id)
+    if(t?.locked){
+      const now=performance.now()
+      if(now-t.lastMove>CIRCLE_IDLE||ribbonActive||slots.some(s=>s.held)||flight.active){
+        circleState.delete(id);endCircles();return 'ended'
+      }
+      feedCircle(id,t,point)
+      return 'circle'
+    }
+    if(ribbonActive||slots.some(s=>s.held)||flight.active){if(t)circleState.delete(id);return 'none'}
+    if(slots.some(s=>s.hovered)){if(t)circleState.delete(id);return 'petal'}
+    const tracker=t??{last:null,prev:null,accum:0,locked:false,lastMove:performance.now()}
+    circleState.set(id,tracker)
+    feedCircle(id,tracker,point)
+    return tracker.locked?'circle':'blank'
+  }
   function setIntent(next){
     if(next===intent)return
-    if(next==='AIMING' || next==='ZOOM' || next==='READY' || next==='BLOOM')turn=angle
+    // Leaving the pointing intent ends any index circle; mouse/touch circles
+    // release through circleUp. Keep the residual turn target so the drawing
+    // angle is never truncated while it settles.
+    if(next!=='AIMING'){
+      circleState.clear()
+      if(circling)endCircles()
+    }
+    if(!(circling||circleBoost>.02)&&(next==='AIMING' || next==='ZOOM' || next==='READY' || next==='BLOOM'))turn=angle
     if(next==='AIMING')freeze()
     intent=next
   }
@@ -165,6 +260,7 @@ export function couture(camera,sound,marker,second) {
       if(!h || h.uv.x<.14){picker.unlock();hover(null);return false}
       if(h.object.userData.motion.held){picker.unlock();hover(null);return false}
       for(const other of slots)if(other!==slot)other.detach(h.object)
+      endCircles();circleState.clear()
       freeze()
       h.object.worldToLocal(h.point)
       hit=h
@@ -268,12 +364,17 @@ export function couture(camera,sound,marker,second) {
   function reset(){
     handZoom=false;flight.clear();turn=0;angle=Math.atan2(Math.sin(angle),Math.cos(angle));open=scale=1;bloomVel=0;reachedClosed=false
     orbPrimed=false;prevBloom=1;suppressBurst=true;ribbonPoints.clear();ribbonActive=false;ribbonFx.clear();pluckGate.clear()
+    cancelCircles()
     charge=chargeGlow=0;chargeTier=0;chargeCue=false;chargeIdle=0;echoAge=99;echoStrength=0;lean.amount=0;lean.x=lean.y=lean.z=0
   }
   let prevBloom=1,orbPrimed=false,suppressBurst=false
   function pose(dt) {
-    const spin=clamp((turn-angle)*(1-Math.exp(-dt*17)),-dt*3.6,dt*3.6)
+    // Circling may turn a full loop in about a second; allow a faster, still
+    // smoothed follow while the circle gesture is active, then settle back.
+    const maxSpin=dt*(circleBoost>.02?7.2:3.6)
+    const spin=clamp((turn-angle)*(1-Math.exp(-dt*17)),-maxSpin,maxSpin)
     angle+=spin
+    if(circleBoost>0)circleBoost*=Math.exp(-dt*3.6)
     if(handZoom){
       // Equal relative motion both ways. A short gap eases towards the last
       // measured target. No extrapolation. Limit catch-up after a late sample.
@@ -381,9 +482,9 @@ export function couture(camera,sound,marker,second) {
     get busy(){return flight.active},get superbusy(){return flight.active&&flight.isSuper},cancelFlight:flight.clear,
     get opening(){return bloom},
     get pose(){return {angle,zoom,bloom,open}},grab,move,release,hover,surfaces,
-    pluckStamen,pluckReset,ribbonDown,ribbonMove,ribbonUp,
+    pluckStamen,pluckReset,ribbonDown,ribbonMove,ribbonUp,circleDown,circleMove,circleUp,circleReset,indexCircle,circleLocked,
     get charge(){return charge},get charged(){return charge>=.999},get plucks(){return plucks},
-    get ribbonActive(){return ribbonActive},get ribbonOpacity(){return ribbonFx.opacity},
+    get ribbonActive(){return ribbonActive},get circling(){return circling},get circleDir(){return circling?circleDir:0},get ribbonOpacity(){return ribbonFx.opacity},
     get orbLevel(){return orb.level},get burstAge(){return orb.age},get burstCount(){return burstCount},get echoStrength(){return echoFade},
     get stamenTips(){return stamenScreen()},
     get selected(){return slots[0].name??slots[1].name},

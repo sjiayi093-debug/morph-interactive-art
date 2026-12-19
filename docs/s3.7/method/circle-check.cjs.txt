@@ -1,0 +1,123 @@
+const {chromium}=require(process.env.HOME+'/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright')
+const fs=require('node:fs'),assert=require('node:assert/strict')
+;(async()=>{
+const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-gpu','--disable-background-networking']})
+try{
+const page=await browser.newPage({viewport:{width:1440,height:810},deviceScaleFactor:1})
+const errors=[],warnings=[]
+page.on('pageerror',e=>errors.push(String(e)))
+page.on('console',m=>{if(m.type()==='error')errors.push(m.text());if(m.type()==='warning')warnings.push(m.text())})
+await page.goto('http://127.0.0.1:5173/?inspect');await page.waitForFunction(()=>!!window.__couture);await page.waitForTimeout(700)
+await page.click('#menu');await page.click('#help');await page.waitForTimeout(150)
+const keysInfo=await page.evaluate(()=>{
+ const panel=document.querySelector('#instructions'),btns=[...panel.querySelectorAll('[data-action="rotate"]')]
+ return {note:[...panel.querySelectorAll('.gesture-note')].map(n=>({hidden:n.hidden,text:n.textContent})),keys:btns.map(b=>({step:b.dataset.step,label:b.getAttribute('aria-label'),title:b.title}))}
+})
+const state=()=>page.evaluate(()=>({angle:+__couture.world.pose.angle.toFixed(4),circling:__couture.world.circling,dir:__couture.world.circleDir,locks:__couture.world.locks.filter(Boolean),plucks:__couture.world.plucks,hint:document.querySelector('#hint').textContent,
+ activeKeys:[...document.querySelectorAll('#instructions [data-action="rotate"].active')].map(b=>b.dataset.step)}))
+const res={keysInfo}
+const handRun=await page.evaluate(async()=>{
+ const {input,world}=__couture
+ const wait=ms=>new Promise(r=>setTimeout(r,ms))
+ function sample(x=.5,y=.45,amount=1,pinch=false,angle=0){
+  const p=Array.from({length:21},()=>({x:1-x,y:y+.12,z:0}))
+  for(let j=0;j<4;j++){const m=5+j*4;for(let i=0;i<4;i++){const f=i/3
+    p[m+i]={x:1-x+.038*(j-1),y:y-(i===1?.042:i===2?.087*amount:i===3?.2*amount-.058:0),z:-f*(1-amount)*.036}}}
+  p[4]=pinch?{...p[8]}:{x:1-x-(amount<.4?.024:.136),y:y+.015,z:0}
+  p[0].x+=Math.sin(angle)*.12;p[0].y=y+.12*Math.cos(angle)
+  return p
+ }
+ function pointing(x,y,angle=0,gap=1){
+  const hand=sample(x-.038,y+.142,0,false,angle)
+  const straight=sample(x-.038,y+.142,1,false,angle)
+  for(let i=5;i<=8;i++)hand[i]=straight[i]
+  hand[4]={...hand[8],x:hand[8].x-.114*gap}
+  return hand
+ }
+ const cx=.878,cy=.132,rpx=58,rx=rpx/innerWidth,ry=rpx/innerHeight
+ const pt=(a,angle=0)=>pointing(cx+rx*Math.cos(a),cy+ry*Math.sin(a),angle)
+ let clock=performance.now()
+ const feed=lm=>{clock+=34;return input.frame({landmarks:[lm]},clock,640,480)}
+ const a0=world.pose.angle, pl0=world.plucks
+ const keys=()=>[...document.querySelectorAll('#instructions [data-action="rotate"]')].map(b=>b.classList.contains('active')?b.dataset.step:null).filter(Boolean)
+ const trace=[]
+ for(let i=0;i<4;i++){feed(pt(0));await wait(36)}
+ const startLocks=world.locks.filter(Boolean)
+ const steps=40
+ for(let i=1;i<=steps;i++){
+  feed(pt(i/steps*Math.PI*2));await wait(36)
+  if(i%8===0)trace.push([i,+world.pose.angle.toFixed(3),world.circling,world.circleDir,keys().join(''),document.querySelector('#hint').textContent])
+ }
+ const during={angle:+world.pose.angle.toFixed(4),circling:world.circling,dir:world.circleDir,keys:keys(),locks:world.locks.filter(Boolean),plucks:world.plucks,hint:document.querySelector('#hint').textContent,trace}
+ // finger stops pointing: transition to open palm / lower finger
+ for(let i=0;i<4;i++){feed(sample(.45,.5,1,false,0));await wait(36)}
+ for(let i=0;i<8;i++)await wait(36)
+ const after={angle:+world.pose.angle.toFixed(4),circling:world.circling,keys:keys(),hint:document.querySelector('#hint').textContent,intent:world.intent}
+ const forward=after.angle-a0
+ // counter-clockwise loop
+ const b0=world.pose.angle
+ for(let i=0;i<4;i++){feed(pt(0));await wait(36)}
+ for(let i=1;i<=steps;i++){
+  feed(pt(2*Math.PI-i/steps*Math.PI*2));await wait(36)
+  if(i===20)trace.push(['rev',+world.pose.angle.toFixed(3),world.circling,world.circleDir,keys().join('')])
+ }
+ for(let i=0;i<4;i++){feed(sample(.45,.5,1,false,0));await wait(36)}
+ for(let i=0;i<6;i++)await wait(36)
+ const reverse=world.pose.angle-b0
+ return {a0,startLocks,during,after,forward:+forward.toFixed(3),reverse:+reverse.toFixed(3),plucks:world.plucks,plucksDelta:world.plucks-pl0}
+})
+res.hand=handRun
+res.handHint=await state()
+console.log('hand',JSON.stringify(handRun,null,1))
+assert.ok(res.keysInfo.note.some(n=>!n.hidden&&/画圈|circle/i.test(n.text)),'rotate note visible')
+assert.ok(res.keysInfo.keys.every(k=>/circle|画圈/i.test(k.label+' '+k.title)),'rotate keys labelled')
+assert.deepEqual(handRun.startLocks,[])
+assert.equal(handRun.during.circling,true)
+assert.equal(handRun.during.dir,1)
+assert.deepEqual(handRun.during.keys,['.52'],'right rotate key lights while tracing clockwise')
+assert.equal(handRun.during.hint,'Circle to Rotate')
+assert.ok(handRun.forward>5.2&&handRun.forward<6.6,'clockwise index circle rotates +~2π')
+assert.ok(handRun.reverse<-5.2&&handRun.reverse>-6.6,'counter-clockwise rotates back')
+assert.equal(handRun.plucksDelta,0,'no stamen plucks while circling')
+assert.equal(handRun.during.locks.length,0)
+// reverse direction should have lit the left key: check trace entry
+const revTrace=handRun.during.trace.find(x=>x[0]==='rev')
+assert.equal(revTrace[3],-1);assert.equal(revTrace[4],'-.52')
+assert.equal(res.handHint.activeKeys.length,0);assert.equal(res.handHint.circling,false)
+// reset via 0 key
+await page.keyboard.press('Escape');await page.keyboard.press('0');await page.waitForTimeout(900)
+let s=await state();res.afterReset=s
+assert.ok(Math.abs(s.angle)<.05,'0 resets angle after circle')
+// Mouse drag circle in empty top-right area still works as accessible fallback.
+await page.evaluate(()=>{__couture.input.resetHands('reset')});await page.waitForTimeout(250)
+const m=await page.evaluate(()=>({w:innerWidth,h:innerHeight}))
+const mcx=m.w*.88,mcy=m.h*.13,mr=52
+const mp=a=>[mcx+mr*Math.cos(a),mcy+mr*Math.sin(a)]
+const beforeMouse=(await state()).angle
+await page.mouse.move(...mp(0));await page.mouse.down();await page.waitForTimeout(60)
+for(let i=1;i<=44;i++){await page.mouse.move(...mp(i/44*Math.PI*2));await page.waitForTimeout(22)}
+const duringMouse=await state()
+await page.mouse.up();await page.waitForTimeout(600)
+const afterMouse=await state()
+res.mouse={beforeMouse,duringMouse,afterMouse,delta:+(afterMouse.angle-beforeMouse).toFixed(3)}
+assert.ok(res.mouse.delta>4.8,'mouse drag circle rotates')
+assert.deepEqual(duringMouse.activeKeys,['.52'])
+// Existing Shift-drag rotation and wheel zoom still work.
+await page.keyboard.press('0');await page.waitForTimeout(700)
+const beforeShift=(await state()).angle
+await page.keyboard.down('Shift')
+await page.mouse.move(800,400);await page.mouse.down();await page.mouse.move(980,400,{steps:10});await page.mouse.up()
+await page.keyboard.up('Shift');await page.waitForTimeout(350)
+const afterShift=(await state()).angle
+res.shiftDragDelta=+(afterShift-beforeShift).toFixed(3)
+assert.ok(Math.abs(res.shiftDragDelta)>.3,'Shift-drag rotation unchanged')
+await page.keyboard.press('0');await page.waitForTimeout(500)
+await page.mouse.move(800,400);await page.mouse.wheel(0,-160);await page.waitForTimeout(400)
+const z=await page.evaluate(()=>+__couture.world.pose.zoom.toFixed(3))
+res.wheelZoom=z;assert.ok(z>1.05,'wheel zoom unchanged')
+res.errors=errors;res.warnings=warnings
+console.log('summary',JSON.stringify({handForward:res.hand.forward,handReverse:res.hand.reverse,dirKeys:res.hand.during.keys,revKey:revTrace[4],hint:res.hand.during.hint,note:res.keysInfo.note,mouseDelta:res.mouse.delta,shiftDragDelta:res.shiftDragDelta,wheelZoom:z,errors,warnings}))
+assert.deepEqual(errors,[]);assert.deepEqual(warnings,[])
+fs.writeFileSync('/tmp/morph-s35/circle-result.json',JSON.stringify(res,null,1))
+}finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

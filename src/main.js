@@ -100,6 +100,8 @@ if(!gl){
     get busy(){return this.world.busy??false},
     get superbusy(){return this.world.superbusy??false},
     get ribbonActive(){return this.world.ribbonActive??false},
+    get circling(){return this.world.circling??false},
+    get circleDir(){return this.world.circleDir??0},
     get opening(){return this.world.opening??1},
     get charge(){return this.world.charge??0},
     get charged(){return this.world.charged??false},

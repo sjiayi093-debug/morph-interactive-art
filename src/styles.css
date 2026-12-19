@@ -155,6 +155,8 @@ aside>button{width:100%;text-align:left}
 #instructions[hidden]{display:none}
 #instructions p{margin:12px 4px;color:#e3e4e8}
 .nudge,#instructions label{display:flex;align-items:center;justify-content:space-between}
+.nudge button.active{color:var(--accent);text-shadow:0 0 12px var(--accent),0 0 22px var(--accent)}.nudge button{transition:color .12s,text-shadow .12s}
+.gesture-note{font-size:12px!important;line-height:1.5;color:#cfd3e0!important;margin:10px 4px 6px!important}
 .nudge{font-size:20px;border-block:1px solid #fff2}
 #instructions label{padding:10px 4px 0}
 #opening{accent-color:var(--accent);width:50%;height:32px}

@@ -10,6 +10,7 @@ export function bindPull(events,world,sound,measure) {
     const owner=owners.get(id)
     owners.delete(id)
     world.ribbonUp?.(id)
+    world.circleUp?.(id)
     if(!owner?.held)return
     measure?.()?.release(interrupted,id)
     world.release(id)
@@ -22,16 +23,24 @@ export function bindPull(events,world,sound,measure) {
   on('intentChange',d=>world.setIntent(d.mode))
   on('pinchStart',d=>{
     if(owners.has(d.id)||owners.size>=2||world.busy)return
+    world.circleUp?.(d.id)
     const held=world.grab(d.point,d.id)
     owners.set(d.id,{source:d.source,held})
     measure?.()?.grab(held,d.id)
     if(held)sound.strike(d.id,(d.point.x-.5)*1.34)
-    else world.ribbonDown?.(d.id,d.point)
+    else {
+      world.ribbonDown?.(d.id,d.point)
+      // Index-finger circle is separate; only mouse/touch drag uses this path.
+      if(d.source!=='hand')world.circleDown?.(d.id,d.point)
+    }
   })
   on('pinchMove',d=>{
     const owner=owners.get(d.id)
     if(owner?.held)world.move(d.point,d.id)
-    else if(owner)world.ribbonMove?.(d.id,d.point)
+    else if(owner){
+      world.ribbonMove?.(d.id,d.point)
+      if(owner.source!=='hand')world.circleMove?.(d.id,d.point)
+    }
   })
   on('pinchEnd',d=>{
     release(d.id,!!d.interrupted)
@@ -41,8 +50,18 @@ export function bindPull(events,world,sound,measure) {
     if(owners.has(d.id)||world.busy)return
     // Open palms zoom or turn. Do not spend two full mesh picks per camera frame.
     const pointing=d.source!=='hand'||d.hand?.aiming||world.intent==='AIMING'
+    // A locked index-finger circle owns the pointer until it ends or idles out.
+    if(d.source==='hand'&&pointing&&!owners.size&&world.circleLocked?.(d.id)){
+      if(world.indexCircle(d.id,d.point)==='circle'){world.hover(null,d.id);return}
+    }
     // A pointing finger over a stamen tip plucks the harp instead of picking a petal.
     if(pointing&&!owners.size&&world.pluckStamen?.(d.point,d.id)){
+      world.circleUp?.(d.id)
+      world.hover(null,d.id)
+      return
+    }
+    // Pure index finger tracing a circle in empty space turns the flower.
+    if(d.source==='hand'&&pointing&&!owners.size&&world.indexCircle?.(d.id,d.point)==='circle'){
       world.hover(null,d.id)
       return
     }
@@ -52,13 +71,14 @@ export function bindPull(events,world,sound,measure) {
   function interrupt(d){
     for(const [id,owner] of owners)if(owner.source==='hand'&&(!d.ids||d.ids.includes(id)))release(id,true)
     world.pluckReset?.(d.ids)
+    world.circleReset?.(d.ids)
     if(d.ids)for(const id of d.ids)world.hover(null,id)
     else world.hover(null)
   }
   on('trackingLost',interrupt)
   on('handInterrupted',interrupt)
   on('inputReset',d=>{
-    if(d.reason==='reset'||d.reason==='blur'||d.reason==='pointer'){world.pluckReset?.();reset()}
+    if(d.reason==='reset'||d.reason==='blur'||d.reason==='pointer'){world.pluckReset?.();world.circleReset?.();reset()}
     else interrupt(d)
   })
   return {
