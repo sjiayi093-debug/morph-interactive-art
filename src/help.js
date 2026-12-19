@@ -1,5 +1,5 @@
 const words={
-  pull:['Pinch & Pull','捏合并拉伸'],pair:['Pull Two Petals','双手拉伸'],
+  aim:['Aim · Pinch to pull','瞄准花瓣 · 捏合拉伸'],pull:['Pinch & Pull','捏合并拉伸'],pair:['Pull Two Petals','双手拉伸'],
   rotate:['Turn Your Wrist','转腕旋转'],zoom:['Spread to Zoom','双手缩放'],
   fist:['Make a Fist','握拳收拢'],bloom:['Open to Bloom','张手绽放'],
   wave:['Wave to Scatter','挥手散开'],gather:['Reassembling','银花重组']
@@ -19,7 +19,7 @@ export function guide(input,world,pull,reduced){
     bloom:v=>world.blossom(v),wave:()=>world.scatter(reduced.matches)
   }
   function apply(k,v){
-    if(!free())return
+    if(!free()||(world.intent==='AIMING'&&k!=='bloom'))return
     if(action[k](v)===false)return
     label(k==='bloom'&&v<.13?'fist':k)
     if(k==='wave')until=performance.now()+1960
@@ -61,7 +61,7 @@ export function guide(input,world,pull,reduced){
     const live=camera.dataset.state==='open'||camera.dataset.state==='hidden'
     const zh=document.documentElement.lang!=='en'
     const key=world.busy?(now<until?'wave':'gather'):pull.count===2?'pair':pull.held?'pull':
-      now<until?last:world.opening<.88?'bloom':live?tips[Math.floor(now/5400)%tips.length]:null
+      world.intent==='AIMING'?'aim':now<until?last:world.opening<.88?'bloom':live?tips[Math.floor(now/5400)%tips.length]:null
     if(!live)base=coarse.matches?(zh?'轻触并拉伸':'Touch & Pull'):(zh?'拖动花瓣':'Drag a petal')
     const value=key?words[key][+zh]:base
     if(hint.textContent!==value)hint.textContent=value

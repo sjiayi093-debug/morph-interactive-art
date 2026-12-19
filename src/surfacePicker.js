@@ -25,13 +25,16 @@ export function surfacePicker(camera,surfaces,blockers=[]) {
     const hit=hits[0]
     return hit && selectable.has(hit.object)?hit:null
   }
-  function lock(point) {
-    const hit=pick(point)
+  function lock(point,hit=pick(point)) {
     if(!hit)return null
     locked=hit.object
     camera.getWorldDirection(normal)
     fixedDepth.setFromNormalAndCoplanarPoint(normal,hit.point)
-    locked.worldToLocal(origin.copy(hit.point))
+    // A retained edge hit can lie a few pixels away from the finger. Start drag
+    // displacement at the actual pointer, leaving the grip at the visible UV.
+    cast(point)
+    ray.ray.intersectPlane(fixedDepth,origin)
+    locked.worldToLocal(origin)
     return hit
   }
   function displacement(point,out) {

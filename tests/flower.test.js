@@ -43,12 +43,14 @@ test('synthetic 21 points: fist confirmation, continuous bloom, latch and pinch 
 })
 test('synthetic: rotation and zoom exclusion, restored hand rebases',()=>{
   const {feed,of}=rig()
-  feed(sample());feed(sample(.5,.45,1,false,.17))
+  for(let i=0;i<5;i++)feed(sample())
+  for(const angle of [.12,.15,.18,.21])feed(sample(.5,.45,1,false,angle))
   feed(sample(.4),sample(.65));feed(sample(.38),sample(.67))
-  assert.equal(of('rotationChange').length,1)
+  const turns=of('rotationChange').length
+  assert.ok(turns>0)
   assert.ok(of('zoomChange')[0].scale>1)
   for(let i=0;i<6;i++)feed(sample(.38))
-  assert.equal(of('rotationChange').length,1)
+  assert.equal(of('rotationChange').length,turns)
 })
 test('3D CPU mesh: half bloom holds, sounds cross thresholds once, bounded zoom and 360 turn',()=>{
   const cues=[],camera=new OrthographicCamera(0,1672,0,-941,1,4000)

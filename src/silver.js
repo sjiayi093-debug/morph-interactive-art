@@ -19,6 +19,7 @@ varying vec2 vUv;
 uniform float satin;
 uniform float phase;
 uniform float drift;
+uniform vec3 preview;
 uniform float detail;
 float soft(float x,float span){return exp2(-x*x/(span*span));}
 float card(float x,float width,float blur){return 1.-smoothstep(width,width+blur,abs(x));}
@@ -102,10 +103,16 @@ void main(){
  col*=.91+.09*smoothstep(-170.,120.,vP.z);
  col+=vec3(.006,.003,0.);
  col=mix(col,vec3(.043,.047,.064),.43*detail*(1.-smoothstep(-126.,94.,vP.z))*(1.-satin));
+ // A local silver glint follows the sheet's ribs and rolls off at its margins.
+ if(preview.z>0.){
+   vec2 d=(vUv-preview.xy)*vec2(5.3,6.8);
+   float sheen=exp2(-dot(d,d)*1.65)*(.42+.58*soft(d.y+.18*d.x,.38));
+   col=mix(col,vec3(.965,.976,1.),preview.z*sheen*.31);
+ }
  col=clamp(col,.025,.997);
  gl_FragColor=vec4(col,1.);
 }`
 export function silver(satin=0,phase=0,detail=1) {
-  return new T.ShaderMaterial({uniforms:{drift:{value:0},satin:{value:satin},phase:{value:phase},detail:{value:detail}},
+  return new T.ShaderMaterial({uniforms:{preview:{value:new T.Vector3()},drift:{value:0},satin:{value:satin},phase:{value:phase},detail:{value:detail}},
     vertexShader,fragmentShader,side:T.DoubleSide})
 }

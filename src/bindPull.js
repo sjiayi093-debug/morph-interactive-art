@@ -18,6 +18,7 @@ export function bindPull(events,world,sound,measure) {
     for(const id of owners.keys())release(id,true)
     world.hover(null)
   }
+  on('intentChange',d=>world.setIntent(d.mode))
   on('pinchStart',d=>{
     if(owners.has(d.id)||owners.size>=2||world.busy)return
     const held=world.grab(d.point,d.id)
@@ -30,10 +31,13 @@ export function bindPull(events,world,sound,measure) {
   })
   on('pinchEnd',d=>{
     release(d.id,!!d.interrupted)
-    world.hover(null,d.id)
+    world.hover(d.source==='hand'&&!d.interrupted&&!world.busy ? d.point : null,d.id)
   })
   on('pointerMove',d=>{
-    if(!owners.has(d.id)&&!world.busy)world.hover(d.point,d.id)
+    if(owners.has(d.id)||world.busy)return
+    // Open palms zoom or turn. Do not spend two full mesh picks per camera frame.
+    const pointing=d.source!=='hand'||d.hand?.aiming||world.intent==='AIMING'
+    world.hover(pointing?d.point:null,d.id)
   })
   on('trackingRestored',()=>{if(!owners.size)world.hover(null)})
   function interrupt(d){

@@ -1,3 +1,4 @@
+import {preselection} from './preselection.js'
 import {scatter} from './scatter.js'
 import * as T from 'three'
 import {petals} from './petals.js'
@@ -52,17 +53,26 @@ export function couture(camera,sound,marker,second) {
   root.add(...surfaces)
   scene.add(pivot)
   const ornaments=details(root),flight=scatter(surfaces,sound)
+  let intent='IDLE',preview=null
+  function setIntent(next){
+    if(next===intent)return
+    if(next==='AIMING' || next==='ZOOM' || next==='READY' || next==='BLOOM')turn=angle
+    if(next==='AIMING')freeze()
+    intent=next
+  }
   function channel(marker){
     const picker=surfacePicker(camera,surfaces,ornaments.objects)
-    const drawThreads=threads(root)
+    const drawThreads=threads(root),selection=preselection(picker,camera)
     const delta=new T.Vector3(),end=new T.Vector3(),screen=new T.Vector3()
     let hit=null,hoverPoint=null,over=null,dirty=false,hoverTime=-1
     function hover(p) {
+      if(!p){selection.clear();over=null}
       hoverPoint=p
       dirty=true
     }
     function grab(p) {
-      const h=picker.lock(p)
+      const h=typeof slot.id==='number' && over
+        ? picker.lock(p,selection.choose(p,performance.now(),true)) : picker.lock(p)
       if(!h || h.uv.x<.14){picker.unlock();hover(null);return false}
       if(h.object.userData.motion.held){picker.unlock();hover(null);return false}
       for(const other of slots)if(other!==slot)other.detach(h.object)
@@ -101,8 +111,7 @@ export function couture(camera,sound,marker,second) {
       // Throttle hover-only triangle tests. A pinch still raycasts the current mesh immediately.
       if((dirty && (!hoverPoint || !over || t===0 || t-hoverTime>=.041)) || (hoverPoint && t-hoverTime>.125)) {
         hoverTime=t
-        over=hoverPoint?picker.pick(hoverPoint):null
-        if(over && over.uv.x<.14)over=null
+        over=hoverPoint?selection.choose(hoverPoint,performance.now()):null
         dirty=false
       }
       const motion=hit?.object.userData.motion
@@ -121,6 +130,7 @@ export function couture(camera,sound,marker,second) {
       get held(){return !!hit?.object.userData.motion.held},
       get name(){return hit?.object.name??null},
       get hovered(){return over?.object.name??null},
+      get candidate(){return over?.object.userData.motion.held?null:over},
       get distance(){return hit?.object.userData.motion.offset.length()??0}}
     return slot
   }
@@ -172,7 +182,9 @@ export function couture(camera,sound,marker,second) {
   }
   let driftTime=0,previous=0,driftRate=1
   function update(t,dt) {
-    driftRate+=((slots[0].held||slots[1].held?0:1)-driftRate)*(1-Math.exp(-8*dt))
+    const aiming=intent==='AIMING'
+    if(aiming)driftRate=0
+    else driftRate+=((slots[0].held||slots[1].held?0:1)-driftRate)*(1-Math.exp(-8*dt))
     driftTime+=(t-previous)*driftRate
     previous=t
     camera.position.x=3.3*Math.sin(.47*driftTime)
@@ -180,11 +192,18 @@ export function couture(camera,sound,marker,second) {
     camera.updateMatrixWorld()
     pose(dt)
     const flying=flight.advance(dt),pulse=flight.pulse
-    for(const mesh of surfaces) mesh.userData.update(t,dt,bloom,pulse)
+    for(const mesh of surfaces) mesh.userData.update(t,dt,bloom,pulse,aiming&&!flight.active)
     ornaments.update(t,bloom,flying)
     for(const slot of slots)slot.refresh(t)
+    const next=slots[0].candidate??slots[1].candidate
+    if(preview && preview.object!==next?.object)preview.object.material.uniforms.preview.value.z=0
+    preview=next
+    if(preview){
+      const u=preview.object.material.uniforms.preview.value
+      u.set(preview.uv.x,preview.uv.y,1-(1-u.z)*Math.exp(-dt*32))
+    }
   }
-  return {scene,update,rotate,magnify,blossom,reset,freeze,scatter:scatterNow,
+  return {scene,update,setIntent,get intent(){return intent},rotate,magnify,blossom,reset,freeze,scatter:scatterNow,
     get busy(){return flight.active},cancelFlight:flight.clear,
     get opening(){return bloom},
     get pose(){return {angle,zoom,bloom,open}},grab,move,release,hover,surfaces,

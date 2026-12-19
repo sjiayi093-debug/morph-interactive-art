@@ -149,7 +149,7 @@ export function petals(makeMaterial) {
     const tip=rows.at(-1),theta=Math.atan2(571-tip[4],tip[3]-571)
     const ax=cos(theta),ay=sin(theta)
     const speed=.84+.086*sin(phase*2.47),sweep=1.11+.16*cos(phase)
-    let clock=0,prev=0,rate=1
+    let clock=0,prev=0,rate=1,lightClock=0
     for(let i=0;i<=U;i++)for(let j=0;j<=V;j++) {
       const m=i*stride+j,u=i/U,v=2*j/V-1
       point(rows,u,v,phase,base,m*3,name)
@@ -198,11 +198,12 @@ export function petals(makeMaterial) {
       }
       motion.grab()
     }
-    function update(t,dt,open=1,pulse=0) {
+    function update(t,dt,open=1,pulse=0,aiming=false) {
       motion.advance(dt)
       // Ease the grabbed sheet's clock to a stop instead of snapping it to rest.
       rate+=((motion.held?0:1)-rate)*(1-exp(-dt*(motion.held?24:4.6)))
-      clock+=(t-prev)*rate
+      clock+=(t-prev)*rate*(aiming ? .065 : 1)
+      lightClock+=(t-prev)*rate*(aiming ? .48 : 1)
       prev=t
       const off=motion.offset
       const breath=.66*pulse+.67*sin(clock*.811+.52*sin(phase*2))+.43*sin(clock*speed+phase)
@@ -211,7 +212,7 @@ export function petals(makeMaterial) {
       const c=cos(a),s=sin(a)
       const b=clock*(.7+.083*cos(phase*2.4))
       const r=cos(b),q=sin(b)
-      if(mesh.material.uniforms?.drift)mesh.material.uniforms.drift.value=.09*pulse+.165*sin(.51*clock+.42*phase)+.052*sin(.73*clock+phase)
+      if(mesh.material.uniforms?.drift)mesh.material.uniforms.drift.value=.09*pulse+.165*sin(.51*lightClock+.42*phase)+.052*sin(.73*lightClock+phase)
       const length=off.length(),gain=1/sqrt(1+(length/164)**2)
       const narrow=.93*T.MathUtils.smoothstep(length,38,315)
       const nx=-off.y/(length||1),ny=off.x/(length||1)

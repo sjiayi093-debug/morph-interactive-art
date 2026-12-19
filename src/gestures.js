@@ -1,3 +1,4 @@
+import {WristGate} from './wrist.js'
 import {Wave} from './wave.js'
 import {handForm,HandFormControl} from './handForm.js'
 // Coordinates used by consumers are normalized to the mirrored view.
@@ -29,7 +30,21 @@ export class Gestures {
     this.config={...defaults,...options}
     this.hands=[]
     this.serial=0
-    if(options.expressive){this.form=new HandFormControl();this.wave=new Wave()}
+    if(options.expressive){
+      this.form=new HandFormControl()
+      this.wave=new Wave()
+      this.wrist=new WristGate()
+      this.intent='IDLE'
+    }
+  }
+
+  mode(next) {
+    if(!this.wrist)return
+    if(next!=='READY' && next!=='ROTATING')this.wrist.clear()
+    if(next!=='ZOOM')this.zoomUntil=0
+    if(next===this.intent)return
+    this.intent=next
+    this.emit('intentChange',{mode:next})
   }
 
   release(hand) {
@@ -41,6 +56,7 @@ export class Gestures {
   reset(reason='reset') {
     for(const h of this.hands) this.release(h)
     if(this.hands.length) this.emit('trackingLost',{reason,ids:this.hands.map(h=>h.id)})
+    this.mode('IDLE')
     this.releasedUntil=0
     this.wave?.clear()
     this.form?.reset()
@@ -55,6 +71,7 @@ export class Gestures {
     for(const h of lost) this.release(h)
     this.hands=this.hands.filter(h=>!lost.includes(h))
     this.baseline=null
+    this.mode(this.hands.length?'AIMING':'IDLE')
     this.emit('trackingLost',{ids:lost.map(h=>h.id),remaining:this.hands.length})
     if(!this.hands.length) this.emit('inputReset',{reason:'lost'})
   }
@@ -154,11 +171,14 @@ export class Gestures {
       h.palmNormal=normal(world,h.side)
       h.angle=Math.atan2((p[0].x-p[9].x)*ratio,p[0].y-p[9].y)
       h.gap=gap
-      if(this.form)h.form=handForm(h)
+      if(this.form){
+        h.form=handForm(h)
+        h.aiming=h.form?.pointing || (!h.form?.curled && !this.form.active && gap<.66)
+      }
       const data={id:h.id,point:h.index,thumb:h.thumb,hand:h}
       this.emit('pointerMove',data)
       if(dual&&!this.form) { this.release(h); continue }
-      if(this.form&&!h.pinched&&(h.form?.curled || this.form.active || (h.form&&h.form.amount<.42))){
+      if(this.form&&!h.pinched&&(h.form?.curled || (this.form.active&&!h.form?.pointing) || (h.form&&h.form.amount<.42&&!h.form.pointing))){
         h.count=0
         continue
       }
@@ -174,26 +194,53 @@ export class Gestures {
     if(dual&&!this.form) for(const h of this.hands) this.release(h)
     if(this.form && (dual||!visible.length)){this.form.reset();this.wave.clear()}
     if(!visible.length || visible.length!==this.hands.length) {
+      this.mode(this.hands.length?'AIMING':'IDLE')
       this.baseline=null
       return visible
     }
     const old=this.baseline
     const [a,b]=visible
     if(this.form) {
-      const pinching=visible.some(h=>h.pinched||h.count||h.gap<.39)
-      const blocked=dual ? pinching||!visible.every(h=>h.form?.spread)
-        : a.pinched || (!this.form.active&&!a.form?.curled&&pinching)
-      if(blocked)this.form.reset()
-      if(blocked || now<this.releasedUntil || (!dual && this.form.sample(a,this.emit))) {
+      const aiming=visible.some(h=>h.pinched||h.count||h.aiming)
+      if(aiming || now<this.releasedUntil) {
+        this.form.reset()
         this.wave.clear()
+        this.mode('AIMING')
         this.baseline=null
         return visible
       }
-      if(!dual && this.wave.sample(a,now)){
-        this.emit('wave',{id:a.id})
+      if(!dual){
+        this.baseline=null
+        if(this.form.sample(a,this.emit)){
+          this.wave.clear()
+          this.mode('BLOOM')
+          return visible
+        }
+        if(!a.form?.spread || a.gap<.74){
+          this.wave.clear()
+          this.mode('AIMING')
+          return visible
+        }
+        if(this.wrist.active)this.wave.clear()
+        else if(this.wave.sample(a,now)){
+          this.mode('IDLE')
+          this.emit('wave',{id:a.id})
+          return visible
+        }
+        const roll=this.wrist.sample(a,now)
+        this.mode(this.wrist.active?'ROTATING':'READY')
+        if(roll)this.emit('rotationChange',{dx:0,dy:0,roll,id:a.id})
+        return visible
+      }
+      // A brief change in palm foreshortening must not discard an ongoing zoom.
+      // Missing hands and explicit pointing/pinching always stop it immediately.
+      if(visible.every(h=>h.form?.spread))this.zoomUntil=now+160
+      else if(!(now<this.zoomUntil && visible.every(h=>h.form?.amount>.5))){
+        this.mode('AIMING')
         this.baseline=null
         return visible
       }
+      this.mode('ZOOM')
     }
     if(dual) {
       const span=distance(a.center,b.center,ratio)
@@ -201,10 +248,12 @@ export class Gestures {
       if(span>.07 && old?.span>.07) {
         const scale=span/old.span
         // Ignore small incidental palm spacing changes when returning from a pull.
-        const threshold=now<old.activeUntil ? .0015 : (this.form ? .022 : .005)
-        if(Math.abs(scale-1)<threshold)this.baseline=old
-        else if(scale>.72 && scale<1.38) {
-          this.baseline.activeUntil=now+100
+        const moving=now<old.activeUntil
+        const change=this.form?Math.abs(Math.log(scale)):Math.abs(scale-1)
+        const threshold=this.form?(moving ? .0009 : .015):(moving ? .0015 : .005)
+        if(change<threshold)this.baseline=old
+        else if(this.form?change<.32:scale>.72&&scale<1.38) {
+          this.baseline.activeUntil=now+(this.form?220:100)
           this.emit('zoomChange',{scale:Math.pow(scale,.72),distance:span})
         }
       }

@@ -1,0 +1,28 @@
+first {
+  intent: 'AIMING',
+  angle: 0,
+  zoom: 1,
+  dx: 1.2996886418385483,
+  dy: 2.133677094045321,
+  over: 'apron',
+  highlights: [ 'apron' ],
+  lock: [],
+  held: 0,
+  distance: 0,
+  busy: false
+}
+horizontal stable
+vertical stable
+visited [
+  'apron',   'ruff',
+  'fan',     'veil',
+  'crown',   'spear',
+  'cascade'
+]
+preselection and drag fan 400.97653590949295
+after release apron AIMING
+turn 0.5067419150206435 ROTATING
+back to aim held angle 0.5067419150206435
+zoom then acquire 1.2164457941937787 [ 'fan' ]
+zoom then acquire 0.7627964122173544 [ 'fan' ]
+events 60 errors []
