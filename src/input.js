@@ -3,7 +3,7 @@ import {Gestures} from './gestures.js'
 
 // Mouse/touch owns the scene from down to up. Camera tracking resumes
 // from a fresh pose so movement made during a drag is never replayed.
-export function controls(canvas,{pullOnly=false,expressive=false}={}) {
+export function controls(canvas,{pullOnly=false,expressive=false,handRotation=true}={}) {
   const pose={x:0,y:0,roll:0,scale:1}
   const shown={...pose}
   let mode=0
@@ -30,7 +30,7 @@ export function controls(canvas,{pullOnly=false,expressive=false}={}) {
   function emit(name,data) {
     events.dispatchEvent(new CustomEvent(name,{detail:data}))
   }
-  const gestures=new Gestures(emit,{expressive})
+  const gestures=new Gestures(emit,{expressive,handRotation})
   events.addEventListener('rotationChange',({detail:d})=>{
     if(pullOnly) return
     pose.x+=d.dx

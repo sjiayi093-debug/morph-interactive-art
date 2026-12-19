@@ -1,0 +1,190 @@
+{
+  "dir": "/Users/user/Documents/AI-PM-Projects/morph-interactive-art",
+  "clean": {
+    "scenario": {
+      "dropEvery": 0,
+      "dropFrames": 0,
+      "longGapAt": null,
+      "longGapMs": 0
+    },
+    "frames": 173,
+    "zoomChanges": 162,
+    "intentEvents": [
+      "ZOOM"
+    ],
+    "trackingLost": 0,
+    "inputReset": 0,
+    "nonZoomFrames": 0,
+    "expectedMinZoom": 0.6808,
+    "displayedMinZoom": 0.6843,
+    "displayedMaxZoom": 1,
+    "endZoom": 0.9994,
+    "endLogError": -0.0006,
+    "minAtMs": 3633,
+    "stallEpisodes": 1,
+    "longestStallMs": 217
+  },
+  "drop1_every8": {
+    "scenario": {
+      "dropEvery": 8,
+      "dropFrames": 1,
+      "longGapAt": null,
+      "longGapMs": 0
+    },
+    "frames": 173,
+    "zoomChanges": 142,
+    "intentEvents": [
+      "ZOOM"
+    ],
+    "trackingLost": 0,
+    "inputReset": 0,
+    "nonZoomFrames": 0,
+    "expectedMinZoom": 0.6808,
+    "displayedMinZoom": 0.6847,
+    "displayedMaxZoom": 1,
+    "endZoom": 0.9994,
+    "endLogError": -0.0006,
+    "minAtMs": 3633,
+    "stallEpisodes": 1,
+    "longestStallMs": 200
+  },
+  "drop2_every8": {
+    "scenario": {
+      "dropEvery": 8,
+      "dropFrames": 2,
+      "longGapAt": null,
+      "longGapMs": 0
+    },
+    "frames": 173,
+    "zoomChanges": 122,
+    "intentEvents": [
+      "ZOOM"
+    ],
+    "trackingLost": 0,
+    "inputReset": 0,
+    "nonZoomFrames": 0,
+    "expectedMinZoom": 0.6808,
+    "displayedMinZoom": 0.6862,
+    "displayedMaxZoom": 1,
+    "endZoom": 0.9994,
+    "endLogError": -0.0006,
+    "minAtMs": 3667,
+    "stallEpisodes": 1,
+    "longestStallMs": 200
+  },
+  "drop3_every11": {
+    "scenario": {
+      "dropEvery": 11,
+      "dropFrames": 3,
+      "longGapAt": null,
+      "longGapMs": 0
+    },
+    "frames": 173,
+    "zoomChanges": 120,
+    "intentEvents": [
+      "ZOOM"
+    ],
+    "trackingLost": 0,
+    "inputReset": 0,
+    "nonZoomFrames": 0,
+    "expectedMinZoom": 0.6808,
+    "displayedMinZoom": 0.6851,
+    "displayedMaxZoom": 1,
+    "endZoom": 0.9994,
+    "endLogError": -0.0006,
+    "minAtMs": 3633,
+    "stallEpisodes": 2,
+    "longestStallMs": 200
+  },
+  "drop2_every5": {
+    "scenario": {
+      "dropEvery": 5,
+      "dropFrames": 2,
+      "longGapAt": null,
+      "longGapMs": 0
+    },
+    "frames": 173,
+    "zoomChanges": 98,
+    "intentEvents": [
+      "ZOOM"
+    ],
+    "trackingLost": 0,
+    "inputReset": 0,
+    "nonZoomFrames": 0,
+    "expectedMinZoom": 0.6808,
+    "displayedMinZoom": 0.6862,
+    "displayedMaxZoom": 1,
+    "endZoom": 0.9994,
+    "endLogError": -0.0006,
+    "minAtMs": 3667,
+    "stallEpisodes": 1,
+    "longestStallMs": 200
+  },
+  "long_gap_260ms": {
+    "scenario": {
+      "dropEvery": 0,
+      "dropFrames": 0,
+      "longGapAt": 1400,
+      "longGapMs": 260
+    },
+    "frames": 173,
+    "zoomChanges": 151,
+    "intentEvents": [
+      "ZOOM",
+      "AIMING",
+      "READY",
+      "ZOOM"
+    ],
+    "trackingLost": 1,
+    "inputReset": 0,
+    "nonZoomFrames": 5,
+    "expectedMinZoom": 0.6808,
+    "displayedMinZoom": 0.7139,
+    "displayedMaxZoom": 1.0427,
+    "endZoom": 1.0427,
+    "endLogError": 0.0419,
+    "minAtMs": 3633,
+    "stallEpisodes": 2,
+    "longestStallMs": 317
+  },
+  "smoothing": {
+    "out_0.7": {
+      "t95": 233.3,
+      "overshoot": 0,
+      "final": 0.7
+    },
+    "in_1.4286": {
+      "t95": 233.3,
+      "overshoot": 0,
+      "final": 1.42857
+    },
+    "ramp": {
+      "framesOut": 90,
+      "outLagAtEndMs": -0.0081,
+      "outRelLagPct": -0.81,
+      "inLagAtEndMs": 0.0081,
+      "inRelLagPct": 0.82,
+      "outLagAtHalfPct": -0.81,
+      "inLagAtHalfPct": 0.82,
+      "displayedMin": 0.7048,
+      "targetMin": 0.7,
+      "at2sAfterReverse": 1,
+      "final": 1
+    },
+    "jumpTo065": {
+      "firstFrames": [
+        0.9729,
+        0.9465,
+        0.9208,
+        0.8958,
+        0.8715,
+        0.8479
+      ],
+      "at200ms": 0.7189
+    },
+    "singleLateFrame64ms": {
+      "zoom": 0.8998,
+      "stepLog": -0.1056
+    }
+  }
+}

@@ -33,14 +33,14 @@ export class Gestures {
     if(options.expressive){
       this.form=new HandFormControl()
       this.wave=new Wave()
-      this.wrist=new WristGate()
+      if(options.handRotation!==false)this.wrist=new WristGate()
       this.intent='IDLE'
     }
   }
 
   mode(next) {
-    if(!this.wrist)return
-    if(next!=='READY' && next!=='ROTATING')this.wrist.clear()
+    if(!this.form)return
+    if(next!=='READY' && next!=='ROTATING')this.wrist?.clear()
     if(next!=='ZOOM')this.zoomUntil=0
     if(next===this.intent)return
     this.intent=next
@@ -79,6 +79,9 @@ export class Gestures {
   frame(result,now,width,height) {
     this.expire(now)
     const ratio=width/height
+    // The tracker still expires the IDs normally. Retain only the most recent
+    // valid pair's span during a short one-hand dropout, never after expiry.
+    const pair=this.intent==='ZOOM'?this.baseline:null
     const candidates=[]
     for(const [i,p] of result.landmarks.entries()) {
       if(p.length!==21 || p.some(q=>!Number.isFinite(q.x+q.y+q.z))) continue
@@ -194,6 +197,13 @@ export class Gestures {
     if(dual&&!this.form) for(const h of this.hands) this.release(h)
     if(this.form && (dual||!visible.length)){this.form.reset();this.wave.clear()}
     if(!visible.length || visible.length!==this.hands.length) {
+      const survivor=visible[0]
+      if(dual && survivor && pair && now-pair.seen<=130 &&
+        !survivor.pinched && !survivor.count && !survivor.aiming && survivor.form?.amount>.5){
+        this.baseline=pair
+        pair.gap=true
+        return visible
+      }
       this.mode(this.hands.length?'AIMING':'IDLE')
       this.baseline=null
       return visible
@@ -221,14 +231,14 @@ export class Gestures {
           this.mode('AIMING')
           return visible
         }
-        if(this.wrist.active)this.wave.clear()
+        if(this.wrist?.active)this.wave.clear()
         else if(this.wave.sample(a,now)){
           this.mode('IDLE')
           this.emit('wave',{id:a.id})
           return visible
         }
-        const roll=this.wrist.sample(a,now)
-        this.mode(this.wrist.active?'ROTATING':'READY')
+        const roll=this.wrist?.sample(a,now)
+        this.mode(this.wrist?.active?'ROTATING':'READY')
         if(roll)this.emit('rotationChange',{dx:0,dy:0,roll,id:a.id})
         return visible
       }
@@ -244,15 +254,18 @@ export class Gestures {
     }
     if(dual) {
       const span=distance(a.center,b.center,ratio)
-      this.baseline={span}
-      if(span>.07 && old?.span>.07) {
+      this.baseline={span,seen:now}
+      if(span>.07 && old?.span>.07 && (!old.gap || now-old.seen<=this.config.grace)) {
         const scale=span/old.span
         // Ignore small incidental palm spacing changes when returning from a pull.
         const moving=now<old.activeUntil
         const change=this.form?Math.abs(Math.log(scale)):Math.abs(scale-1)
         const threshold=this.form?(moving ? .0009 : .015):(moving ? .0015 : .005)
-        if(change<threshold)this.baseline=old
-        else if(this.form?change<.32:scale>.72&&scale<1.38) {
+        if(change<threshold){
+          old.seen=now
+          old.gap=false
+          this.baseline=old
+        }else if(this.form?change<(old.gap ? .16 : .32):scale>.72&&scale<1.38) {
           this.baseline.activeUntil=now+(this.form?220:100)
           this.emit('zoomChange',{scale:Math.pow(scale,.72),distance:span})
         }

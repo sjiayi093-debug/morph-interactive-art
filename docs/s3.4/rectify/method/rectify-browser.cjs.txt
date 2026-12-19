@@ -1,0 +1,216 @@
+const {chromium}=require(process.env.HOME+'/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright')
+const fs=require('node:fs')
+const assert=require('node:assert/strict')
+const [url,outFile,mode]=process.argv.slice(2) // mode: before|after
+;(async()=>{
+const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-gpu','--disable-background-networking']})
+try{
+const page=await browser.newPage({viewport:{width:1440,height:810},deviceScaleFactor:2})
+const errors=[],warnings=[]
+page.on('pageerror',e=>errors.push(String(e)))
+page.on('console',m=>{if(m.type()==='error')errors.push(m.text());if(m.type()==='warning')warnings.push(m.text())})
+let gUM=0
+await page.addInitScript(()=>{
+  window.probe={gUM:0}
+  navigator.mediaDevices.getUserMedia=()=>{window.probe.gUM++;return Promise.reject(new DOMException('test not opening camera','NotAllowedError'))}
+})
+await page.goto(url+'/?inspect')
+await page.waitForFunction(()=>!!window.__couture)
+const result={url,mode,time:new Date().toISOString()}
+result.env=await page.evaluate(()=>{const gl=scene.getContext('webgl2');return {
+  renderer:gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL),
+  viewport:[innerWidth,innerHeight,devicePixelRatio],canvas:[scene.width,scene.height],gUM:window.probe.gUM}})
+// 1. Help text in English and Chinese
+await page.click('#menu');await page.click('#help')
+await page.waitForSelector('#instructions:not([hidden])')
+const en=await page.locator('#instructions').innerText()
+if(mode==='after')await page.screenshot({path:'/tmp/morph-s34-work/after-help-en.png'})
+await page.click('#language')
+const zh=await page.locator('#instructions').innerText()
+if(mode==='after')await page.screenshot({path:'/tmp/morph-s34-work/after-help-zh.png'})
+await page.click('#language')
+await page.click('#help');await page.click('#menu')
+result.help={en,zh}
+const wristRE=/wrist|turn your wrist|Shift-drag/i, zhWristRE=/转腕/
+if(mode==='after'){
+  assert.ok(!wristRE.test(en)&&!zhWristRE.test(zh),'rotation hint removed')
+  assert.ok(/Spread two open hands/.test(en))
+  assert.ok(/双掌拉开合拢/.test(zh))
+}else{
+  assert.ok(/turn your wrist/i.test(en)&&/转腕/.test(zh),'old hints present in before')
+}
+// 2. Cycling tips driven by the real guide update loop (camera data-state flagged live, no real camera)
+await page.evaluate(()=>{camera.dataset.state='open'})
+const tips=[]
+const t0=Date.now()
+while(Date.now()-t0<34000){
+  const h=await page.locator('#hint').innerText()
+  if(tips.at(-1)!==h)tips.push(h)
+  await page.waitForTimeout(220)
+}
+await page.evaluate(()=>{camera.dataset.state='off'})
+result.tips=tips
+if(mode==='after')assert.ok(!tips.some(t=>/wrist|转腕/i.test(t)),'no rotation tip')
+else assert.ok(tips.some(t=>/Turn Your Wrist/i.test(t)),'old rotation tip observed')
+assert.equal(await page.evaluate(()=>window.probe.gUM),0,'no camera requested by synthetic checks')
+// 3. Synthetic landmark streams through the real browser pipeline
+const sim=await page.evaluate(async()=>{
+  const {input,world}=__couture
+  const sample=(x=.5,y=.45,amount=1,pinch=false,angle=0)=>{
+    const p=Array.from({length:21},()=>({x:1-x,y:y+.12,z:0}))
+    for(let j=0;j<4;j++){const m=5+j*4;for(let i=0;i<4;i++){const f=i/3
+      p[m+i]={x:1-x+.038*(j-1),y:y-(i===1?.042:i===2?.087*amount:i===3?.2*amount-.058:0),z:-f*(1-amount)*.036}}}
+    p[4]=pinch?{...p[8]}:{x:1-x-(amount<.4?.024:.136),y:y+.015,z:0}
+    p[0].x+=Math.sin(angle)*.12;p[0].y=y+.12*Math.cos(angle)
+    return p
+  }
+  const pointing=(x,y,angle=0,gap=1)=>{
+    const hand=sample(x-.038,y+.142,0,false,angle)
+    const straight=sample(x-.038,y+.142,1,false,angle)
+    for(let i=5;i<=8;i++)hand[i]=straight[i]
+    hand[4]={...hand[8],x:hand[8].x-.114*gap}
+    return hand
+  }
+  const reset=async()=>{document.querySelector('#reset').click();await new Promise(r=>setTimeout(r,450))}
+  const run=async(cfg)=>{
+    await reset()
+    const counts={zoomChange:0,rotationChange:0,intent:[],trackingLost:0,wave:0,bloomChange:0,pinchStart:0}
+    const logs=[]
+    const heard={}
+    for(const k of ['zoomChange','rotationChange','intentChange','trackingLost','wave','bloomChange','pinchStart']){
+      heard[k]=e=>{
+        if(k==='zoomChange')counts.zoomChange++
+        else if(k==='rotationChange')counts.rotationChange++
+        else if(k==='intentChange'){counts.intent.push(e.detail.mode);logs.push(['intent',e.detail.mode])}
+        else counts[k]++
+      }
+      input.events.addEventListener(k,heard[k])
+    }
+    const start=performance.now(),frameMs=1000/29.4,renderMs=1000/60
+    const D0=.29,D1=.17,warm=800,outMs=2800,inMs=2800,holdMs=700,total=warm+outMs+inMs+holdMs
+    const dAt=t=>t<warm?D0:t<warm+outMs?D0+(D1-D0)*(t-warm)/outMs:t<warm+outMs+inMs?D1+(D0-D1)*(t-warm-outMs)/inMs:D0
+    const frames=[],renders=[]
+    let frameIdx=0,nextFrame=0
+    const frameCount=Math.floor(total/frameMs)
+    await new Promise(resolve=>{
+      function tick(){
+        const elapsed=performance.now()-start
+        if(elapsed>=total){resolve();return}
+        while(frameIdx<frameCount && nextFrame<=elapsed+1){
+          const t=nextFrame,d=dAt(t),now=start+t
+          const a=sample(.5+d,.45),b=sample(.5-d,.45)
+          let present=[a,b],dropped=false
+          const k=frameIdx
+          if(cfg.longGapAt!=null && t>=warm+cfg.longGapAt && t<warm+cfg.longGapAt+cfg.longGapMs){present=[b];dropped=true}
+          else if(cfg.dropEvery && t>=warm && t<warm+outMs+inMs && k>0 && k%cfg.dropEvery<cfg.dropFrames){present=[b];dropped=true}
+          const vis=input.frame({landmarks:present},now,640,480)
+          frames.push([+t.toFixed(0),+d.toFixed(4),vis.length,world.intent,counts.zoomChange,dropped&&present.length===1?1:0,input.hands.length])
+          frameIdx++;nextFrame+=frameMs
+        }
+        renders.push([+elapsed.toFixed(0),+world.pose.zoom.toFixed(5),+world.pose.angle.toFixed(5),world.intent,counts.zoomChange])
+        requestAnimationFrame(tick)
+      }
+      requestAnimationFrame(tick)
+    })
+    for(const k of Object.keys(heard))input.events.removeEventListener(k,heard[k])
+    const zs=renders.map(r=>r[1])
+    const min=Math.min(...zs),max=Math.max(...zs)
+    // Motion window excluding initial warm-up
+    let stallMs=0,cur=0,stalls=0
+    for(let i=1;i<renders.length;i++){
+      if(renders[i][0]<warm||renders[i][0]>=warm+outMs+inMs)continue
+      const dl=Math.abs(Math.log(renders[i][1]/renders[i-1][1]))
+      if(dl<.0004){cur+=renderMs;if(cur>stallMs)stallMs=cur}
+      else {if(cur>=55)stalls++;cur=0}
+    }
+    const active=frames.filter(f=>f[0]>=warm&&f[0]<warm+outMs+inMs)
+    const nonZoom=active.filter(f=>f[3]!=='ZOOM').length
+    return {cfg:cfg.name,counts:{zoomChange:counts.zoomChange,rotationChange:counts.rotationChange,trackingLost:counts.trackingLost,wave:counts.wave,bloomChange:counts.bloomChange,pinchStart:counts.pinchStart,intentModes:counts.intent},
+      minZoom:+min.toFixed(4),maxZoom:+max.toFixed(4),endZoom:+zs.at(-1).toFixed(4),expectedMin:+Math.pow(D1/D0,.72).toFixed(4),
+      nonZoomFrames:nonZoom,activeFrames:active.length,stalls,longestStallMs:Math.round(stallMs),frames,renders}
+  }
+  const out={}
+  out.clean=await run({name:'clean'})
+  out.drop2=await run({name:'drop2_every8',dropEvery:8,dropFrames:2})
+  out.drop3=await run({name:'drop3_every11',dropEvery:11,dropFrames:3})
+  out.longGap=await run({name:'long_gap_260ms',longGapAt:1400,longGapMs:260})
+  // 4. Wrist turns, panning and pointing with one hand
+  await reset()
+  const rotEvents=[]
+  const rc=e=>rotEvents.push(e.detail)
+  input.events.addEventListener('rotationChange',rc)
+  let angle0=world.pose.angle
+  let t=0,next=0
+  // open palm with sweeping wrist angle and horizontal travel (2.4s)
+  await new Promise(resolve=>{
+    const start=performance.now(),dur=2400,fm=1000/29.4
+    function tick(){
+      const el=performance.now()-start
+      if(el>=dur){resolve();return}
+      while(next<=el){const i=next/fm;input.frame({landmarks:[sample(.32+.12*Math.sin(i*.2),.5,1,false,.42*Math.sin(i*.23))]},start+next,640,480);next+=fm}
+      requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+  })
+  const angleAfterSwing=world.pose.angle,rotDuringSwing=rotEvents.length
+  // pointing hand sweeps left-right-up-down with wrist noise
+  next=0
+  let visit=new Set();let angleDuringAim=[]
+  await new Promise(resolve=>{
+    const start=performance.now(),dur=1800,fm=1000/29.4
+    function tick(){
+      const el=performance.now()-start
+      if(el>=dur){resolve();return}
+      while(next<=el){const i=next/fm
+        input.frame({landmarks:[pointing(.5+.16*Math.sin(i*.22),.45+.1*Math.sin(i*.17),.2*Math.sin(i*.3))]},start+next,640,480)
+        if(i>8){visit.add(world.intent);angleDuringAim.push(world.pose.angle)}
+        next+=fm}
+      requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+  })
+  const aim={intentsSeen:[...visit],angleMin:Math.min(...angleDuringAim),angleMax:Math.max(...angleDuringAim),rotEvents:rotEvents.length}
+  // pinch while pointing: event still forms
+  let pinch=0;const pc=()=>pinch++
+  input.events.addEventListener('pinchStart',pc)
+  for(let i=0;i<5;i++){input.frame({landmarks:[pointing(.5,.45,.1,.15)]},performance.now()+i*34,640,480);await new Promise(r=>setTimeout(r,35))}
+  input.frame({landmarks:[]},performance.now(),640,480)
+  input.events.removeEventListener('pinchStart',pc)
+  input.events.removeEventListener('rotationChange',rc)
+  out.handRotation={angleBefore:angle0,angleAfterOpenSwing:+angleAfterSwing.toFixed(5),rotationEventsOpenSwing:rotDuringSwing,
+    rotationEventsTotal:rotEvents.length,aim,pinchStartSeen:pinch>0}
+  document.querySelector('#reset').click()
+  await new Promise(r=>setTimeout(r,300))
+  return out
+})
+result.sim={}
+for(const k of ['clean','drop2','drop3','longGap']){
+  const s=sim[k]
+  result.sim[k]={cfg:s.cfg,counts:s.counts,minZoom:s.minZoom,maxZoom:s.maxZoom,endZoom:s.endZoom,expectedMin:s.expectedMin,
+    nonZoomFrames:s.nonZoomFrames,activeFrames:s.activeFrames,stalls:s.stalls,longestStallMs:s.longestStallMs}
+}
+result.handRotation=sim.handRotation
+// 5. facts on synthetic hand rotation & zoom
+if(mode==='after'){
+  assert.equal(sim.handRotation.rotationEventsOpenSwing,0,'no hand rotation events in first world')
+  assert.equal(sim.handRotation.angleAfterOpenSwing,0,'view angle frozen without hand rotation')
+  assert.ok(sim.handRotation.aim.angleMax-sim.handRotation.aim.angleMin<1e-9)
+  assert.ok(sim.handRotation.aim.intentsSeen.includes('AIMING'))
+  assert.ok(sim.handRotation.aim.rotEvents===0)
+  assert.ok(sim.handRotation.pinchStartSeen,'pinch still fires')
+  for(const k of ['clean','drop2','drop3']){
+    assert.equal(sim[k].nonZoomFrames,0,k+' stays zoom')
+    assert.ok(Math.abs(sim[k].minZoom-sim[k].expectedMin)<.015,`${k} min ${sim[k].minZoom} vs ${sim[k].expectedMin}`)
+    assert.ok(Math.abs(sim[k].endZoom-1)<.01,`${k} end ${sim[k].endZoom}`)
+  }
+}else{
+  assert.ok(sim.handRotation.angleAfterOpenSwing!==0||sim.handRotation.rotationEventsOpenSwing>0,'old version rotates by hand')
+  assert.ok(sim.drop2.nonZoomFrames>0,'old version loses zoom during dropouts')
+}
+assert.deepEqual(errors,[])
+result.errors=errors;result.warnings=warnings
+fs.writeFileSync(outFile,JSON.stringify(result))
+const show=JSON.stringify({env:result.env,help:{en:result.help.en.split('\n')[0],zh:result.help.zh.split('\n')[0]},tips:result.tips,sim:result.sim,handRotation:result.handRotation,errors,warnings},null,1)
+console.log(show)
+}finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

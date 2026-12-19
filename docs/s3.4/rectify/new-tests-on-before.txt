@@ -1,0 +1,122 @@
+✖ S3.4: first-world handRotation off removes hand rotation but keeps aim, pull, zoom, wave and the S4 gate (1.9675ms)
+✖ S3.4: short one-hand dropout keeps zoom span and resumes without a jump (0.47325ms)
+✔ S3.4: loss beyond the grace window re-baselines safely with no jump (0.352458ms)
+✖ S3.4: hand zoom smoothing is symmetric, rate limited and quick to reverse (357.708375ms)
+✖ S3.4: guide applies hand zoom once with log smoothing and ignores hand rotation (1.278875ms)
+✖ S3.4: first-world UI strings no longer advertise gesture rotation (5.224542ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 1
+ℹ fail 5
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 421.326667
+
+✖ failing tests:
+
+test at tests/rectify.test.js:36:1
+✖ S3.4: first-world handRotation off removes hand rotation but keeps aim, pull, zoom, wave and the S4 gate (1.9675ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  7 !== 0
+  
+      at TestContext.<anonymous> (file:///private/tmp/morph-before-s34/tests/rectify.test.js:39:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 7,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/rectify.test.js:74:1
+✖ S3.4: short one-hand dropout keeps zoom span and resumes without a jump (0.47325ms)
+  AssertionError [ERR_ASSERTION]: direction -1 frame 5
+  
+  'AIMING' !== 'ZOOM'
+  
+      at TestContext.<anonymous> (file:///private/tmp/morph-before-s34/tests/rectify.test.js:87:14)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'AIMING',
+    expected: 'ZOOM',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/rectify.test.js:135:1
+✖ S3.4: hand zoom smoothing is symmetric, rate limited and quick to reverse (357.708375ms)
+  AssertionError [ERR_ASSERTION]: -0.08058088888582776 > 0.027499999999999997
+      at TestContext.<anonymous> (file:///private/tmp/morph-before-s34/tests/rectify.test.js:169:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests/rectify.test.js:181:1
+✖ S3.4: guide applies hand zoom once with log smoothing and ignores hand rotation (1.278875ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      'magnify',
+      0.97,
+  +   false
+  -   true
+    ]
+  
+      at TestContext.<anonymous> (file:///private/tmp/morph-before-s34/tests/rectify.test.js:200:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'magnify', 0.97, false ],
+    expected: [ 'magnify', 0.97, true ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests/rectify.test.js:214:1
+✖ S3.4: first-world UI strings no longer advertise gesture rotation (5.224542ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(!/wrist|转腕|Shift-drag/i.test(html))
+  
+      at TestContext.<anonymous> (file:///private/tmp/morph-before-s34/tests/rectify.test.js:216:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

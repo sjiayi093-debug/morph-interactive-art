@@ -1,6 +1,6 @@
 const words={
   aim:['Aim · Pinch to pull','瞄准花瓣 · 捏合拉伸'],pull:['Pinch & Pull','捏合并拉伸'],pair:['Pull Two Petals','双手拉伸'],
-  rotate:['Turn Your Wrist','转腕旋转'],zoom:['Spread to Zoom','双手缩放'],
+  zoom:['Spread to Zoom','双手缩放'],
   fist:['Make a Fist','握拳收拢'],bloom:['Open to Bloom','张手绽放'],
   wave:['Wave to Scatter','挥手散开'],gather:['Reassembling','银花重组']
 }
@@ -21,12 +21,19 @@ export function guide(input,world,pull,reduced){
   function apply(k,v){
     if(!free()||(world.intent==='AIMING'&&k!=='bloom'))return
     if(action[k](v)===false)return
+    if(k==='rotate'){until=0;return}
     label(k==='bloom'&&v<.13?'fist':k)
     if(k==='wave')until=performance.now()+1960
   }
   const hear=(name,fn)=>input.events.addEventListener(name,e=>fn(e.detail))
-  hear('rotationChange',d=>apply('rotate',d.roll?d.roll*1.65:d.dy))
-  hear('zoomChange',d=>apply('zoom',d.scale))
+  hear('rotationChange',d=>{if(d.source!=='hand')apply('rotate',d.dy)})
+  hear('zoomChange',d=>{
+    if(d.source!=='hand')return apply('zoom',d.scale)
+    if(free()&&world.intent==='ZOOM'){
+      world.magnify(d.scale,true)
+      label('zoom')
+    }
+  })
   hear('bloomChange',d=>apply('bloom',d.value))
   hear('wave',()=>apply('wave'))
   hear('inputReset',d=>{
@@ -56,7 +63,7 @@ export function guide(input,world,pull,reduced){
     if(Object.hasOwn(keys,key)){e.preventDefault();apply(...keys[key])}
   })
   const coarse=matchMedia('(pointer: coarse)')
-  const tips=['pull','rotate','fist','bloom','zoom','pair','wave']
+  const tips=['pull','fist','bloom','zoom','pair','wave']
   return function update(now){
     const live=camera.dataset.state==='open'||camera.dataset.state==='hidden'
     const zh=document.documentElement.lang!=='en'

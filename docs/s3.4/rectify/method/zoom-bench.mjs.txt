@@ -1,0 +1,188 @@
+// Synthetic two-hand zoom-out / zoom-in benchmark through real Gestures + couture.
+// usage: node zoom-bench.mjs <srcDir>
+import {pathToFileURL} from 'node:url'
+import path from 'node:path'
+const dir=process.argv[2]
+const mod=async f=>import(pathToFileURL(path.join(dir,'src',f)).href)
+const {Gestures}=await mod('gestures.js')
+const {couture}=await mod('couture.js')
+const {OrthographicCamera}=await import(pathToFileURL('/Users/user/Documents/AI-PM-Projects/morph-interactive-art/node_modules/three/build/three.module.js').href)
+
+function sample(x=.5,y=.45,amount=1,pinch=false,angle=0) {
+  const p=Array.from({length:21},()=>({x:1-x,y:y+.12,z:0}))
+  for(let j=0;j<4;j++){
+    const m=5+j*4
+    for(let i=0;i<4;i++){
+      const f=i/3
+      p[m+i]={x:1-x+.038*(j-1),y:y-(i===1?.042:i===2?.087*amount:i===3?.2*amount-.058:0),
+        z:-f*(1-amount)*.036}
+    }
+  }
+  p[4]=pinch?{...p[8]}:{x:1-x-(amount<.4?.024:.136),y:y+.015,z:0}
+  p[0].x+=Math.sin(angle)*.12
+  p[0].y=y+.12*Math.cos(angle)
+  return p
+}
+
+// mode: {gaps: array of [startFrame,endFrame) where one hand is missing, longGap: ms}
+function run({dropEvery=0,dropFrames=0,longGapAt=null,longGapMs=0,smoothDefeat=false}={}){
+  const camera=new OrthographicCamera(0,1672,0,-941,1,4000);camera.position.z=1800
+  const world=couture(camera,{space(){},cue(){},strike(){},release(){},tension(){}},{hidden:true},{hidden:true})
+  const log=[]
+  const g=new Gestures((type,d)=>log.push({type,...d}),{expressive:true,handRotation:false})
+  let lastHands=2
+  g.emit=(type,data={})=>{
+    const evt={source:'hand',...data}
+    log.push({type,...evt})
+    if(type==='intentChange')world.setIntent(evt.mode)
+    if(type==='zoomChange'&&world.intent==='ZOOM'&&!world.busy)world.magnify(evt.scale,true)
+  }
+  const frameMs=1000/29.4, renderMs=1000/60
+  const D0=.29,D1=.17 // half-separation in sample x units
+  const warm=800, outMs=2800, inMs=2800, total=warm+outMs+inMs+300
+  const dAt=t=>{
+    if(t<warm)return D0
+    if(t<warm+outMs)return D0+(D1-D0)*(t-warm)/outMs
+    if(t<warm+outMs+inMs)return D1+(D0-D1)*(t-warm-outMs)/inMs
+    return D0
+  }
+  const out=[],renders=[]
+  let frameIdx=0,nextFrame=0,lossStart=null,changes=0,handEvents=[]
+  longGapAt=longGapAt??null
+  for(let t=0;t<total;t+=renderMs){
+    // gesture frames at ~29.4 Hz
+    while(t>=nextFrame-1e-6){
+      const now=nextFrame
+      const d=dAt(now)
+      const a=sample(.5+d,.45),b=sample(.5-d,.45)
+      let present=[a,b]
+      let dropped=false,dropSide=null
+      if(longGapAt!==null && now>=warm+longGapAt && now<warm+longGapAt+longGapMs){present=[b];dropped=true;dropSide='a'}
+      else if(dropEvery && dropFrames && now>=warm && now<warm+outMs+inMs){
+        const k=Math.floor((now-warm)/frameMs)
+        if(k>0 && k%dropEvery<dropFrames){present=[b];dropped=true;dropSide='a'}
+      }
+      // The survivor b continues to move; use its current position.
+      const vis=g.frame({landmarks:present},now,640,480)
+      if(t>=warm-1 && frameIdx>=0){
+        out.push([+now.toFixed(1),+((2*d*640/480)).toFixed(4),vis.length,world.intent,changes,dropped?1:0,g.hands.length,g.baseline?1:0])
+        if(dropped&&!g._wasDropped)handEvents.push([+now.toFixed(1),'drop'])
+        if(!dropped&&g._wasDropped)handEvents.push([+now.toFixed(1),'return'])
+        g._wasDropped=dropped
+      }
+      const before=log.filter(e=>e.type==='zoomChange').length
+      if(before>changes){changes=before}
+      frameIdx++
+      nextFrame+=frameMs
+    }
+    world.update(t/1000,renderMs/1000)
+    renders.push([+t.toFixed(1),world.pose.zoom,world.intent])
+  }
+  const events=type=>log.filter(e=>e.type===type)
+  const zoomEv=events('zoomChange')
+  const renderedZoom=renders.map(r=>r[1])
+  // stall detection: during active phase, count render frames where |dlog zoom| < 0.0002 and target!=zoom not observable; measure longest constant stretch
+  let longestStall=0,cur=0,stalls=0
+  for(let i=1;i<renders.length;i++){
+    if(renders[i][0]<warm)continue
+    const dl=Math.abs(Math.log(renders[i][1]/renders[i-1][1]))
+    if(dl<0.0003){cur++;if(cur*renderMs>longestStall)longestStall=cur*renderMs}
+    else {if(cur*renderMs>=50)stalls++;cur=0}
+  }
+  const warmIdx=renders.findIndex(r=>r[0]>=warm)
+  const endZoom=renders.at(-1)[1]
+  const minZoom=Math.min(...renderedZoom),maxZoom=Math.max(...renderedZoom)
+  const minIdx=renderedZoom.indexOf(minZoom)
+  const tAtMin=renders[minIdx][0]
+  // expected geometric target at min: (span_min/span_0)^.72 = (D1/D0)^.72
+  const expectedMin=Math.pow(D1/D0,.72)
+  // count intent frames not ZOOM during active period while 2 hands visible in original trajectory
+  const nonZoom=out.filter(x=>x[0]>=warm&&x[0]<warm+outMs+inMs&&x[3]!=='ZOOM').length
+  const results={
+    scenario:{dropEvery,dropFrames,longGapAt,longGapMs},
+    frames:out.length,zoomChanges:zoomEv.length,intentEvents:events('intentChange').map(e=>e.mode),
+    trackingLost:events('trackingLost').length,inputReset:events('inputReset').length,
+    nonZoomFrames:nonZoom,
+    expectedMinZoom:+expectedMin.toFixed(4),displayedMinZoom:+minZoom.toFixed(4),displayedMaxZoom:+maxZoom.toFixed(4),endZoom:+endZoom.toFixed(4),
+    endLogError:+(Math.log(endZoom)).toFixed(4),
+    minAtMs:Math.round(tAtMin),stallEpisodes:stalls,longestStallMs:Math.round(longestStall),
+  }
+  return {results,out,renders,handEvents,zoomLog:zoomEv.length}
+}
+// Symmetric target smoothing: feed world.magnify directly with symmetric multiplicative target ramp
+function smoothing(){
+  const camera=new OrthographicCamera(0,1672,0,-941,1,4000);camera.position.z=1800
+  const world=couture(camera,{space(){},cue(){}},{hidden:true},{hidden:true})
+  const renderMs=1000/60
+  const res={}
+  // step response 1 -> 0.7 and 1 -> 1/0.7
+  for(const [name,target] of [['out_0.7',.7],['in_1.4286',1/.7]]){
+    const w=couture(camera,{space(){},cue(){}},{hidden:true},{hidden:true})
+    world.setIntent?.('ZOOM')
+    w.setIntent('ZOOM')
+    w.magnify(target,true)
+    let t95=null;const traj=[]
+    for(let i=1;i<=120;i++){
+      w.update(i*renderMs/1000,renderMs/1000)
+      const z=w.pose.zoom
+      traj.push(z)
+      const frac=Math.log(z)/Math.log(target)
+      if(t95===null&&frac>=.95)t95=i*renderMs
+    }
+    res[name]={t95:+t95.toFixed(1),overshoot:+(Math.max(...traj.map(z=>Math.log(z)/Math.log(target)))-1).toFixed(5),final:+traj.at(-1).toFixed(5)}
+  }
+  // symmetric multiplicative ramps 1 -> 0.62 over 1.5s, then reverse 0.62 -> 1 over 1.5s
+  {
+    const w=couture(camera,{space(){},cue(){}},{hidden:true},{hidden:true})
+    w.setIntent('ZOOM')
+    const traj=[],targets=[],N=90,A=.7
+    let prev=1,revDone=-1
+    for(let i=0;i<320;i++){
+      let target
+      if(i<=N)target=Math.pow(A,i/N)
+      else if(i<=2*N)target=Math.pow(A,1-(i-N)/N)
+      else target=1
+      w.magnify(target/prev,true)
+      prev=target
+      w.update(i*renderMs/1000,renderMs/1000)
+      traj.push(w.pose.zoom);targets.push(target)
+    }
+    const lag=i=>Math.log(targets[i]/traj[i])
+    res.ramp={framesOut:N,outLagAtEndMs:+(lag(N)).toFixed(4),outRelLagPct:+((Math.exp(lag(N))-1)*100).toFixed(2),
+      inLagAtEndMs:+(lag(2*N)).toFixed(4),inRelLagPct:+((Math.exp(lag(2*N))-1)*100).toFixed(2),
+      outLagAtHalfPct:+((Math.exp(lag(N/2))-1)*100).toFixed(2),inLagAtHalfPct:+((Math.exp(lag(N+N/2))-1)*100).toFixed(2),
+      displayedMin:+Math.min(...traj).toFixed(4),targetMin:A,
+      at2sAfterReverse:+traj[2*N+120].toFixed(4),final:+traj.at(-1).toFixed(5)}
+  }
+  // delayed sample / jump rate cap
+  {
+    const w=couture(camera,{space(){},cue(){}},{hidden:true},{hidden:true})
+    w.setIntent('ZOOM')
+    w.magnify(.65,true)
+    const z=[];for(let i=0;i<12;i++){w.update(i*renderMs/1000,renderMs/1000);z.push(+w.pose.zoom.toFixed(4))}
+    res.jumpTo065={firstFrames:z.slice(0,6),at200ms:+z[11]}
+    // 64ms late frame (clamped max dt in main.js)
+    const w2=couture(camera,{space(){},cue(){}},{hidden:true},{hidden:true})
+    w2.setIntent('ZOOM');w2.magnify(.65,true)
+    w2.update(.064,.064)
+    res.singleLateFrame64ms={zoom:+w2.pose.zoom.toFixed(4),stepLog:+Math.log(w2.pose.zoom).toFixed(4)}
+  }
+  return res
+}
+const scenarios=[
+  {name:'clean'},
+  {name:'drop1_every8',dropEvery:8,dropFrames:1},
+  {name:'drop2_every8',dropEvery:8,dropFrames:2},
+  {name:'drop3_every11',dropEvery:11,dropFrames:3},
+  {name:'drop2_every5',dropEvery:5,dropFrames:2},
+  {name:'long_gap_260ms',longGapAt:1400,longGapMs:260},
+]
+const report={dir}
+for(const s of scenarios){const r=run(s);report[s.name]=r.results}
+report.smoothing=smoothing()
+console.log(JSON.stringify(report,null,2))
+if(process.argv[3]){const fs=await import('node:fs');
+  const full={report,runs:{}}
+  for(const s of scenarios){const r=run(s);full.runs[s.name]={results:r.results,zoomFrames:r.out.length,renders:r.renders.filter((_,i)=>i%2===0),handEvents:r.handEvents}}
+  fs.writeFileSync(process.argv[3],JSON.stringify(full))
+}

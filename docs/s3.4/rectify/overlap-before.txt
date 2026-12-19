@@ -1,0 +1,10 @@
+Chrome 159.0.8154.108 ["ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",1440,810,2,2160,1215]
+live hint Pinch & Pull
+kind overlap url http://127.0.0.1:5174
+frames 600 two 600 slightlyBent 52 intentZoom 597 nearOverlap(<200px) 382 missingNearOverlap 0
+changes 563 minZoom 0.6502107516141262 maxZoom 1.1417157508409712 finalZoom 1.1359264041980648 expectedFromSpanRange 0.5455019571722285
+fps 60.003 p95ms 17.7 hz 29.927 rotationEvents 0 angle 0
+events [] hints ["Turn Your Wrist","Spread to Zoom","Aim · Pinch to pull","Spread to Zoom","Aim · Pinch to pull","Spread to Zoom","Aim · Pinch to pull","Spread to Zoom"]
+hidden ["hidden",2]
+cleanup [1,["ended"],true,1]
+blocked 1 errors []

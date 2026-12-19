@@ -49,7 +49,7 @@ if(!gl){
   const renderer=new T.WebGLRenderer({canvas,context:gl,alpha:true})
   const camera=new T.OrthographicCamera(0,1672,0,-941,1,4000)
   camera.position.z=1800
-  const world=couture(camera,audio,$('#tip1'),$('#tip2')),input=controls(canvas,{pullOnly:true,expressive:true})
+  const world=couture(camera,audio,$('#tip1'),$('#tip2')),input=controls(canvas,{pullOnly:true,expressive:true,handRotation:false})
   const pull=bindPull(input.events,world,audio,import.meta.env.DEV?()=>window.__morphPerf:null)
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden){pull.reset();audio.silence()}

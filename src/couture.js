@@ -160,17 +160,26 @@ export function couture(camera,sound,marker,second) {
   const clamp=T.MathUtils.clamp
   function freeze(){turn=angle;scale=zoom;open=bloom}
   function rotate(d){turn=angle+clamp(turn-angle+d,-.68,.68)}
-  function magnify(r){scale=clamp(scale*r,.65,2.2)}
+  let handZoom=false
+  function magnify(r,hand=false){
+    handZoom=hand
+    scale=clamp(scale*r,.65,2.2)
+  }
   function blossom(value){
     open=clamp(value,0,1)
     if(open<.12&&!reachedClosed){sound.cue('close');reachedClosed=true}
     if(open>.78&&reachedClosed){sound.cue('bloom');reachedClosed=false}
   }
-  function reset(){flight.clear();turn=0;angle=Math.atan2(Math.sin(angle),Math.cos(angle));open=scale=1;reachedClosed=false}
+  function reset(){handZoom=false;flight.clear();turn=0;angle=Math.atan2(Math.sin(angle),Math.cos(angle));open=scale=1;reachedClosed=false}
   function pose(dt) {
     const spin=clamp((turn-angle)*(1-Math.exp(-dt*17)),-dt*3.6,dt*3.6)
     angle+=spin
-    zoom+=(scale-zoom)*(1-Math.exp(-dt*15))
+    if(handZoom){
+      // Equal relative motion both ways. A short gap eases towards the last
+      // measured target. No extrapolation. Limit catch-up after a late sample.
+      const step=Math.log(scale/zoom)*(-Math.expm1(-dt/.042))
+      zoom*=Math.exp(clamp(step,-dt*1.65,dt*1.65))
+    }else zoom+=(scale-zoom)*(1-Math.exp(-dt*15))
     bloom+=clamp((open-bloom)*(1-Math.exp(-dt*8)),-1.65*dt,1.65*dt)
     if(Math.abs(bloom-open)<.0002)bloom=open
     const center=Math.max(smooth(0,.35,1-zoom),1-bloom,smooth(0,1,1-Math.cos(angle)))
