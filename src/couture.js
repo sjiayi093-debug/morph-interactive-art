@@ -47,7 +47,7 @@ function threads(scene) {
   }
 }
 
-export function couture(camera,sound,marker,second,gauge) {
+export function couture(camera,sound,marker,second) {
   const scene=new T.Scene(),surfaces=petals(silver)
   const pivot=new T.Group(),root=new T.Group()
   root.position.set(-570,570,0)
@@ -59,9 +59,8 @@ export function couture(camera,sound,marker,second,gauge) {
   let intent='IDLE',preview=null
   let plucks=0,charge=0,chargeTier=0,chargeIdle=0,chargeGlow=0,chargeCue=false
   let echoAge=99,echoStrength=0,echoMax=0,echoFade=0,burstCount=0
-  let ribbonActive=false,ribbonMax=0,circling=false,circleId=null,circleBoost=0,circleSettling=false
-  const pluckGate=new Map(),ribbonPoints=new Map(),circleState=new Map(),circleRearm=new Map()
-  const gaugeFg=gauge?.querySelector?.('.fg'),gaugePos={x:-1,y:-1,shown:false}
+  let ribbonActive=false,ribbonMax=0,circleLive=false,circleLastActive=0,circleDir=0,circleBoost=0,circleSettling=false
+  const pluckGate=new Map(),ribbonPoints=new Map(),circleState=new Map()
   const heartLocal=new T.Vector3(570,-570,0),lean={x:0,y:0,z:0,amount:0}
   const worldA=new T.Vector3(),worldB=new T.Vector3(),worldMid=new T.Vector3(),localMid=new T.Vector3(),probe=new T.Vector3()
   const viewW=()=>globalThis.innerWidth||1280,viewH=()=>globalThis.innerHeight||720
@@ -145,127 +144,107 @@ export function couture(camera,sound,marker,second,gauge) {
       if(ribbonMax>150)addCharge(.12)
     }
   }
-  // Pure index-finger circle (and mouse/touch drag fallback): the flower stays
-  // still while the finger draws. Only a complete, closed loop (~330 degrees
-  // returning to its start) triggers one automatic full turn to the front.
-  const CIRCLE_TURN=Math.PI*2*(330/360),CIRCLE_MAX=Math.PI*2*1.35
-  const CIRCLE_SHOW=.08,CIRCLE_IDLE=2400,CIRCLE_STEP=3.5,CIRCLE_GAIN=1
-  const CIRCLE_REARM=250,TAU=Math.PI*2
-  let circleDir=0
-  function endCircles(){
-    circling=false;circleId=null;circleDir=0
-  }
+  // Two-hand live circle (plus single-pointer mouse/touch fallback): while both
+  // index fingers trace same-direction circles in empty space, the flower
+  // turns live with the averaged angular motion. One hand alone never rotates.
+  // When the circling stops, the flower eases back to the exact front and can
+  // be used immediately for aiming/pinching with no waiting or re-arm pause.
+  const TAU=Math.PI*2,CIRCLE_GAIN=1
+  const CIRCLE_MIN_ARC=.12,CIRCLE_DECAY=450,CIRCLE_HOLD=240,CIRCLE_STOP=260,CIRCLE_STEP=3.5
   function cancelCircles(){
-    circleState.clear();circleRearm.clear();endCircles();circleBoost=0;circleSettling=false
+    circleState.clear();circleLive=false;circleSettling=false;circleBoost=0;circleDir=0
   }
-  function newTracker(){return {last:null,prev:null,start:null,startTime:0,length:0,accum:0,lastMove:performance.now()}}
-  function resetTracker(t,px,py,now){
-    t.prev=null;t.last={x:px,y:py};t.start={x:px,y:py};t.startTime=now;t.length=0;t.accum=0;t.lastMove=now
+  function decayed(t,now){
+    return t.arc*Math.exp(-Math.max(0,now-t.time)/CIRCLE_DECAY)
   }
-  function finishCircle(id,t,now,dir){
-    const k=Math.round(angle/TAU),nearFront=Math.abs(angle-k*TAU)<.05
-    const target=nearFront?(k+dir)*TAU:(dir>0?Math.ceil(angle/TAU-1e-6):Math.floor(angle/TAU+1e-6))*TAU
-    turn=target
-    circleSettling=true;circleBoost=1;circleDir=dir
-    circleState.delete(id)
-    circling=false;circleId=null
-    circleRearm.set(id,{still:now,last:{x:t.last.x,y:t.last.y}})
+  function liveRotate(delta,dir,now){
+    if(!delta)return false
+    // A fresh circle immediately continues from the current displayed angle.
+    if(circleSettling){circleSettling=false;turn=angle}
+    circleLive=true;circleLastActive=now;circleBoost=1;circleDir=dir
+    rotate(delta)
+    return true
+  }
+  function endLiveCircle(){
+    if(!circleLive)return
+    circleLive=false
+    circleState.clear()
+    const front=Math.round(angle/TAU)*TAU
+    if(Math.abs(front-angle)>.0012){turn=front;circleSettling=true;circleBoost=1}
+    else{angle=front;turn=front;circleSettling=false;circleBoost=0;circleDir=0}
   }
   function feedCircle(id,t,point){
     const W=viewW(),H=viewH(),px=point.x*W,py=point.y*H
     const now=performance.now()
-    if(!t.last){resetTracker(t,px,py,now);return false}
+    t.arc*=Math.exp(-Math.max(0,now-t.time)/CIRCLE_DECAY)
+    t.time=now
+    if(!t.last){t.last={x:px,y:py};t.lastMove=now;return false}
     const dx=px-t.last.x,dy=py-t.last.y,dist=Math.hypot(dx,dy)
     if(dist<CIRCLE_STEP)return false
-    if(dist>170){resetTracker(t,px,py,now);return false}
+    if(dist>170){t.prev=null;t.arc=0;t.last={x:px,y:py};t.lastMove=now;return false}
     const v={x:dx/dist,y:dy/dist}
-    if(!t.prev){t.prev=v;t.last={x:px,y:py};t.length+=dist;t.lastMove=now;return false}
+    if(!t.prev){t.prev=v;t.last={x:px,y:py};t.lastMove=now;return false}
     const cross=t.prev.x*v.y-t.prev.y*v.x,dot=t.prev.x*v.x+t.prev.y*v.y
     const turnDelta=Math.atan2(cross,dot)
-    if(Math.abs(turnDelta)>2.2){resetTracker(t,px,py,now);return false}
-    t.length+=dist
-    if(Math.abs(turnDelta)>=.012)t.accum+=turnDelta*CIRCLE_GAIN
-    t.prev=v;t.last={x:px,y:py};t.lastMove=now
-    const mag=Math.abs(t.accum)
-    if(mag>=CIRCLE_TURN){
-      const radius=t.length/mag,elapsed=now-t.startTime
-      const closure=Math.hypot(px-t.start.x,py-t.start.y)
-      const closeLimit=Math.max(22,radius*.22)
-      if(radius>=24&&radius<=190&&elapsed>=350&&elapsed<=3200&&closure<=closeLimit){
-        finishCircle(id,t,now,Math.sign(t.accum))
-        return true
+    if(Math.abs(turnDelta)>2.2){t.arc=0;t.prev=v;t.last={x:px,y:py};t.lastMove=now;return false}
+    let applied=false
+    if(Math.abs(turnDelta)>=.012){
+      t.arc+=turnDelta*CIRCLE_GAIN
+      t.lastTurn=now
+      const arcSign=Math.sign(t.arc),turnSign=Math.sign(turnDelta)
+      if(t.type==='pointer'){
+        if(Math.abs(t.arc)>=CIRCLE_MIN_ARC&&arcSign===turnSign)
+          applied=liveRotate(turnDelta*CIRCLE_GAIN,turnSign,now)
+      }else if(arcSign===turnSign&&Math.abs(t.arc)>=CIRCLE_MIN_ARC){
+        // Require exactly two hand trackers, both actively circling the same way.
+        const hands=[...circleState.values()].filter(x=>x.type==='hand')
+        if(hands.length===2&&!ribbonActive&&!slots.some(s=>s.held)&&!flight.active){
+          const other=hands[0]===t?hands[1]:hands[0]
+          const oa=decayed(other,now)
+          if(oa*arcSign>0&&Math.abs(oa)>=CIRCLE_MIN_ARC&&now-other.lastTurn<=CIRCLE_HOLD)
+            applied=liveRotate(turnDelta*CIRCLE_GAIN*.5,turnSign,now)
+        }
       }
-      if(mag>CIRCLE_MAX||radius>230||elapsed>3400)resetTracker(t,px,py,now)
     }
-    return false
+    t.prev=v;t.last={x:px,y:py};t.lastMove=now
+    return applied
   }
-  // Mouse / touch fallback: press and drag a full closed circle in empty space.
+  // Mouse / touch fallback: press and drag a circle in empty space.
   function circleDown(id,point){
     if(!point||ribbonActive||slots.some(s=>s.held))return false
-    circleRearm.delete(id)
-    circleState.set(id,newTracker())
+    circleState.set(id,{type:'pointer',last:null,prev:null,arc:0,time:performance.now(),lastTurn:performance.now(),lastMove:performance.now()})
     return true
   }
   function circleUp(id){
-    circleRearm.delete(id)
     const t=circleState.get(id)
     if(!t)return
     circleState.delete(id)
-    if(circleId===id)endCircles()
+    if(circleLive)endLiveCircle()
   }
   function circleReset(ids){
     if(ids){
-      for(const id of ids){
-        circleRearm.delete(id)
-        if(circleState.delete(id)&&circleId===id)endCircles()
-      }
+      for(const id of ids)circleState.delete(id)
+      if(circleLive)endLiveCircle()
     }else cancelCircles()
   }
   function circleMove(id,point){
     if(!point||ribbonActive)return
-    // After a completed turn, mouse/touch needs a fresh press (circleDown).
-    if(circleRearm.has(id))return
-    const t=circleState.get(id)
-    if(!t)return
+    let t=circleState.get(id)
+    if(!t){t={type:'pointer',last:null,prev:null,arc:0,time:performance.now(),lastTurn:performance.now(),lastMove:performance.now()};circleState.set(id,t)}
     feedCircle(id,t,point)
   }
   function circleLocked(){return false}
-  // Index finger: trace a complete closed circle in empty space. Petals and
-  // stamen hotspots always keep priority; until the loop closes nothing moves.
+  // Index finger: both hands must be pointing in empty space and circling the
+  // same way. A single hand accumulates nothing visible and never rotates.
   function indexCircle(id,point){
     if(!point)return 'none'
-    const now=performance.now(),W=viewW(),H=viewH()
     if(ribbonActive||slots.some(s=>s.held)||flight.active){circleState.delete(id);return 'none'}
-    if(slots.some(s=>s.hovered)){circleState.delete(id);circleRearm.delete(id);return 'petal'}
-    const rearm=circleRearm.get(id)
-    if(rearm){
-      const px=point.x*W,py=point.y*H
-      const moved=Math.hypot(px-rearm.last.x,py-rearm.last.y)>CIRCLE_STEP
-      // Moving fingers never count as a pause (even across a slow frame);
-      // only ~250 ms of stationary pointing events re-arms the next round.
-      if(moved){rearm.last={x:px,y:py};rearm.still=now;return 'blank'}
-      if(now-rearm.still<CIRCLE_REARM)return 'blank'
-      circleRearm.delete(id)
-    }
+    if(slots.some(s=>s.hovered)){circleState.delete(id);return 'petal'}
+    const now=performance.now()
     let t=circleState.get(id)
-    if(t&&now-t.lastMove>CIRCLE_IDLE){circleState.delete(id);t=undefined}
-    if(!t){t=newTracker();circleState.set(id,t)}
+    if(!t||t.type!=='hand'){t={type:'hand',last:null,prev:null,arc:0,time:now,lastTurn:now,lastMove:now};circleState.set(id,t)}
     feedCircle(id,t,point)
     return 'blank'
-  }
-  // Progress ring near the fingertip while a circle candidate is being drawn.
-  function paintGauge(){
-    let best=null,bestMag=CIRCLE_SHOW
-    for(const t of circleState.values()){
-      const mag=Math.abs(t.accum)
-      if(mag>=bestMag){best=t;bestMag=mag}
-    }
-    if(!gauge)return
-    if(!best){if(gaugePos.shown){gauge.hidden=true;gaugePos.shown=false}return}
-    const x=best.last.x,y=best.last.y,progress=Math.min(1,bestMag/CIRCLE_TURN)
-    if(gaugePos.x!==x||gaugePos.y!==y){gaugePos.x=x;gaugePos.y=y;gauge.style.transform=`translate3d(${x}px,${y}px,0)`}
-    if(gaugePos.shown!==true){gauge.hidden=false;gaugePos.shown=true}
-    if(gaugeFg)gaugeFg.style.strokeDashoffset=String(163.36*(1-progress))
   }
   function setIntent(next){
     if(next===intent)return
@@ -273,8 +252,8 @@ export function couture(camera,sound,marker,second,gauge) {
     // round; mouse/touch circles release through circleUp. Keep the residual
     // turn target so a drawn turn is never truncated while it settles.
     if(next!=='AIMING'){
-      circleState.clear();circleRearm.clear()
-      if(circling)endCircles()
+      circleState.clear()
+      if(circleLive)endLiveCircle()
     }
     if(!(circleSettling||circleBoost>.02)&&(next==='AIMING' || next==='ZOOM' || next==='READY' || next==='BLOOM'))turn=angle
     if(next==='AIMING')freeze()
@@ -296,7 +275,8 @@ export function couture(camera,sound,marker,second,gauge) {
       if(!h || h.uv.x<.14){picker.unlock();hover(null);return false}
       if(h.object.userData.motion.held){picker.unlock();hover(null);return false}
       for(const other of slots)if(other!==slot)other.detach(h.object)
-      endCircles();circleState.clear()
+      if(circleLive)endLiveCircle()
+      circleState.clear()
       freeze()
       h.object.worldToLocal(h.point)
       hit=h
@@ -400,7 +380,7 @@ export function couture(camera,sound,marker,second,gauge) {
   function reset(){
     handZoom=false;flight.clear();turn=0;angle=Math.atan2(Math.sin(angle),Math.cos(angle));open=scale=1;bloomVel=0;reachedClosed=false
     orbPrimed=false;prevBloom=1;suppressBurst=true;ribbonPoints.clear();ribbonActive=false;ribbonFx.clear();pluckGate.clear()
-    circleSettling=false;circleRearm.clear();cancelCircles()
+    circleSettling=false;circleLive=false;cancelCircles()
     charge=chargeGlow=0;chargeTier=0;chargeCue=false;chargeIdle=0;echoAge=99;echoStrength=0;lean.amount=0;lean.x=lean.y=lean.z=0
   }
   let prevBloom=1,orbPrimed=false,suppressBurst=false
@@ -506,8 +486,8 @@ export function couture(camera,sound,marker,second,gauge) {
         u.echoW.value=26+echoAge*62
       }
     }
+    if(circleLive&&performance.now()-circleLastActive>CIRCLE_STOP)endLiveCircle()
     ornaments.update(t,bloom,flying,{dt,burst:burstPulse})
-    paintGauge()
     for(const slot of slots)slot.refresh(t)
     const next=slots[0].candidate??slots[1].candidate
     if(preview && preview.object!==next?.object)preview.object.material.uniforms.preview.value.z=0
@@ -523,7 +503,7 @@ export function couture(camera,sound,marker,second,gauge) {
     get pose(){return {angle,zoom,bloom,open}},grab,move,release,hover,surfaces,
     pluckStamen,pluckReset,ribbonDown,ribbonMove,ribbonUp,circleDown,circleMove,circleUp,circleReset,indexCircle,circleLocked,
     get charge(){return charge},get charged(){return charge>=.999},get plucks(){return plucks},
-    get ribbonActive(){return ribbonActive},get circling(){return circleSettling||[...circleState.values()].some(t=>Math.abs(t.accum)>=CIRCLE_SHOW)},get circleDir(){return circleSettling?circleDir:0},get circleSettling(){return circleSettling},get ribbonOpacity(){return ribbonFx.opacity},
+    get ribbonActive(){return ribbonActive},get circling(){return circleLive||circleSettling},get circleDir(){return (circleLive||circleSettling)?circleDir:0},get circleSettling(){return circleSettling},get ribbonOpacity(){return ribbonFx.opacity},
     get orbLevel(){return orb.level},get burstAge(){return orb.age},get burstCount(){return burstCount},get echoStrength(){return echoFade},
     get stamenTips(){return stamenScreen()},
     get selected(){return slots[0].name??slots[1].name},

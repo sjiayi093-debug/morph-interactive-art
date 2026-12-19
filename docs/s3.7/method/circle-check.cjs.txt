@@ -12,14 +12,18 @@ await page.goto('http://127.0.0.1:5173/?inspect');await page.waitForFunction(()=
 await page.click('#menu');await page.click('#help');await page.waitForTimeout(150)
 const keysInfo=await page.evaluate(()=>{
  const panel=document.querySelector('#instructions'),btns=[...panel.querySelectorAll('[data-action="rotate"]')]
- return {note:[...panel.querySelectorAll('.gesture-note')].map(n=>({hidden:n.hidden,text:n.textContent})),keys:btns.map(b=>({step:b.dataset.step,label:b.getAttribute('aria-label'),title:b.title}))}
+ return {note:[...panel.querySelectorAll('.gesture-note')].map(n=>({hidden:n.hidden,text:n.textContent})),keys:btns.map(b=>({step:b.dataset.step,label:b.getAttribute('aria-label'),title:b.title})),gauge:!!document.querySelector('#circleGauge')}
 })
 const state=()=>page.evaluate(()=>({angle:+__couture.world.pose.angle.toFixed(5),circling:__couture.world.circling,settling:__couture.world.circleSettling,dir:__couture.world.circleDir,locks:__couture.world.locks.filter(Boolean),plucks:__couture.world.plucks,hint:document.querySelector('#hint').textContent,
- activeKeys:[...document.querySelectorAll('#instructions [data-action="rotate"].active')].map(b=>b.dataset.step),gauge:{hidden:document.querySelector('#circleGauge').hidden,dash:document.querySelector('#circleGauge .fg').style.strokeDashoffset}}))
-const waitSettled=async()=>{for(let i=0;i<140;i++){const s=await state();if(!s.settling)return s;await page.waitForTimeout(30)}throw Error('settle timeout')}
+ activeKeys:[...document.querySelectorAll('#instructions [data-action="rotate"].active')].map(b=>b.dataset.step)}))
 const res={keysInfo}
+console.log('keysInfo',JSON.stringify(keysInfo))
+assert.ok(res.keysInfo.note.some(n=>!n.hidden&&/食指|index finger|circle/i.test(n.text)),'rotate note visible/updated')
+assert.ok(res.keysInfo.keys.every(k=>/circle|画圈/i.test(k.label+' '+k.title)),'rotate keys labelled')
+assert.equal(res.keysInfo.gauge,false,'closed-circle progress gauge removed')
 const handRun=await page.evaluate(async()=>{
  const {input,world}=__couture
+ const TAU=Math.PI*2
  const wait=ms=>new Promise(r=>setTimeout(r,ms))
  function sample(x=.5,y=.45,amount=1,angle=0){
   const p=Array.from({length:21},()=>({x:1-x,y:y+.12,z:0}))
@@ -35,98 +39,104 @@ const handRun=await page.evaluate(async()=>{
   hand[4]={...hand[8],x:hand[8].x-.114*gap}
   return hand
  }
- const cx=.878,cy=.132,rpx=58,rx=rpx/innerWidth,ry=rpx/innerHeight
- const pt=(a,angle=0)=>pointing(cx+rx*Math.cos(a),cy+ry*Math.sin(a),angle)
+ const mk=(cx,cy,rpx=42)=>({cx,cy,rx:rpx/innerWidth,ry:rpx/innerHeight})
+ const A=mk(.92,.12),B=mk(.06,.10)
+ const pa=(c,i,n)=>pointing(c.cx+c.rx*Math.cos(i/n*Math.PI*2),c.cy+c.ry*Math.sin(i/n*Math.PI*2))
+ const pb=(c,i,n)=>pointing(c.cx+c.rx*Math.cos(-i/n*Math.PI*2),c.cy+c.ry*Math.sin(-i/n*Math.PI*2))
  let clock=performance.now()
- const feed=lm=>{clock+=34;return input.frame({landmarks:lm?[lm]:[]},clock,640,480)}
+ const feed=lms=>{clock+=34;return input.frame({landmarks:lms},clock,640,480)}
  const keys=()=>[...document.querySelectorAll('#instructions [data-action="rotate"]')].map(b=>b.classList.contains('active')?b.dataset.step:null).filter(Boolean)
- const gauge=()=>({hidden:document.querySelector('#circleGauge').hidden,dash:document.querySelector('#circleGauge .fg').style.strokeDashoffset})
- const pl0=world.plucks,steps=40
- const runLoop=async(dir,track)=>{
-  const mid=[]
-  for(let i=1;i<=steps;i++){
-   feed(pt(dir*i/steps*Math.PI*2));await wait(36)
-   if(track&&(i===12||i===20||i===28||i===35))mid.push([dir,i,+world.pose.angle.toFixed(4),world.circling,world.circleSettling,world.circleDir,keys().join(''),document.querySelector('#hint').textContent,gauge().hidden,gauge().dash])
-  }
-  return mid
+ const pl0=world.plucks
+ const singleTrace=[]
+ // single-hand full loop
+ for(let i=0;i<=40;i++){feed([pa(A,i,40)]);await wait(36);if(i%10===0)singleTrace.push([i,+world.pose.angle.toFixed(4),world.circling,keys().join(''),document.querySelector('#hint').textContent])}
+ const single={angle:+world.pose.angle.toFixed(4),circling:world.circling,keys:keys(),hint:document.querySelector('#hint').textContent,locks:world.locks.filter(Boolean)}
+ // clear single tracker by brief loss
+ feed([]);await wait(80)
+ // two-hand simultaneous clockwise loop
+ const pairTrace=[]
+ for(let i=0;i<=40;i++){
+  feed([pa(A,i,40),pa(B,i,40)]);await wait(36)
+  if(i===6||i===12||i===20||i===30||i===40)pairTrace.push([i,+world.pose.angle.toFixed(3),world.circling,world.circleDir,keys().join(''),document.querySelector('#hint').textContent])
  }
- const stationary=async n=>{for(let i=0;i<n;i++){feed(pt(0));await wait(36)}}
- // ---- first full clockwise loop ----
- feed(pt(0));await wait(36)
- const startLocks=world.locks.filter(Boolean)
- const mid=await runLoop(1,true)
- const afterDraw={angle:+world.pose.angle.toFixed(4),circling:world.circling,settling:world.circleSettling,dir:world.circleDir,keys:keys(),hint:document.querySelector('#hint').textContent,gauge:gauge()}
- await wait(70)
- const duringSettle={settling:world.circleSettling,angle:+world.pose.angle.toFixed(4),dir:world.circleDir,keys:keys(),hint:document.querySelector('#hint').textContent}
- // Immediately draw another loop without pause: must be ignored; then hold still to settle & re-arm.
- const secondMid=await runLoop(1,true)
- const afterSecond={angle:+world.pose.angle.toFixed(4),settling:world.circleSettling,dir:world.circleDir,keys:keys()}
- // stationary frames ~0.9s: settle finishes and 250ms pause re-arms
- await stationary(48)
- const settled1={angle:+world.pose.angle.toFixed(5),circling:world.circling,settling:world.circleSettling,keys:keys(),hint:document.querySelector('#hint').textContent,gauge:gauge()}
- // third loop after the pause: another full turn
- const third=await runLoop(1,false)
- const thirdState={settling:world.circleSettling,dir:world.circleDir,keys:keys()}
- await stationary(48)
- const settled2={angle:+world.pose.angle.toFixed(5),settling:world.circleSettling}
- // hand briefly missing clears re-arm, then counter-clockwise loop returns to front
- feed(null);await wait(80)
- const revStart=world.pose.angle
- const rev=await runLoop(-1,false)
- const revState={settling:world.circleSettling,dir:world.circleDir,keys:keys()}
- await stationary(48)
- const settled3={angle:+world.pose.angle.toFixed(5),settling:world.circleSettling,keys:keys()}
- return {startLocks,mid,afterDraw,duringSettle,secondMid,afterSecond,settled1,thirdState,settled2,revStart:+revStart.toFixed(4),revState,settled3,plucksDelta:world.plucks-pl0}
+ const pairMid={angle:+world.pose.angle.toFixed(3),circling:world.circling,dir:world.circleDir,keys:keys(),hint:document.querySelector('#hint').textContent,locks:world.locks.filter(Boolean)}
+ // hold both pointers still: live rotation should stop and settle back to front
+ let settleTrace=[]
+ for(let i=0;i<40;i++){feed([pa(A,0,1),pa(B,0,1)]);await wait(36);if(i%5===0)settleTrace.push([i,+world.pose.angle.toFixed(4),world.circling,world.circleSettling,keys().join('')]);if(!world.circleSettling&&i>8&&Math.abs(world.pose.angle-Math.round(world.pose.angle/TAU)*TAU)<1e-4)break}
+ const settled1={angle:+world.pose.angle.toFixed(5),circling:world.circling,settling:world.circleSettling,keys:keys(),hint:document.querySelector('#hint').textContent}
+ // no pause: immediately another paired clockwise loop from front -> turns again to next front
+ const frontBefore=world.pose.angle
+ for(let i=0;i<=40;i++){feed([pa(A,i,40),pa(B,i,40)]);await wait(36)}
+ for(let i=0;i<45;i++){feed([pa(A,0,1),pa(B,0,1)]);await wait(36);if(!world.circleSettling&&i>8&&Math.abs(world.pose.angle-Math.round(world.pose.angle/TAU)*TAU)<1e-4)break}
+ const settled2={angle:+world.pose.angle.toFixed(5),circling:world.circling,settling:world.circleSettling,delta:+(world.pose.angle-frontBefore).toFixed(4)}
+ // opposite directions: reset then both opposite -> no rotation
+ feed([]);await wait(80)
+ const beforeOpp=world.pose.angle
+ for(let i=0;i<=16;i++){feed([pa(A,i,40),pa(B,-i,40)]);await wait(36)}
+ const opposite={angle:+world.pose.angle.toFixed(4),before:+beforeOpp.toFixed(4),circling:world.circling,keys:keys()}
+ // one hand stops while other continues: reset then both start, then only hand1 continues
+ feed([]);await wait(80)
+ // reset world and input state as the UI reset does
+ input.resetHands('reset');world.reset();await wait(100)
+ const beforeOneStop=world.pose.angle
+ for(let i=0;i<=12;i++){feed([pa(A,i,40),pa(B,i,40)]);await wait(36)}
+ const turningOneStop=+world.pose.angle.toFixed(3)
+ let stoppedAt=null,angleAtStop=null
+ const held=pa(B,12,40)
+ for(let i=13;i<=60;i++){feed([pa(A,i,40),held]);await wait(36);if(stoppedAt===null&&!world.circling){stoppedAt=i;angleAtStop=world.pose.angle}}
+ for(let i=0;i<30;i++){feed([pa(A,0,1),held]);await wait(36)}
+ const oneStop={before:+beforeOneStop.toFixed(4),turning:turningOneStop,stoppedAt,angleAtStop:angleAtStop===null?null:+angleAtStop.toFixed(4),final:+world.pose.angle.toFixed(5),circling:world.circling,settling:world.circleSettling}
+ return {singleTrace,single,pairTrace,pairMid,settleTrace,settled1,settled2,opposite,oneStop,plucksDelta:world.plucks-pl0}
 })
 res.hand=handRun
-console.log('hand summary',JSON.stringify({startLocks:handRun.startLocks,afterDraw:handRun.afterDraw,duringSettle:handRun.duringSettle,mid:handRun.mid,secondMid:handRun.secondMid,afterSecond:handRun.afterSecond,settled1:handRun.settled1,thirdState:handRun.thirdState,settled2:handRun.settled2,revState:handRun.revState,settled3:handRun.settled3,plucksDelta:handRun.plucksDelta},null,1))
-assert.ok(res.keysInfo.note.some(n=>!n.hidden&&/画圈|circle/i.test(n.text)),'rotate note visible')
-assert.ok(res.keysInfo.keys.every(k=>/circle|画圈/i.test(k.label+' '+k.title)),'rotate keys labelled')
+console.log('hand',JSON.stringify({single:handRun.single,singleTrace:handRun.singleTrace,pairMid:handRun.pairMid,pairTrace:handRun.pairTrace,settled1:handRun.settled1,settled2:handRun.settled2,opposite:handRun.opposite,oneStop:handRun.oneStop,plucksDelta:handRun.plucksDelta},null,1))
 const h=handRun
-assert.deepEqual(h.startLocks,[])
-assert.ok(h.mid.every(m=>Math.abs(m[2])<1e-4),'flower stays still while drawing')
-assert.ok(h.mid.some(m=>m[3]===true&&m[8]===false&&m[9]!==''&&m[9]!=='163.36'),'progress gauge visible and filling while drawing')
-assert.ok(h.mid.every(m=>m[6]===''),'rotate key lights only when the automatic turn starts')
-assert.ok(h.mid.some(m=>m[7]==='Circle to Rotate'),'drawing hint shows Circle to Rotate')
-assert.equal(h.afterDraw.settling,true,'closing the loop starts the automatic turn')
-assert.equal(h.afterDraw.dir,1)
-assert.deepEqual(h.duringSettle.keys,['.52'],'right rotate key lights during clockwise turn')
+assert.ok(h.singleTrace.every(m=>m[1]===0&&m[2]===false&&m[3]===''&&m[4]!=='Circle to Rotate'),'single index finger never rotates or shows circle state')
+assert.equal(h.single.angle,0)
+assert.ok(h.pairMid.circling===true&&h.pairMid.dir===1,'two-hand same direction is live')
+assert.ok(h.pairTrace.find(m=>m[0]===12)[1]>.1,'live rotation starts before a full circle completes')
+assert.ok(h.pairTrace.find(m=>m[0]===20)[4]==='.52','right key lights during clockwise live turn')
+assert.equal(h.pairMid.hint,'Circle to Rotate')
+assert.deepEqual(h.pairMid.locks,[])
+assert.ok(Math.abs(h.settled1.angle-Math.round(h.settled1.angle/TAU)*TAU)<1e-4,`stop settles to front, got ${h.settled1.angle}`)
+assert.equal(h.settled1.circling,false)
+assert.ok(h.settled1.keys.length===0)
+assert.ok(Math.abs(h.settled2.angle-Math.round(h.settled2.angle/TAU)*TAU)<1e-4,`immediate next round settles to front, got ${h.settled2.angle}`)
+assert.ok(Math.abs(h.settled2.angle-h.settled1.angle)>5.5,'immediate next round turns another full circle without pause')
+assert.ok(Math.abs(h.opposite.angle-h.opposite.before)<.05&&h.opposite.circling===false&&h.opposite.keys.length===0,'opposite directions do not rotate')
+assert.ok(h.oneStop.turning>.15,'paired start rotated')
+assert.ok(h.oneStop.stoppedAt!==null,'one hand stopping ends live rotation')
+assert.ok(Math.abs(h.oneStop.final-Math.round(h.oneStop.final/TAU)*TAU)<1e-4,'front settle after one hand stops')
 assert.equal(h.plucksDelta,0)
-assert.ok(h.secondMid.filter(m=>m[1]>=35).every(m=>m[6]===''&&m[4]===false),'no new turn during blocked extra loop')
-assert.ok(Math.abs(h.settled1.angle-TAU)<1e-4,`first closed loop settles exactly to front 2π, got ${h.settled1.angle}`)
-assert.equal(h.settled1.circling,false);assert.equal(h.settled1.settling,false);assert.deepEqual(h.settled1.keys,[]);assert.equal(h.settled1.gauge.hidden,true)
-assert.equal(h.thirdState.settling,true,'after a stationary pause another closed loop turns')
-assert.equal(h.thirdState.dir,1)
-assert.ok(Math.abs(h.settled2.angle-2*TAU)<1e-4,`second closed loop turns another 2π, got ${h.settled2.angle}`)
-assert.equal(h.revState.settling,true)
-assert.equal(h.revState.dir,-1)
-assert.ok(Math.abs(h.settled3.angle-TAU)<1e-4,`counter-clockwise closed loop returns to front, got ${h.settled3.angle}`)
-// reset, mouse fallback, Shift-drag, wheel
+// reset, mouse fallback live rotation/auto front, Shift-drag, wheel
 await page.keyboard.press('Escape');await page.keyboard.press('0');await page.waitForTimeout(900)
 let rs=await state();res.afterReset=rs;assert.ok(Math.abs(rs.angle)<.05)
 await page.evaluate(()=>{__couture.input.resetHands('reset')});await page.waitForTimeout(250)
 const m=await page.evaluate(()=>({w:innerWidth,h:innerHeight}))
 const mcx=m.w*.88,mcy=m.h*.13,mr=52,mp=a=>[mcx+mr*Math.cos(a),mcy+mr*Math.sin(a)]
 await page.mouse.move(...mp(0));await page.mouse.down();await page.waitForTimeout(40)
-for(let i=1;i<=16;i++){await page.mouse.move(...mp(i/44*TAU));await page.waitForTimeout(24)}
-const duringPartial=await state();await page.mouse.up();await page.waitForTimeout(400)
-const afterPartial=await state();res.mousePartial={duringPartial,afterPartial}
-assert.ok(Math.abs(afterPartial.angle)<.001,'partial mouse arc does not rotate')
-await page.mouse.move(...mp(0));await page.mouse.down();await page.waitForTimeout(40)
-for(let i=1;i<=44;i++){await page.mouse.move(...mp(i/44*TAU));await page.waitForTimeout(24)}
-await page.waitForTimeout(60)
+let mouseMid=null
+for(let i=1;i<=44;i++){await page.mouse.move(...mp(i/44*TAU));await page.waitForTimeout(24);if(i===14)mouseMid=await state()}
 const duringMouse=await state()
-for(let i=1;i<=20;i++){await page.mouse.move(...mp(i/20*TAU));await page.waitForTimeout(24)}
-await page.mouse.up();await page.waitForTimeout(80)
-const afterMouseTurn=await state();const ms1=await waitSettled();res.mouse={duringMouse,afterMouseTurn,settled:ms1}
-assert.equal(duringMouse.settling,true)
-assert.ok(duringMouse.activeKeys.includes('.52'),'mouse auto turn lights right key')
-assert.ok(Math.abs(ms1.angle-TAU)<1e-4,`mouse closed circle settles to front 2π, got ${ms1.angle}`)
+// stop moving while holding: live stops and settles to front
+await page.waitForTimeout(700)
+const mouseSettled=await state()
+await page.mouse.up();await page.waitForTimeout(120)
+const afterMouseUp=await state()
+res.mouse={mouseMid,duringMouse,mouseSettled,afterMouseUp}
+assert.equal(mouseMid.circling,true,'mouse drag circle rotates live')
+assert.ok(mouseMid.angle>.1)
+assert.ok(mouseMid.activeKeys.includes('.52'),'mouse live rotation lights right key')
+assert.ok(Math.abs(mouseSettled.angle-Math.round(mouseSettled.angle/TAU)*TAU)<1e-4,`mouse stop settles to front, got ${mouseSettled.angle}`)
+assert.equal(mouseSettled.circling,false)
+// fresh press immediately works again
+const beforeSecond=mouseSettled.angle
 await page.mouse.move(...mp(0));await page.mouse.down();await page.waitForTimeout(40)
 for(let i=1;i<=44;i++){await page.mouse.move(...mp(i/44*TAU));await page.waitForTimeout(24)}
-await page.mouse.up();await page.waitForTimeout(80)
-const ms2=await waitSettled();res.mouse.second=ms2
-assert.ok(Math.abs(ms2.angle-2*TAU)<1e-4,`new mouse press turns another 2π, got ${ms2.angle}`)
+await page.waitForTimeout(700)
+const mouseSecond=await state();await page.mouse.up();res.mouse.second=mouseSecond
+assert.ok(Math.abs(mouseSecond.angle-beforeSecond)>5.5&&Math.abs(mouseSecond.angle-Math.round(mouseSecond.angle/TAU)*TAU)<1e-4,'new mouse press turns another full loop to front')
+// Shift-drag & wheel
 await page.keyboard.press('0');await page.waitForTimeout(700)
 const beforeShift=(await state()).angle
 await page.keyboard.down('Shift');await page.mouse.move(800,400);await page.mouse.down();await page.mouse.move(980,400,{steps:10});await page.mouse.up();await page.keyboard.up('Shift');await page.waitForTimeout(350)
@@ -136,7 +146,7 @@ await page.keyboard.press('0');await page.waitForTimeout(500)
 await page.mouse.move(800,400);await page.mouse.wheel(0,-160);await page.waitForTimeout(400)
 const z=await page.evaluate(()=>+__couture.world.pose.zoom.toFixed(3));res.wheelZoom=z;assert.ok(z>1.05)
 res.errors=errors;res.warnings=warnings
-console.log('summary',JSON.stringify({stillWhileDrawing:h.mid.every(m=>Math.abs(m[2])<1e-4),gaugeWhileDrawing:h.mid.filter(m=>m[8]===false).map(m=>[m[1],m[9]]),keysDuringTurn:h.duringSettle.keys,front1:h.settled1.angle,front2:h.settled2.angle,revFront:h.settled3.angle,mousePartial:afterPartial.angle,mouseSettled:ms1.angle,mouseSecond:ms2.angle,shiftDragDelta:res.shiftDragDelta,wheelZoom:z,errors,warnings}))
+console.log('summary',JSON.stringify({singleAngle:h.single.angle,pairMid:h.pairMid,pairSettled:h.settled1.angle,pairSettled2:h.settled2.angle,opposite:h.opposite.angle,oneStop:h.oneStop,mouseMid:{angle:mouseMid.angle,keys:mouseMid.activeKeys},mouseSettled:mouseSettled.angle,mouseSecond:mouseSecond.angle,shiftDragDelta:res.shiftDragDelta,wheelZoom:z,errors,warnings}))
 assert.deepEqual(errors,[]);assert.deepEqual(warnings,[])
 fs.writeFileSync('/tmp/morph-s35/circle-result.json',JSON.stringify(res,null,1))
 }finally{await browser.close()}

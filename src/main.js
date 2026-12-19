@@ -71,7 +71,7 @@ if(!gl){
   const camera=new T.OrthographicCamera(0,1672,0,-941,1,4000)
   camera.position.z=1800
   const worldList=[
-    couture(camera,audio,$('#tip1'),$('#tip2'),$('#circleGauge')),
+    couture(camera,audio,$('#tip1'),$('#tip2')),
     gaia(camera,audio),
     lumina(camera,audio)
   ]

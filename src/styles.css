@@ -157,11 +157,6 @@ aside>button{width:100%;text-align:left}
 .nudge,#instructions label{display:flex;align-items:center;justify-content:space-between}
 .nudge button.active{color:var(--accent);text-shadow:0 0 12px var(--accent),0 0 22px var(--accent)}.nudge button{transition:color .12s,text-shadow .12s}
 .gesture-note{font-size:12px!important;line-height:1.5;color:#cfd3e0!important;margin:10px 4px 6px!important}
-#circleGauge{position:fixed;left:0;top:0;width:68px;height:68px;margin:-34px 0 0 -34px;pointer-events:none;z-index:2;will-change:transform}
-#circleGauge svg{width:68px;height:68px;overflow:visible;transform:rotate(-90deg)}
-#circleGauge circle{fill:none;stroke-width:3;stroke-linecap:round}
-#circleGauge .bg{stroke:#ffffff26}
-#circleGauge .fg{stroke:var(--accent);stroke-dasharray:163.36;stroke-dashoffset:163.36;filter:drop-shadow(0 0 6px var(--accent))}
 .nudge{font-size:20px;border-block:1px solid #fff2}
 #instructions label{padding:10px 4px 0}
 #opening{accent-color:var(--accent);width:50%;height:32px}
