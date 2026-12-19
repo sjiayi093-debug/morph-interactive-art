@@ -1,3 +1,4 @@
+import {handForm,HandFormControl} from './handForm.js'
 // Coordinates used by consumers are normalized to the mirrored view.
 // Screen distances are measured in video-height units, independent of CSS size.
 export const defaults = { enter: .28, exit: .42, confirm: 2, grace: 150, jump: .34 }
@@ -27,6 +28,7 @@ export class Gestures {
     this.config={...defaults,...options}
     this.hands=[]
     this.serial=0
+    if(options.expressive)this.form=new HandFormControl()
   }
 
   release(hand) {
@@ -38,6 +40,7 @@ export class Gestures {
   reset(reason='reset') {
     for(const h of this.hands) this.release(h)
     if(this.hands.length) this.emit('trackingLost',{reason,ids:this.hands.map(h=>h.id)})
+    this.form?.reset()
     this.hands=[]
     this.baseline=null
     this.emit('inputReset',{reason})
@@ -127,9 +130,14 @@ export class Gestures {
       h.palmNormal=normal(world,h.side)
       h.angle=Math.atan2((p[0].x-p[9].x)*ratio,p[0].y-p[9].y)
       h.gap=gap
+      if(this.form)h.form=handForm(h)
       const data={id:h.id,point:h.index,thumb:h.thumb,hand:h}
       this.emit('pointerMove',data)
       if(dual) { this.release(h); continue }
+      if(this.form&&!h.pinched&&(h.form?.curled || this.form.active || (h.form&&h.form.amount<.42))){
+        h.count=0
+        continue
+      }
       const toggle=h.pinched ? gap>=this.config.exit : gap<=this.config.enter
       h.count=toggle?h.count+1:0
       if(h.count>=this.config.confirm) {
@@ -139,12 +147,23 @@ export class Gestures {
       } else if(h.pinched) this.emit('pinchMove',data)
     }
     if(dual) for(const h of this.hands) this.release(h)
+    if(this.form && (dual||!visible.length))this.form.reset()
     if(!visible.length || visible.length!==this.hands.length) {
       this.baseline=null
       return visible
     }
     const old=this.baseline
     const [a,b]=visible
+    if(this.form) {
+      const pinching=visible.some(h=>h.pinched||h.count||h.gap<.39)
+      const blocked=dual ? pinching||!visible.every(h=>h.form?.spread)
+        : a.pinched || (!this.form.active&&!a.form?.curled&&pinching)
+      if(blocked)this.form.reset()
+      if(blocked || (!dual && this.form.sample(a,this.emit))) {
+        this.baseline=null
+        return visible
+      }
+    }
     if(dual) {
       const span=distance(a.center,b.center,ratio)
       this.baseline={span}

@@ -45,9 +45,13 @@ function threads(scene) {
 
 export function couture(camera,sound,marker) {
   const scene=new T.Scene(),surfaces=petals(silver)
-  scene.add(...surfaces)
-  const ornaments=details(scene),picker=surfacePicker(camera,surfaces,ornaments.objects)
-  const drawThreads=threads(scene)
+  const pivot=new T.Group(),root=new T.Group()
+  root.position.set(-570,570,0)
+  pivot.add(root)
+  root.add(...surfaces)
+  scene.add(pivot)
+  const ornaments=details(root),picker=surfacePicker(camera,surfaces,ornaments.objects)
+  const drawThreads=threads(root)
   const delta=new T.Vector3(),end=new T.Vector3(),screen=new T.Vector3()
   let hit=null,hoverPoint=null,over=null,dirty=false,hoverTime=-1
   function hover(p) {
@@ -57,6 +61,8 @@ export function couture(camera,sound,marker) {
   function grab(p) {
     const h=picker.lock(p)
     if(!h || h.uv.x<.14){picker.unlock();hover(null);return false}
+    freeze()
+    h.object.worldToLocal(h.point)
     hit=h
     hover(null)
     h.object.userData.grip(h)
@@ -85,6 +91,31 @@ export function couture(camera,sound,marker) {
     if(marker.hidden)marker.hidden=false
     if(marker.classList.contains('pinched')!==held)marker.classList.toggle('pinched',held)
   }
+  let angle=0,zoom=1,bloom=1,turn=0,scale=1,open=1
+  let reachedClosed=false
+  const clamp=T.MathUtils.clamp
+  function freeze(){turn=angle;scale=zoom;open=bloom}
+  function rotate(d){turn=angle+clamp(turn-angle+d,-.68,.68)}
+  function magnify(r){scale=clamp(scale*r,.65,2.2)}
+  function blossom(value){
+    open=clamp(value,0,1)
+    if(open<.12&&!reachedClosed){sound.cue('close');reachedClosed=true}
+    if(open>.78&&reachedClosed){sound.cue('bloom');reachedClosed=false}
+  }
+  function reset(){turn=0;angle=Math.atan2(Math.sin(angle),Math.cos(angle));open=scale=1;reachedClosed=false}
+  function pose(dt) {
+    const spin=clamp((turn-angle)*(1-Math.exp(-dt*17)),-dt*3.6,dt*3.6)
+    angle+=spin
+    zoom+=(scale-zoom)*(1-Math.exp(-dt*15))
+    bloom+=clamp((open-bloom)*(1-Math.exp(-dt*8)),-1.65*dt,1.65*dt)
+    if(Math.abs(bloom-open)<.0002)bloom=open
+    const center=Math.max(smooth(0,.35,1-zoom),1-bloom,smooth(0,1,1-Math.cos(angle)))
+    const cx=(camera.left+camera.right)/2,cy=(camera.top+camera.bottom)/2
+    pivot.position.set(570+(cx-570)*center,-570+(cy+570)*center-(1-bloom)*136-46*smooth(0,.35,1-zoom),0)
+    pivot.rotation.y=angle
+    pivot.scale.setScalar(zoom)
+    sound.space(driftTime,zoom,spin/(dt||1))
+  }
   let driftTime=0,previous=0,driftRate=1
   function update(t,dt) {
     driftRate+=((hit?.object.userData.motion.held?0:1)-driftRate)*(1-Math.exp(-8*dt))
@@ -93,8 +124,9 @@ export function couture(camera,sound,marker) {
     camera.position.x=3.3*Math.sin(.47*driftTime)
     camera.position.y=4.6*Math.sin(.56*driftTime)
     camera.updateMatrixWorld()
-    for(const mesh of surfaces) mesh.userData.update(t,dt)
-    ornaments.update(t)
+    pose(dt)
+    for(const mesh of surfaces) mesh.userData.update(t,dt,bloom)
+    ornaments.update(t,bloom)
     if(dirty || (hoverPoint && t-hoverTime>.125)) {
       hoverTime=t
       over=hoverPoint?picker.pick(hoverPoint):null
@@ -110,9 +142,10 @@ export function couture(camera,sound,marker) {
       else if(distance===0)hit=null
     }
     drawThreads(hit,end,distance)
-    markerAt(motion?.held?end:over?.point,!!motion?.held)
+    markerAt(motion?.held?hit.object.localToWorld(end):over?.point,!!motion?.held)
   }
-  return {scene,update,grab,move,release,hover,surfaces,
+  return {scene,update,rotate,magnify,blossom,reset,freeze,
+    get pose(){return {angle,zoom,bloom,open}},grab,move,release,hover,surfaces,
     get selected(){return hit?.object.name??null},
     get distance(){return hit?.object.userData.motion.offset.length()??0},
     get hovered(){return over?.object.name??null}}

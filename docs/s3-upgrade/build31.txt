@@ -14,7 +14,7 @@ dist/assets/vision_wasm_module_internal-UfujEv7M.wasm  13,793.94 kB │ gzip: 3,
 dist/assets/index-BHtxJP2U.css                              9.48 kB │ gzip:     3.09 kB
 dist/assets/index-q2Q_VHN_.js                             583.55 kB │ gzip:   152.17 kB
 
-[plugin builtin:vite-reporter] 
+[plugin builtin:vite-reporter]
 (!) Some chunks are larger than 500 kB after minification. Consider:
 - Using dynamic import() to code-split the application
 - Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting

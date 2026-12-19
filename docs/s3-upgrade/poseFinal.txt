@@ -1,0 +1,15 @@
+bud { angle: 0, zoom: 1, bloom: 0, open: 0 }
+half { angle: 0, zoom: 1, bloom: 0.4995715659804491, open: 0.5 }
+wide { angle: 0, zoom: 0.650000018623863, bloom: 1, open: 1 }
+side {
+  angle: 1.5701702133732718,
+  zoom: 0.6500000000000002,
+  bloom: 1,
+  open: 1
+}
+back {
+  angle: 3.1421702146400747,
+  zoom: 0.6500000000000002,
+  bloom: 1,
+  open: 1
+}

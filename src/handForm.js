@@ -1,0 +1,43 @@
+// Use 3D joint extension and reach, normalized by palm length. Prefer the model's metric landmarks.
+const unit=x=>Math.min(1,Math.max(0,x))
+function extension(p,i,r,w) {
+  const m=p[i],j=p[i+1],tip=p[i+3]
+  const a=(j.x-m.x)*r,b=j.y-m.y,c=(j.z-m.z)*r
+  const x=(tip.x-j.x)*r,y=tip.y-j.y,z=(tip.z-j.z)*r
+  const den=Math.hypot(a,b,c)*Math.hypot(x,y,z)
+  if(den<1e-10)return NaN
+  const straight=unit(((a*x+b*y+c*z)/den+.52)/1.42)
+  const reach=Math.hypot((tip.x-(p[0].x+p[9].x)*.5)*r,tip.y-(p[0].y+p[9].y)*.5,
+    (tip.z-(p[0].z+p[9].z)*.5)*r)/w
+  return .24*straight+.76*unit((reach-.45)/1.14)
+}
+export function handForm(h){
+  const metric=h.world?.length===21,p=metric?h.world:h.points,r=metric?1:h.ratio
+  const w=Math.hypot((p[0].x-p[9].x)*r,p[0].y-p[9].y,(p[0].z-p[9].z)*r)
+  if(w<1e-6)return null
+  const a=extension(p,5,r,w),b=extension(p,9,r,w),c=extension(p,13,r,w),d=extension(p,17,r,w)
+  const amount=(a+b+c+d)/4
+  if(!Number.isFinite(amount))return null
+  return {amount,curled:(b+c+d)/3<.34&&a<.43,spread:Math.min(a,b,c,d)>.59&&amount>.78}
+}
+
+export class HandFormControl {
+  reset(){this.id=null;this.closed=0;this.opened=0;this.active=false}
+  sample(hand,emit){
+    if(this.id!==hand.id){this.reset();this.id=hand.id}
+    const f=hand.form
+    if(!f){this.reset();return false}
+    if(!this.active){
+      this.closed=f.curled&&f.amount<.30?this.closed+1:0
+      if(this.closed<4)return !!this.closed
+      this.active=true
+      this.value=0
+    }
+    const goal=unit((f.amount-.29)/.57)
+    if(Math.abs(goal-this.value)>.024 || goal===1 || goal===0)this.value=goal
+    emit('bloomChange',{value:this.value})
+    this.opened=this.value>.97?this.opened+1:0
+    if(this.opened>=4)this.reset()
+    return true
+  }
+}

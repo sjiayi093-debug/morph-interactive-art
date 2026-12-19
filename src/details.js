@@ -35,6 +35,10 @@ export function details(scene) {
     return m
   }
   add(filament([V(574,575,-29),V(546,773,-80),V(357,1060,-158),V(177,1650,-216)],29,42,polished))
+  // A tapered calyx overlaps the cut end of the stem when viewed from behind.
+  bead(570,570,-44,62,77,-.24)
+  bead(548,573,-51,31,70,.57)
+  bead(600,562,-37,32,72,-.61)
   // Nest the tapered stamens in the fold just behind the raised front lip.
   bead(575,567,66,43,57,-.43)
   const pistils=[[655,242,14,105,-9],[699,294,15,83,0],[717,345,12,69,8],[634,339,7,63,6],[638,401,7,51,11]]
@@ -54,14 +58,17 @@ export function details(scene) {
     const m=bead(x,y,z,w,h,angle)
     drops.push({m,x,y,z,angle,rate:.76+.17*cos(2.2*drops.length)})
   }
-  return {objects,update(t) {
+  return {objects,update(t,open=1) {
     for(let i=0;i<sway.length;i++){
+      sway[i].scale.setScalar(.39+.61*open)
+      sway[i].position.z=(74+i*4)*open
       sway[i].rotation.z=.032*sin((.72+.04*i)*t+i*.87)+.009*sin(.49*t+i)
       sway[i].rotation.x=.024*cos(.77*t+i*.87)
     }
     for(let i=0;i<drops.length;i++) {
       const {m,x,y,z,angle,rate}=drops[i],a=t*rate+i*1.78
-      m.position.set(x+10*sin(a*.74)+4*cos(a),-y+16*cos(a),z+47*sin(a))
+      const reach=.69+.31*open
+      m.position.set(570+(x-570)*reach+10*sin(a*.74)+4*cos(a),-475+(475-y)*reach+16*cos(a),z+47*sin(a))
       m.rotation.set(.17*sin(a),.22*cos(a*.64),angle+.19*sin(a*.8))
     }
   }}

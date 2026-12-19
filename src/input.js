@@ -3,7 +3,7 @@ import {Gestures} from './gestures.js'
 
 // Mouse/touch owns the scene from down to up. Camera tracking resumes
 // from a fresh pose so movement made during a drag is never replayed.
-export function controls(canvas,{pullOnly=false}={}) {
+export function controls(canvas,{pullOnly=false,expressive=false}={}) {
   const pose={x:0,y:0,roll:0,scale:1}
   const shown={...pose}
   let mode=0
@@ -30,7 +30,7 @@ export function controls(canvas,{pullOnly=false}={}) {
   function emit(name,data) {
     events.dispatchEvent(new CustomEvent(name,{detail:data}))
   }
-  const gestures=new Gestures(emit)
+  const gestures=new Gestures(emit,{expressive})
   events.addEventListener('rotationChange',({detail:d})=>{
     if(pullOnly) return
     pose.x+=d.dx
@@ -73,13 +73,19 @@ export function controls(canvas,{pullOnly=false}={}) {
     const [a,b]=active.values()
     return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)
   }
+  let orbit=false
+  if(expressive)canvas.onwheel=e=>{
+    e.preventDefault()
+    if(!active.size)emit('zoomChange',{source:'wheel',scale:Math.exp(-Math.max(-90,Math.min(90,e.deltaY))*.0024)})
+  }
   canvas.onpointerdown=e=>{
-    if(e.button!==0 || active.size>=(pullOnly?1:2)) return
+    if(e.button!==0 || active.size>=(pullOnly&&!expressive?1:2)) return
     if(!active.size) resetHands('pointer')
     else emit('pinchEnd',pointerData(active.values().next().value))
     canvas.setPointerCapture(e.pointerId)
     active.set(e.pointerId,e)
-    if(active.size===1) emit('pinchStart',pointerData(e))
+    orbit=expressive&&(e.shiftKey||active.size>1)
+    if(active.size===1&&!orbit) emit('pinchStart',pointerData(e))
   }
   canvas.onpointermove=e=>{
     const last=active.get(e.pointerId)
@@ -96,6 +102,7 @@ export function controls(canvas,{pullOnly=false}={}) {
       if(before>10 && span()>10) emit('zoomChange',{...data,scale:span()/before})
       return
     }
+    if(orbit){emit('rotationChange',{...data,dy:(e.clientX-last.clientX)*.008});return}
     emit('pinchMove',data)
     if(!pullOnly) emit('rotationChange',{...data,dx:(e.clientY-last.clientY)*.009,dy:(e.clientX-last.clientX)*.009,roll:0})
   }
@@ -104,6 +111,7 @@ export function controls(canvas,{pullOnly=false}={}) {
   }
   function end(e) {
     if(!active.delete(e.pointerId)) return
+    if(active.size&&expressive)return
     if(active.size) emit('pinchStart',pointerData(active.values().next().value))
     else emit('pinchEnd',pointerData(e))
   }

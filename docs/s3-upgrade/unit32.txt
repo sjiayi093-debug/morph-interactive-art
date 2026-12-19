@@ -1,0 +1,28 @@
+✔ synthetic 21 points: fist confirmation, continuous bloom, latch and pinch exclusion (1.164667ms)
+✔ synthetic: rotation and zoom exclusion, restored hand rebases (0.778375ms)
+✔ 3D CPU mesh: half bloom holds, sounds cross thresholds once, bounded zoom and 360 turn (237.725ms)
+✔ synthetic: pinch hysteresis, scale normalization, repeat guard (3.3505ms)
+✔ synthetic: brief loss, expiry, safety release and fresh baseline (0.365167ms)
+✔ synthetic: two hands lock rotation, order swaps, distance and single-hand reset (0.498541ms)
+✔ synthetic: reject jumps and NaN, suppress jitter, cap trail, direction normal (1.31475ms)
+✔ synthetic: turn across ±π, no release duplication on reset (0.23925ms)
+✔ synthetic: hand, mouse and two-touch gestures share one pose and never fight (3.125292ms)
+✔ synthetic: smoothing follows elapsed time and converges with no overshoot (0.910583ms)
+✔ synthetic: wrist advances between detections, then freezes on missing input (1.163959ms)
+✔ synthetic: two hands update scale on successive draws, switch without residual zoom (0.342875ms)
+✔ synthetic: pinch events are not delayed by pose smoothing (0.39925ms)
+✔ synthetic: hidden preview only advances the tip, unhide reuses points and resets bones (0.097458ms)
+✔ S3 real meshes, synthetic gesture: single local pull, stable root, repeat grab, finite normals and exact return (239.635041ms)
+✔ S3 synthetic: one pinch cannot acquire a missed surface or switch petals (0.894125ms)
+✔ S3 synthetic: bounded travel, small overshoot and exact rest at 30/60/120 Hz (2.619333ms)
+✔ S3 synthetic: sound is opt-in, sustained tension never retriggers, mute is immediate (0.813833ms)
+✔ S3 synthetic: S2 recognition stays active, a missing frame releases without relatching, second touch ignored (0.975625ms)
+✔ S3 synthetic geometry: nearest visible hit, occlusion, real vertex changes and fixed-depth drag (2.10425ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 20
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 341.58475
