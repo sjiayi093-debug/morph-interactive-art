@@ -172,6 +172,8 @@ if(!gl){
     refreshWorldUI()
     updateGuide(performance.now())
   }
+  $('#rebirth').onclick=()=>{if(activeIndex===1)hub.world.rebirth()}
+  $('#gaiaCore').onclick=()=>{if(activeIndex===1)hub.world.magnify((hub.world.pose.zoom>2.1?1:2.45)/hub.world.pose.zoom)}
   $('#gaiaNight').onclick=()=>{if(activeIndex===1)hub.world.toggleNight()}
   $('#clearLinks').onclick=()=>{if(activeIndex===1&&!hub.busy)hub.world.paths.clear()}
   $('#left').onclick=()=>setWorld(activeIndex-1)

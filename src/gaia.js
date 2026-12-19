@@ -1,3 +1,4 @@
+import {nucleus} from './gaiaCrystal.js'
 import {holds} from './gaiaHolds.js'
 import {celestial} from './gaiaPaths.js'
 import * as T from 'three'
@@ -14,7 +15,39 @@ export function gaia(camera,sound){
   pivot.add(orbit)
   const layers=sphereLayers(orbit)
   const space=sky(scene,pivot,silver(.05,.27,0))
-  const paths=celestial(orbit,layers.uniforms,sound)
+  const annotations=new T.Group()
+  orbit.add(annotations)
+  const paths=celestial(annotations,layers.uniforms,sound)
+  const core=nucleus(pivot)
+  let phase=0,cooldown=0,resolved=false,inside=0
+  const ease=(x,a,b)=>T.MathUtils.smoothstep(x,a,b)
+  function rebirth(){
+    if(owner||busy||cooldown>0)return false
+    freeze()
+    gate.reset()
+    phase=0;busy=true;resolved=false;cooldown=7
+    sound.crystal?.('gatherCore')
+    return true
+  }
+  function evolve(t,dt){
+    cooldown=Math.max(0,cooldown-dt)
+    if(busy){
+      phase+=dt
+      if(phase>=2.85&&!resolved){sound.crystal?.('resolve');resolved=true}
+      if(phase>=4.65){phase=0;busy=false;pause()}
+    }
+    const split=ease(phase,.62,2.16)-ease(phase,2.56,4.62)
+    const gather=ease(phase,0,.53)-ease(phase,.53,1.36)
+    inside=ease(zoom,1.8,2.39)*(1-ease(phase,0,.64)+ease(phase,4.06,4.65))
+    layers.uniforms.fracture.value=split
+    layers.uniforms.collapse.value=gather
+    layers.uniforms.inside.value=inside
+    annotations.visible=split<.08
+    space.track.material.opacity=.84*(1-.87*split)
+    space.halo.visible=split<.28
+    space.node.visible=split<.28
+    core(t,Math.max(inside,split))
+  }
   const local=new T.Vector3(),inverse=new T.Quaternion()
   const gate=holds()
   let night=0,nightTarget=0,hovered='',hoverUntil=0
@@ -29,6 +62,7 @@ export function gaia(camera,sound){
     if(busy||owner){gate.reset();return}
     const event=gate.sample(hands,time)
     if(event==='night')toggleNight()
+    if(event==='rebirth')rebirth()
   }
   let now=0,owner=null,hint='',until=0
   function signal(key,hold=1.3){hint=key;until=now+hold}
@@ -111,6 +145,7 @@ export function gaia(camera,sound){
     turn=angle;tiltTarget=tilt
   }
   function reset(){
+    busy=false;phase=cooldown=0
     cancel();space.reset();nightTarget=night=0;paths.clear();until=0
     turn=angle=tilt=tiltTarget=idle=0
     scale=zoom=1
@@ -143,7 +178,7 @@ export function gaia(camera,sound){
     return spin/(dt||1)
   }
   function update(t,dt){
-    now+=dt
+    if(!busy)now+=dt
     layers.uniforms.clock.value=now
     paths.update(now)
     const spin=pose(dt,t-prev)
@@ -153,11 +188,13 @@ export function gaia(camera,sound){
     layers.uniforms.night.value=night
     if(hovered&&now>hoverUntil&&!owner){space.aim(null);hovered=''}
     space.update(t,dt)
+    evolve(t,dt)
     sound.space?.(t,zoom,spin)
   }
   return {
-    id:'gaia',scene,update,paths,space,gate,sample,toggleNight,get night(){return night},press,point,move,release,cancel,surface,orbit,pivot,
-    get hint(){return owner?.ring?'ring':gate.single?'holdNight':now<until?hint:paths.pending?'pendingLink':null},rotate,drag,magnify,reset,freeze,setIntent,cancelFlight(){},
+    id:'gaia',scene,update,paths,space,gate,sample,toggleNight,rebirth,
+    get phase(){return phase},get inside(){return inside},get fracture(){return layers.uniforms.fracture.value},get night(){return night},press,point,move,release,cancel,surface,orbit,pivot,
+    get hint(){return busy?'rebirth':gate.armed?'unfold':gate.dual?'twoFists':owner?.ring?'ring':gate.single?'holdNight':now<until?hint:paths.pending?'pendingLink':inside>.45?'core':null},rotate,drag,magnify,reset,freeze,setIntent,cancelFlight(){},
     get intent(){return intent},get busy(){return busy},get opening(){return 1},
     get pose(){return {angle,zoom,bloom:1,tilt}},
     hasPull:false,handRotation:true,tips:['gaiaRotate','gaiaZoom'],baseHint:'gaiaDrag'

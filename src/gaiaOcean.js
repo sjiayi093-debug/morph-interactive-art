@@ -1,9 +1,12 @@
+import {cutGlobe} from './gaiaCrystal.js'
 import * as T from 'three'
 
 // UV zero is the date line. The stored channels are numeric heights, never albedo.
 export const globeVertex=`
 uniform sampler2D terrain;
-uniform float t;
+uniform float t,fracture,collapse;
+attribute vec3 shard,bary;
+varying vec3 B;
 varying vec3 P,N;
 varying vec2 U;
 void main(){
@@ -12,7 +15,22 @@ void main(){
   N=normalMatrix*P;
   vec3 relief=texture2D(terrain,U).rgb;
   float lift=dot(relief,vec3(2.7,4.8,4.1));
-  gl_Position=projectionMatrix*modelViewMatrix*vec4(position+lift*P,1.);
+  B=bary;
+  vec3 pt=position+lift*P;
+  if(fracture>0. || collapse>0.){
+    float seed=fract(sin(dot(shard,vec3(12.8,78.2,36.3)))*439.42);
+    float k=smoothstep(seed*.13,1.,fracture);
+    vec3 axis=normalize(shard.yzx+vec3(.4,-.26,.57));
+    float angle=k*(seed-.5)*3.7;
+    vec3 delta=pt-shard*373.;
+    vec3 twist=delta*cos(angle)+cross(axis,delta)*sin(angle)+axis*dot(axis,delta)*(1.-cos(angle));
+    vec3 center=shard*(373.+k*(64.+132.*seed)-collapse*37.);
+    float a=k*(.39+.71*seed);
+    center.xz=mat2(cos(a),sin(a),-sin(a),cos(a))*center.xz;
+    pt=center+twist*(1.-k*.34);
+    N=normalMatrix*normalize(mix(P,normalize(shard+axis*.7),k));
+  }
+  gl_Position=projectionMatrix*modelViewMatrix*vec4(pt,1.);
 }`
 const studio=`
 float band(float x,float size){return exp2(-x*x/(size*size));}
@@ -33,7 +51,8 @@ vec3 film(float p){return .5+.5*cos(p+vec3(0.,2.1,4.2));}
 `
 export const globeFragment=`
 uniform sampler2D terrain;
-uniform float t,night,inside,clock;
+uniform float t,night,inside,clock,fracture,collapse;
+varying vec3 B;
 uniform vec4 pulses[3];
 uniform mat3 normalMatrix;
 varying vec3 P,N;
@@ -115,7 +134,11 @@ void main(){
       col+=wave*mix(vec3(.2,.76,1.),vec3(.84,.9,1.),land);
     }
   }
-  gl_FragColor=vec4(col,.97-.18*f);
+  float edge=1.-smoothstep(.0,.046,min(B.x,min(B.y,B.z)));
+  col+=vec3(.43,.78,1.)*(edge*.78*fracture+.24*collapse);
+  col+=fracture*vec3(.08,.12,.19);
+  float alpha=(.97-.18*f)*(1.-inside*(.96-.51*pow(f,.55)));
+  gl_FragColor=vec4(col,alpha);
 }`
 const glassVertex=`
 varying vec3 N,P;
@@ -125,7 +148,7 @@ void main(){
   gl_Position=projectionMatrix*modelViewMatrix*vec4(P,1.);
 }`
 const glassFragment=`
-uniform float t;
+uniform float t,fracture,inside;
 varying vec3 N,P;
 ${studio}
 void main(){
@@ -143,16 +166,17 @@ void main(){
   col+=vec3(.63,.77,.93)*streak+vec3(.38,.52,.83)*band(f-.96,.041)*(.16+.93*glint);
   float alpha=.011+(.48+.42*glint)*pow(f,2.5)+.54*caustic+.69*streak;
   col+=streak*vec3(.36,.31,.29);
-  gl_FragColor=vec4(col,min(alpha,.96));
+  gl_FragColor=vec4(col,min(alpha,.96)*(1.-smoothstep(.02,.55,fracture))*(1.-.78*inside));
 }`
 export function sphereLayers(parent){
   const terrain=typeof document!=='undefined'?new T.TextureLoader().load('/gaia-relief.png'):new T.Texture()
   terrain.wrapS=T.RepeatWrapping
   terrain.anisotropy=4
-  const uniforms={clock:{value:0},pulses:{value:Array.from({length:3},()=>new T.Vector4(0,0,0,-100))},terrain:{value:terrain},t:{value:0},night:{value:0},inside:{value:0}}
-  const skin=new T.Mesh(new T.SphereGeometry(370,480,256),
+  const uniforms={fracture:{value:0},collapse:{value:0},clock:{value:0},pulses:{value:Array.from({length:3},()=>new T.Vector4(0,0,0,-100))},terrain:{value:terrain},t:{value:0},night:{value:0},inside:{value:0}}
+  const skin=new T.Mesh(cutGlobe(),
     new T.ShaderMaterial({vertexShader:globeVertex,fragmentShader:globeFragment,uniforms,transparent:true,depthWrite:true}))
   skin.renderOrder=2
+  skin.frustumCulled=false
   const glassMaterial=new T.ShaderMaterial({vertexShader:glassVertex,fragmentShader:glassFragment,
     uniforms,transparent:true,depthWrite:false})
   const glass=new T.Mesh(new T.SphereGeometry(384,192,112),glassMaterial)

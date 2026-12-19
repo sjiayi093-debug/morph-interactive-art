@@ -1,0 +1,8 @@
+S4.4 Crystal Rebirth + Crystal Core Chrome QA (S4.4 final QA, 1440x810 Chrome 159)
+before: links=1 pose angle=0 zoom=1 tilt=0 ring=[-1.215,0,0.278]
+rebirth click: phase 0.73 fracture 0.015 busy true hint "Crystal Rebirth"
+split: phase 2.27 fracture 1.0 busy true -> screenshot docs/s4/s44-explode.jpg
+after: phase 0 fracture 0 busy false links=1 angle=0 zoom=1 tilt=0 ring identical -> docs/s4/s44-reformed.jpg
+core button: zoom 2.45 inside 1.0 hint "Crystal Core" -> docs/s4/s44-core.jpg
+core button again: zoom 1 inside 0 hint "Drag to Rotate · Scroll to Zoom"
+errors [] warnings []

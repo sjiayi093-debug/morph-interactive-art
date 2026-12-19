@@ -1,0 +1,54 @@
+{
+ "btnVisible": true,
+ "before": {
+  "count": 1,
+  "angle": 0,
+  "zoom": 1,
+  "tilt": 0,
+  "ring": [
+   -1.215,
+   0,
+   0.278
+  ]
+ },
+ "p1": {
+  "phase": 0.73,
+  "fracture": 0.015,
+  "inside": 0,
+  "busy": true,
+  "hint": "Crystal Rebirth"
+ },
+ "p2": {
+  "phase": 2.27,
+  "fracture": 1,
+  "busy": true,
+  "hint": "Crystal Rebirth"
+ },
+ "after": {
+  "count": 1,
+  "angle": 0,
+  "zoom": 1,
+  "tilt": 0,
+  "ring": [
+   -1.215,
+   0,
+   0.278
+  ],
+  "fracture": 0,
+  "phase": 0,
+  "busy": false,
+  "hint": "Celestial Link"
+ },
+ "core": {
+  "zoom": 2.45,
+  "inside": 1,
+  "hint": "Crystal Core"
+ },
+ "surface": {
+  "zoom": 1,
+  "inside": 0,
+  "hint": "Drag to Rotate · Scroll to Zoom"
+ },
+ "errors": [],
+ "warnings": []
+}
