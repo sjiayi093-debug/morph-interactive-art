@@ -3,7 +3,7 @@
   "note": [
    {
     "hidden": false,
-    "text": "Rotate: point both index fingers and trace same-direction circles in empty space — the flower turns only while both hands circle and eases to the front when you stop (the matching rotate key lights while turning), or tap the keys. One index finger alone does not turn it."
+    "text": "Rotate: point both index fingers and trace same-direction circles anywhere on the flower — the flower turns only while both hands circle and eases to the front when you stop (the matching rotate key lights while turning), or tap the keys. One index finger alone does not turn it."
    }
   ],
   "keys": [
@@ -68,7 +68,7 @@
   "pairTrace": [
    [
     6,
-    0.565,
+    0.53,
     true,
     1,
     ".52",
@@ -76,7 +76,7 @@
    ],
    [
     12,
-    1.502,
+    1.499,
     true,
     1,
     ".52",
@@ -84,7 +84,7 @@
    ],
    [
     20,
-    2.732,
+    2.706,
     true,
     1,
     ".52",
@@ -92,7 +92,7 @@
    ],
    [
     30,
-    4.329,
+    4.302,
     true,
     1,
     ".52",
@@ -100,7 +100,7 @@
    ],
    [
     40,
-    5.875,
+    5.86,
     true,
     1,
     ".52",
@@ -108,7 +108,7 @@
    ]
   ],
   "pairMid": {
-   "angle": 5.875,
+   "angle": 5.86,
    "circling": true,
    "dir": 1,
    "keys": [
@@ -120,21 +120,21 @@
   "settleTrace": [
    [
     0,
-    5.9497,
+    5.9415,
     true,
     false,
     ".52"
    ],
    [
     5,
-    6.0443,
+    6.1461,
     true,
     true,
     ".52"
    ],
    [
     10,
-    6.2726,
+    6.2771,
     true,
     true,
     ".52"
@@ -162,7 +162,7 @@
   "oneStop": {
    "before": 0,
    "turning": 1.502,
-   "stoppedAt": 40,
+   "stoppedAt": 38,
    "angleAtStop": 0,
    "final": 0,
    "circling": false,
@@ -182,7 +182,7 @@
  },
  "mouse": {
   "mouseMid": {
-   "angle": 1.53137,
+   "angle": 1.52621,
    "circling": true,
    "settling": false,
    "dir": 1,
@@ -194,7 +194,7 @@
    ]
   },
   "duringMouse": {
-   "angle": 5.81071,
+   "angle": 5.81025,
    "circling": true,
    "settling": false,
    "dir": 1,

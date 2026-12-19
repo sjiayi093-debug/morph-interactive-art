@@ -1,0 +1,50 @@
+{
+ "hoverA": 7,
+ "hoverB": 3,
+ "hoverS": 9,
+ "single": {
+  "angle": 0,
+  "circling": false,
+  "keys": [],
+  "hovered": null,
+  "plucks": 0
+ },
+ "mid": {
+  "angle": 1.775,
+  "circling": true,
+  "dir": 1,
+  "keys": [
+   ".52"
+  ],
+  "hovered": null,
+  "hint": "Circle to Rotate",
+  "locks": [],
+  "plucks": 0
+ },
+ "settled": {
+  "angle": 6.28319,
+  "circling": false,
+  "settling": false,
+  "keys": [],
+  "plucks": 0,
+  "lockCount": 0
+ },
+ "stamenMid": {
+  "angle": 7.941,
+  "circling": true,
+  "keys": [
+   ".52"
+  ],
+  "plucks": 0,
+  "hint": "Circle to Rotate"
+ },
+ "stamenPluck": 0,
+ "stamenEnd": {
+  "angle": 12.56637,
+  "circling": false,
+  "plucks": 1,
+  "keys": []
+ },
+ "errors": [],
+ "warnings": []
+}

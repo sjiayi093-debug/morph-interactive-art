@@ -150,7 +150,7 @@ export function couture(camera,sound,marker,second) {
   // When the circling stops, the flower eases back to the exact front and can
   // be used immediately for aiming/pinching with no waiting or re-arm pause.
   const TAU=Math.PI*2,CIRCLE_GAIN=1
-  const CIRCLE_MIN_ARC=.12,CIRCLE_DECAY=450,CIRCLE_HOLD=240,CIRCLE_STOP=260,CIRCLE_STEP=3.5
+  const CIRCLE_MIN_ARC=.12,CIRCLE_DECAY=400,CIRCLE_HOLD=200,CIRCLE_STOP=220,CIRCLE_STEP=3.5
   function cancelCircles(){
     circleState.clear();circleLive=false;circleSettling=false;circleBoost=0;circleDir=0
   }
@@ -168,7 +168,6 @@ export function couture(camera,sound,marker,second) {
   function endLiveCircle(){
     if(!circleLive)return
     circleLive=false
-    circleState.clear()
     const front=Math.round(angle/TAU)*TAU
     if(Math.abs(front-angle)>.0012){turn=front;circleSettling=true;circleBoost=1}
     else{angle=front;turn=front;circleSettling=false;circleBoost=0;circleDir=0}
@@ -239,12 +238,24 @@ export function couture(camera,sound,marker,second) {
   function indexCircle(id,point){
     if(!point)return 'none'
     if(ribbonActive||slots.some(s=>s.held)||flight.active){circleState.delete(id);return 'none'}
-    if(slots.some(s=>s.hovered)){circleState.delete(id);return 'petal'}
     const now=performance.now()
     let t=circleState.get(id)
     if(!t||t.type!=='hand'){t={type:'hand',last:null,prev:null,arc:0,time:now,lastTurn:now,lastMove:now};circleState.set(id,t)}
     feedCircle(id,t,point)
     return 'blank'
+  }
+  // True while the two-hand circle gesture owns the pointers: live rotation, or
+  // two aiming hands that are both moving right now. Used to pause pluck/hover.
+  function circleEngaged(){
+    if(circleLive)return true
+    const now=performance.now()
+    const hands=[...circleState.values()].filter(x=>x.type==='hand')
+    return hands.length===2&&hands.every(t=>now-t.lastMove<=220)
+  }
+  function circleRecent(){
+    if(circleLive)return true
+    const now=performance.now()
+    return [...circleState.values()].some(x=>x.type==='hand'&&now-x.lastMove<=220)
   }
   function setIntent(next){
     if(next===intent)return
@@ -501,7 +512,7 @@ export function couture(camera,sound,marker,second) {
     get busy(){return flight.active},get superbusy(){return flight.active&&flight.isSuper},cancelFlight:flight.clear,
     get opening(){return bloom},
     get pose(){return {angle,zoom,bloom,open}},grab,move,release,hover,surfaces,
-    pluckStamen,pluckReset,ribbonDown,ribbonMove,ribbonUp,circleDown,circleMove,circleUp,circleReset,indexCircle,circleLocked,
+    pluckStamen,pluckReset,ribbonDown,ribbonMove,ribbonUp,circleDown,circleMove,circleUp,circleReset,indexCircle,circleLocked,circleEngaged,circleRecent,
     get charge(){return charge},get charged(){return charge>=.999},get plucks(){return plucks},
     get ribbonActive(){return ribbonActive},get circling(){return circleLive||circleSettling},get circleDir(){return (circleLive||circleSettling)?circleDir:0},get circleSettling(){return circleSettling},get ribbonOpacity(){return ribbonFx.opacity},
     get orbLevel(){return orb.level},get burstAge(){return orb.age},get burstCount(){return burstCount},get echoStrength(){return echoFade},

@@ -84,7 +84,7 @@ if(!gl){
   }
   function attachWorld(index){
     if(activePull){activePull.dispose();activePull=null}
-    if(index===0)activePull=bindPull(input.events,worldList[0],audio,import.meta.env.DEV?()=>window.__morphPerf:null)
+    if(index===0)activePull=bindPull(input.events,worldList[0],audio,import.meta.env.DEV?()=>window.__morphPerf:null,()=>input.hands)
   }
   attachWorld(0)
   const hub={

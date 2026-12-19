@@ -1,6 +1,6 @@
-start [2,["apron","fan"],1,[[1,0.18000000000000005,true],[2,0.5679999999999998,true]]]
-pair [2,["apron","fan"],1,[[1,0.06000000000000005,true],[2,0.832,true]]]
-lost left [1,[null,"fan"],1,[[1,0.06000000000000005,true],[2,0.832,true]]]
+start [2,["fan","apron"],1,[[1,0.18000000000000005,true],[2,0.5679999999999998,true]]]
+pair [2,["fan","apron"],1,[[1,0.06000000000000005,true],[2,0.832,true]]]
+lost left [1,["fan",null],1,[[1,0.06000000000000005,true],[2,0.832,true]]]
 scattered true
 returned true
 errors []

@@ -122,3 +122,10 @@
 - 本人先提出“改成单手食指画圈不动，两手食指同时画圈的时候才动才旋转”，经讨论确认：取消完整闭合一圈标准与同步完成时间差；两手同时同向画圈过程中实时旋转；选择方案 A（停止后自动回正停正面、但取消正面暂停/再起手等待）；保留鼠标/触屏单指拖动画圈备用；移除闭合进度环。
 - 实现：`couture.js` 改为每手时间窗弧量检测（`CIRCLE_MIN_ARC .12`、`CIRCLE_DECAY 450ms`、`CIRCLE_HOLD 240ms`、`CIRCLE_STOP 260ms`、`CIRCLE_STEP 3.5px`），仅当两个 hand 跟踪器同时同向活跃且其余玩法未占用时，按 `0.5×turnDelta` 各手平均驱动 `liveRotate`（最高 7.2 rad/s，`circleDir` 驱动按键高亮）；单手指针不驱动；非 hand 指针保留单指针实时备用；停手/一手退出/停指/捏合等由 `endLiveCircle` 把 `turn` 设到最近 2π 整数倍并 `circleSettling` 平滑归位，停稳无 pause 门控，新画圈可立即从当前角度接管；删除 `circleRearm`、`paintGauge`、`#circleGauge`、`gauge` 参数；帮助文案更新。
 - 调试保留：曾因衰减常数用秒值（0.3）而 `performance.now()` 为毫秒导致弧量几乎逐帧清零、旋转只有一半速率；另将 `CIRCLE_DECAY` 改为 450ms、`CIRCLE_HOLD` 240ms、`CIRCLE_STOP` 260ms 以容忍慢帧。测试与 Chrome/回归证据见 `docs/s3.7`（51 项测试、643.73 kB 构建、单手恒 0、双手同向实时转、右键高亮、停手回正 6.28319、立即下一轮 12.56637、反向不转、一手停回正 0、鼠标备用回正、错误警告空）。未新增依赖/插件/费用，未改其他世界。
+
+### S3.7 最终修订：任意位置双手画圈（不要求空白处） · 2026-12-19
+
+- 本人要求「两个手画圈，伸出食指画圈就好，不要非得是在空白处在任意位置 其他不变」；复述并确认后（「执行」）实施：取消空白区/悬停花瓣中止限制；画圈优先于花瓣预选与花蕊拨弦，停止后恢复；主动捏合/握拳/缩放/银丝桥/挥散等仍优先；单手与所有其它行为不变。
+- 实现：`couture.js` `indexCircle` 移除 `slots.some(s=>s.hovered)` 中止；新增 `circleEngaged()`（live 或两只手 tracker 都近期移动 ≤220ms）与 `circleRecent()`；`endLiveCircle` 不清空跟踪器；`CIRCLE_HOLD=200`、`CIRCLE_STOP=220`、`CIRCLE_DECAY=400`。`bindPull.js` 调整食指 `pointerMove` 顺序：先 `indexCircle` 再以 `circleEngaged()` 或（场上两只手 + `circleRecent()`）判定旋转占有指针→跳过 `pluckStamen`/预选并清空 hover；非瞄准手 `circleUp`；`main.js` 传入 `()=>input.hands`；帮助文案改为「在花朵任意位置 / anywhere on the flower」。
+- 保留的调试失败：初版花蕊区起圈首帧因第二手 tracker/aiming 尚未更新且 `missing` 过滤导致误拨 1 次，改为按场上手数（含重捕获中的手）+ `circleRecent()` 首帧即抑制后解决；单元测试一手停后 70 帧窗口不足以等完回正，延长到 130 帧后稳定。
+- 证据 `docs/s3.7`：51 项测试、644.03 kB 构建、空白基线 Chrome 全过、任意位置专项（花瓣/花蕊画圈实时转、过程 plucks=0、不抓取、停下回正、停后拨弦恢复）、feature/gesture/worlds 与边界/双拉/散开/场景/正式包回归全过；未新增依赖/插件/费用，未改其他世界。

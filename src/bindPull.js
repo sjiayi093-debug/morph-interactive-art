@@ -1,6 +1,7 @@
 // A missed pinch stays a miss until release. Each tracked identity has its own lock.
-export function bindPull(events,world,sound,measure) {
+export function bindPull(events,world,sound,measure,handsFn) {
   const owners=new Map(),listeners=new Map()
+  const handCount=()=>{try{return (handsFn?.()||[]).length}catch{return 0}}
   function on(type,fn) {
     const listen=e=>fn(e.detail)
     listeners.set(type,listen)
@@ -49,19 +50,24 @@ export function bindPull(events,world,sound,measure) {
   on('pointerMove',d=>{
     if(owners.has(d.id)||world.busy)return
     // Open palms zoom or turn. Do not spend two full mesh picks per camera frame.
+    const aiming=d.source!=='hand'||!!d.hand?.aiming
     const pointing=d.source!=='hand'||d.hand?.aiming||world.intent==='AIMING'
-    // A locked index-finger circle owns the pointer until it ends or idles out.
-    if(d.source==='hand'&&pointing&&!owners.size&&world.circleLocked?.(d.id)){
-      if(world.indexCircle(d.id,d.point)==='circle'){world.hover(null,d.id);return}
+    // Track each aiming index finger first so two-hand circling works anywhere on
+    // the flower; a hand that stops aiming drops out and ends the pair at once.
+    if(d.source==='hand'&&!owners.size){
+      if(aiming)world.indexCircle?.(d.id,d.point)
+      else world.circleUp?.(d.id)
+    }
+    // While both aiming hands are moving in a circle, rotation owns the pointers:
+    // pause petal preselection and stamen plucking so circling over the flower
+    // never misfires them. They resume as soon as the circling stops.
+    if(!owners.size&&(world.circleEngaged?.()||(d.source==='hand'&&handCount()>=2&&world.circleRecent?.()))){
+      world.hover(null,d.id)
+      return
     }
     // A pointing finger over a stamen tip plucks the harp instead of picking a petal.
     if(pointing&&!owners.size&&world.pluckStamen?.(d.point,d.id)){
       world.circleUp?.(d.id)
-      world.hover(null,d.id)
-      return
-    }
-    // Pure index finger tracing a circle in empty space turns the flower.
-    if(d.source==='hand'&&pointing&&!owners.size&&world.indexCircle?.(d.id,d.point)==='circle'){
       world.hover(null,d.id)
       return
     }

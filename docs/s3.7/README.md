@@ -1,14 +1,15 @@
 # S3.7 · 双手食指同向同时画圈实时旋转（单手不动，停下自动回正）
 
-2026-12-19。最终版本（本人确认「A，同方向，可以，执行」）。历程：实时纯食指画圈（正常使用误触发）→ 完整闭合圆确认（本人觉得标准过严）→ **双手食指同向同时画圈时实时旋转，单手食指画圈完全不动；停止画圈后自动平滑回到正面并停住，到正面无需暂停等待即可立即开始下一轮**。仅第一世界 Liquid Couture；Gaia/Lumina 与其他功能不变；无新增依赖、插件、素材或费用；已移除闭环进度环 UI。
+2026-12-19。最终版本（本人确认「A，同方向，可以，执行」；后续再确认「伸出食指画圈就好，不要非得是在空白处，在任意位置，其他不变」）。历程：实时纯食指画圈（正常使用误触发）→ 完整闭合圆确认（本人觉得标准过严）→ **双手食指同向同时画圈时实时旋转，单手食指画圈完全不动；停止画圈后自动平滑回到正面并停住，到正面无需暂停等待即可立即开始下一轮**。仅第一世界 Liquid Couture；Gaia/Lumina 与其他功能不变；无新增依赖、插件、素材或费用；已移除闭环进度环 UI。
 
 ## 最终交互规则
 
+- **位置不限**：两只手可在屏幕/花朵**任意位置**画圈（包括花瓣、花蕊、花朵中心），不再要求空白处，也不会因指尖经过或停在花瓣/花蕊上而取消画圈。两手画圈优先于花瓣预选和花蕊拨弦：只要两手都在画圈，暂停预选/拨弦；停止画圈后立即恢复。
 - **单手食指画圈：完全无效**。不旋转、不显示进度环/旋转键高亮/「画圈旋转」提示，食指只做正常瞄准、预选、花蕊拨弦；花保持不动。
 - **双手食指同向同时画圈：实时旋转**
-  - 必须同时检测到两只手，且两只手都伸出食指（现有指向判定）、都在空白处（不悬停花瓣/花蕊热点）。
+  - 必须同时检测到两只手，且两只手都伸出食指（`hand.aiming` 指向判定）；位置不限。
   - 两手各自独立累计“近期转动弧”：每次指尖移动方向变化 ≥0.012 rad 才计入；单帧/单段方向突变 >2.2 rad 或位移 >170 px 重置候选；每只手需要有同向近期累计 ≥0.12 rad（约 1–2 帧画圈动作即达到）才视为正在画圈；弧量按 450 ms 时间常数衰减，且 240 ms 内必须仍在转动才保持活跃（停手/直线移动会迅速退出）。
-  - **两手必须方向相同**：都顺时针 → 正向；都逆时针 → 反向；一顺一逆不转；任意一只手停止、停指、松手、离开画面、碰到花瓣/花蕊、捏合、握拳、散开、失焦或重置，立即停止实时旋转并进入回正。
+  - **两手必须方向相同**：都顺时针 → 正向；都逆时针 → 反向；一顺一逆不转；任意一只手停止、停指、松手、离开画面、捏合、握拳、散开、失焦或重置，立即停止实时旋转并进入回正。单手捏住花瓣/银丝桥/挥散/绽放仍优先并终止画圈。
   - 旋转量取两手每帧转角增量平均（`0.5×deltaA + 0.5×deltaB`）：两手各画满一圈 → 花转约一整圈；速度跟随手势，最高 7.2 rad/s。旋转中对应方向 `↶`/`↷` 键点亮、底部显示「画圈旋转 / Circle to Rotate」。
   - **同步要求**：不等待完整闭合或整圈，两手各自刚进入画圈状态（约 1–2 帧，约 30–70 ms）即开始共同驱动；任一时刻都必须两只手同时保持活跃同向画圈，没有宽松的“完成时间差”窗口。实际摄像头若难以完全同步，可在阈值 `CIRCLE_MIN_ARC` / `CIRCLE_HOLD` 微调。
 - **停止画圈后自动回正停住（方案 A，无暂停等待）**
@@ -16,14 +17,15 @@
   - **取消原来的正面暂停/再起手等待**：停稳到正面后马上就可以再次双手画圈开始下一轮，无需保持静止 0.25 秒或重新起手。
   - 若回正动画尚未结束就再次双手同向画圈，会直接从当前显示角度继续实时旋转。
 - **鼠标/触屏备用保留**：在空白处按住鼠标/单指拖动画圈时，与旧的备用路径一致可实时旋转（单指针即可，顺时针/逆时针，幅度/方向门槛同上）；松开或停止拖动约 260 ms 后自动回正到最近正面，下一轮重新按下（或继续拖动）无需停顿即可再转。其他空白点击/直线拖动不旋转；Shift 拖动旋转、滚轮/双指缩放、右上角旋转键、键盘不变。
-- **保护优先级**：悬停花瓣/花蕊热点、拨弦、捏合拉伸、握拳绽放、双掌缩放、银丝桥、挥散、失焦、手丢失、重置均优先并清除双手画圈状态；不会抓花瓣或拨花蕊。
+- **保护优先级**：两手同时画圈期间（`circleEngaged`/`circleRecent` + 两手在场）旋转优先，暂停花瓣预选高亮与花蕊拨弦（首帧起同样生效），停止画圈约 0.2 秒后自动恢复预选/拨弦；主动捏合拉伸、握拳绽放、双掌缩放、银丝桥、挥散、失焦、手丢失、重置仍优先并终止画圈；单片手/普通指向的预选与拨弦完全不变。
 - **帮助与界面**：右上角手势帮助旋转键 `↶ ↷` 的 `title`/`aria-label` 继续含「食指画圈 / circle with index finger」；说明更新为「旋转：双手同时伸出食指在空白处同方向画圈，只有两手都在画圈时银花才实时旋转，停下后自动回到正面（旋转时对应旋转键点亮）；单手食指不旋转，也可直接点按旋转键。」；首段与底部提示同步更新。原闭合进度环 `#circleGauge` 及其 CSS/JS 已移除。
 
 ## 实现位置
 
-- `src/couture.js`：`circleState` 每手/指针跟踪器（`type:'hand'|'pointer'`、`prev`、`last`、`arc`、`lastTurn`、`time`）；`feedCircle` 实时弧量/方向判定与 `liveRotate`（平均两手增量、取消回正切换实时）；`endLiveCircle`（停在最近正面，`circleSettling`/`circleBoost`）；`update` 中 `CIRCLE_STOP=260ms` 无实时转动触发回正；`indexCircle` 仅食指空白处喂轨迹（单手不旋转、不显示），`circleDown/Move/Up/Reset` 保留鼠标/触屏备用；`circleReset`/`setIntent`/`grab`/`cancelCircles` 协调；移除 `circleRearm`、`paintGauge`、`gauge` 参数。常量：`CIRCLE_MIN_ARC .12`、`CIRCLE_DECAY 450ms`、`CIRCLE_HOLD 240ms`、`CIRCLE_STOP 260ms`、`CIRCLE_STEP 3.5px`、`CIRCLE_GAIN 1`。
-- `src/main.js`：`couture(camera,audio,$('#tip1'),$('#tip2'))` 去掉 gauge 参数；hub 暴露 `circling`（实时或回正中）、`circleDir`（仅旋转/回正中非零）。
-- `index.html` / `src/styles.css`：移除 `#circleGauge`；更新 Couture 帮助首段、旋转说明与底部 `.gesture-note` 文案。
+- `src/couture.js`：`indexCircle` 移除 `hovered` 花瓣中止，允许任意位置画圈；新增 `circleEngaged`/`circleRecent`；`endLiveCircle` 不清空跟踪器以平滑续转；`circleState` 每手/指针跟踪器（`type:'hand'|'pointer'`、`prev`、`last`、`arc`、`lastTurn`、`time`）；`feedCircle` 实时弧量/方向判定与 `liveRotate`（平均两手增量、取消回正切换实时）；`endLiveCircle`（停在最近正面，`circleSettling`/`circleBoost`）；`update` 中 `CIRCLE_STOP=260ms` 无实时转动触发回正；`indexCircle` 仅食指空白处喂轨迹（单手不旋转、不显示），`circleDown/Move/Up/Reset` 保留鼠标/触屏备用；`circleReset`/`setIntent`/`grab`/`cancelCircles` 协调；移除 `circleRearm`、`paintGauge`、`gauge` 参数。常量：`CIRCLE_MIN_ARC .12`、`CIRCLE_DECAY 450ms`、`CIRCLE_HOLD 240ms`、`CIRCLE_STOP 260ms`、`CIRCLE_STEP 3.5px`、`CIRCLE_GAIN 1`。
+- `src/main.js`：`couture(camera,audio,$('#tip1'),$('#tip2'))` 去掉 gauge 参数；hub 暴露 `circling`（实时或回正中）、`circleDir`（仅旋转/回正中非零）；`bindPull` 传入 `()=>input.hands` 供两手指针识别。
+- `src/bindPull.js`：食指 `pointerMove` 先喂 `indexCircle` 再判断：当 `circleEngaged()` 或（场上有两只手且 `circleRecent()`）时，旋转占有指针，直接跳过拨弦/预选并清空 hover；非指向手调用 `circleUp` 退出；鼠标/单指预选/拨弦/鼠标拖圈路径不变；`pointing` 语义和 `pluckStamen` 保持。
+- `index.html` / `src/styles.css`：移除 `#circleGauge`；帮助首段、旋转说明与底部 `.gesture-note` 文案改为「在花朵任意位置 / anywhere on the flower」。
 
 ## 验证证据
 
@@ -34,13 +36,18 @@
 - 构建：`npm run build` 通过，主包 643.73 kB（gzip 174.22 kB），保留 Vite 500 kB 提示，见 [build-s38c.txt](build-s38c.txt)。
 - 真实 Chrome 合成输入（1440×810，Chrome 159，ANGLE Metal M4；[method/circle-check.cjs.txt](method/circle-check.cjs.txt)、[circle-result.json](circle-result.json)）：
   - 帮助说明已更新；旋转键标注正常；`#circleGauge` 不存在；
-  - 单手食指完整画圈 40 步：每 10 步采样花角恒 0、`circling=false`、键无高亮、提示始终非 `Circle to Rotate`（最终 `Aim · Pinch to pull`）；不抓花瓣不拨花蕊；
-  - 双手在空白处同向画圈：i=6 花角 0.356、i=12 已 >0.1 实时转、i=40 达 5.875 rad，`circling=true`、`dir=1`、右键 `.52` 高亮、提示 `Circle to Rotate`；两手指停住不动后约 260ms 自动回正，精确停在 **6.28319**（2π）、键熄灭、提示恢复；**不停顿立即**再双手同向画圈，最终停在 **12.56637**（4π，Δ=6.2832）；
+  - （空白处基线）单手食指完整画圈 40 步：每 10 步采样花角恒 0、`circling=false`、键无高亮、提示始终非 `Circle to Rotate`（最终 `Aim · Pinch to pull`）；不抓花瓣不拨花蕊；
+  - （空白处基线）双手在空白处同向画圈：i=6 花角 0.356、i=12 已 >0.1 实时转、i=40 达 5.875 rad，`circling=true`、`dir=1`、右键 `.52` 高亮、提示 `Circle to Rotate`；两手指停住不动后约 260ms 自动回正，精确停在 **6.28319**（2π）、键熄灭、提示恢复；**不停顿立即**再双手同向画圈，最终停在 **12.56637**（4π，Δ=6.2832）；
   - 两手反向画圈 16 步：角度保持 12.5664 不变、`circling=false`、键不亮；
   - 双手同向转起（12 步角度 1.502 rad）后一只手停住另一只继续：约 i=40 实时旋转结束并回正，最终角度 **0**（正面），`circling=false`、`settling=false`；
   - 鼠标按住空白处拖动画圈：i=14 花角 1.531 rad、`circling=true`、右键 `.52` 高亮；停住约 0.7 s 自动回正停在 **6.28319**；再次按下立即画圈 → **12.56637**；
   - `0` 复位、`Shift` 拖动旋转 Δ1.192、滚轮缩放 1.241 正常；全程 `errors/warnings` 空。
-  - 截图：[双手同向画圈实时旋转中：对应 ↷ 键点亮 + 更新后的帮助说明](s37-live.jpg) · [停止后自动回正停在正面：键熄灭](s37-front.jpg)。
+  - 截图：[双手同向画圈实时旋转中（在花瓣上画圈）：对应 ↷ 键点亮 + 更新后的帮助说明](s37-live.jpg) · [停止后自动回正停在正面：键熄灭](s37-front.jpg)。
+- 任意位置专项 Chrome 合成（[method/anywhere-check.cjs.txt](method/anywhere-check.cjs.txt)、[anywhere-result.json](anywhere-result.json)）：
+  - 所选画圈路径实测落在花瓣上（A 圈 7/12 点、B 圈 3/12 点命中花瓣；花蕊区域 S 圈 9/12 点命中花表面）；
+  - 单手食指在花瓣上画 30 步：花角 0、不旋转、无键高亮、不拨弦；
+  - 双手在花瓣上（左/右花瓣各画圈 40 步）：i=14 花角 1.789 rad、`circling=true`、右键 `.52` 高亮、提示 Circle to Rotate、`hovered=null`（预选暂停）、`plucks=0`、不抓花瓣；停手自动回正精确 **6.28319**、键熄灭、不拨弦不抓取；note：中线起转/停手无异常；
+  - 双手在花蕊区域与花瓣间同向画圈 28 步：实时旋转（i=10 已在转）、右键亮、**过程中 `plucks=0`**（不误拨花蕊）；停手后回正到 **12.56637**；随后静止仍指着花蕊时拨弦恢复（`plucks=1`，说明停止画圈后自动恢复拨弦）；全程无抓花瓣、`errors/warnings` 空。
 - 回归：Couture 功能/手势检查、三世界集成、边界预选、双片独立拉/散开复位、鼠标键盘触屏/声音/重置、瞄准预选、正式包检查全部通过（`check-*.txt` 在本目录），控制台错误警告空。真实模型推理未改、未重跑。
 
 ## 边界与待本人验收

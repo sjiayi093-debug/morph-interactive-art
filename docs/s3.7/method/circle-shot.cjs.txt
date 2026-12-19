@@ -11,7 +11,7 @@ await page.evaluate(async()=>{
   for(let j=0;j<4;j++){const m=5+j*4;for(let i=0;i<4;i++){const f=i/3;p[m+i]={x:1-x+.038*(j-1),y:y-(i===1?.042:i===2?.087*amount:i===3?.2*amount-.058:0),z:-f*(1-amount)*.036}}}
   p[4]={x:1-x-.136,y:y+.015,z:0};p[0].y=y+.12;return p}
  function pointing(x,y){const hand=sample(x-.038,y+.142,0),s=sample(x-.038,y+.142,1);for(let i=5;i<=8;i++)hand[i]=s[i];hand[4]={...hand[8],x:hand[8].x-.114};return hand}
- const mk=(cx,cy,rpx=42)=>({cx,cy,rx:rpx/innerWidth,ry:rpx/innerHeight});const A=mk(.92,.12),B=mk(.06,.10)
+ const mk=(cx,cy,rpx=46)=>({cx,cy,rx:rpx/innerWidth,ry:rpx/innerHeight});const A=mk(.30,.56),B=mk(.70,.56)
  const pa=(c,i,n)=>pointing(c.cx+c.rx*Math.cos(i/n*TAU),c.cy+c.ry*Math.sin(i/n*TAU))
  window.__clock=performance.now()
  const feed=i=>{window.__clock+=34;input.frame({landmarks:[pa(A,i,40),pa(B,i,40)]},window.__clock,640,480)}
@@ -25,7 +25,7 @@ await page.evaluate(async()=>{const {input}=__couture;const TAU=Math.PI*2;const 
   for(let j=0;j<4;j++){const m=5+j*4;for(let i=0;i<4;i++){const f=i/3;p[m+i]={x:1-x+.038*(j-1),y:y-(i===1?.042:i===2?.087*amount:i===3?.2*amount-.058:0),z:-f*(1-amount)*.036}}}
   p[4]={x:1-x-.136,y:y+.015,z:0};p[0].y=y+.12;return p}
  function pointing(x,y){const hand=sample(x-.038,y+.142,0),s=sample(x-.038,y+.142,1);for(let i=5;i<=8;i++)hand[i]=s[i];hand[4]={...hand[8],x:hand[8].x-.114};return hand}
- const mk=(cx,cy,rpx=42)=>({cx,cy,rx:rpx/innerWidth,ry:rpx/innerHeight});const A=mk(.92,.12),B=mk(.06,.10)
+ const mk=(cx,cy,rpx=46)=>({cx,cy,rx:rpx/innerWidth,ry:rpx/innerHeight});const A=mk(.30,.56),B=mk(.70,.56)
  so=null
  const p0=pointing(A.cx+A.rx,B.cy);const b0=pointing(B.cx+B.rx,B.cy)
  for(let i=0;i<40;i++){window.__clock+=34;input.frame({landmarks:[pointing(A.cx+A.rx,A.cy),pointing(B.cx+B.rx,B.cy)]},window.__clock,640,480);await wait(36);if(!__couture.world.circleSettling&&i>10&&Math.abs(__couture.world.pose.angle-Math.round(__couture.world.pose.angle/TAU)*TAU)<1e-4)break}

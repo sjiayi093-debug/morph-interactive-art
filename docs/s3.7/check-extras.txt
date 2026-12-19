@@ -1,6 +1,6 @@
 mouse rotate + wheel {
   angle: 0.8640000000000003,
-  zoom: 1.2289004924511224,
+  zoom: 1.22889997559687,
   bloom: 1,
   open: 1,
   held: 0,
@@ -18,7 +18,7 @@ open and sound {
 }
 two touch zoom {
   angle: 0,
-  zoom: 1.3186460427289217,
+  zoom: 1.3186460427289215,
   bloom: 1,
   open: 1,
   held: 0,
@@ -27,7 +27,7 @@ two touch zoom {
 }
 two touch pulls {
   angle: 0,
-  zoom: 1.0000186097573491,
+  zoom: 1.000018554006072,
   bloom: 1,
   open: 1,
   held: 2,

@@ -86,7 +86,7 @@ test('S3.7 synthetic: opposite directions, one hand stopping, petal/circle prote
   assert.ok(turning>.2,'paired motion rotates')
   const frozen=pt(C2,12/STEPS*TAU)
   let stoppedAt=null
-  for(let i=13;i<=70;i++){
+  for(let i=13;i<=130;i++){
     env.pointMove('h1',pt(C1,i/STEPS*TAU)) // only hand 1 keeps circling
     env.pointMove('h2',frozen)            // hand 2 holds still
     advance(1,1/30);await pace()
@@ -96,12 +96,12 @@ test('S3.7 synthetic: opposite directions, one hand stopping, petal/circle prote
   await settle(env)
   assert.ok(Math.abs(world.pose.angle-Math.round(world.pose.angle/TAU)*TAU)<1e-5,'after one hand stops the flower settles to a front orientation')
   assert.ok(Math.abs(world.pose.angle-0)<1e-4||Math.abs(world.pose.angle-TAU)<1e-4,'front is 0 or 2π here')
-  // Hovering a petal keeps petal priority: candidates are dropped.
+  // Circling is allowed anywhere, including over a highlighted petal.
   world.setIntent('AIMING');advance(2)
   world.hover({x:.18,y:.62},'probe');advance(3)
   assert.ok(world.hovered,'petal is hovered')
-  assert.equal(world.indexCircle('h1',pt(C1,.5)),'petal')
-  assert.equal(world.indexCircle('h2',pt(C2,.5)),'petal')
+  assert.equal(world.indexCircle('h1',pt(C1,.5)),'blank')
+  assert.equal(world.indexCircle('h2',pt(C2,.5)),'blank')
   world.hover(null,'probe');world.setIntent('READY');advance(20)
   // Two empty hand pinches still draw the ribbon and never rotate.
   const a0=world.pose.angle
