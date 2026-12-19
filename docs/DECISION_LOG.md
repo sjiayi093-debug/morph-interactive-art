@@ -129,3 +129,11 @@
 - 实现：`couture.js` `indexCircle` 移除 `slots.some(s=>s.hovered)` 中止；新增 `circleEngaged()`（live 或两只手 tracker 都近期移动 ≤220ms）与 `circleRecent()`；`endLiveCircle` 不清空跟踪器；`CIRCLE_HOLD=200`、`CIRCLE_STOP=220`、`CIRCLE_DECAY=400`。`bindPull.js` 调整食指 `pointerMove` 顺序：先 `indexCircle` 再以 `circleEngaged()` 或（场上两只手 + `circleRecent()`）判定旋转占有指针→跳过 `pluckStamen`/预选并清空 hover；非瞄准手 `circleUp`；`main.js` 传入 `()=>input.hands`；帮助文案改为「在花朵任意位置 / anywhere on the flower」。
 - 保留的调试失败：初版花蕊区起圈首帧因第二手 tracker/aiming 尚未更新且 `missing` 过滤导致误拨 1 次，改为按场上手数（含重捕获中的手）+ `circleRecent()` 首帧即抑制后解决；单元测试一手停后 70 帧窗口不足以等完回正，延长到 130 帧后稳定。
 - 证据 `docs/s3.7`：51 项测试、644.03 kB 构建、空白基线 Chrome 全过、任意位置专项（花瓣/花蕊画圈实时转、过程 plucks=0、不抓取、停下回正、停后拨弦恢复）、feature/gesture/worlds 与边界/双拉/散开/场景/正式包回归全过；未新增依赖/插件/费用，未改其他世界。
+
+### S4 Gaia 完整升级（S4.1–S4.5）· 2026-12-19
+
+- 本人提供参考图 `MORPH-S4-Gaia.png`，授权 S4 完整升级（基础交互 + 八项玩法 + 统一手势管理 + 声音 + UI + 自检交付），要求不进入 S5、不付费/发布/上传、真人测试与自动化分开、无证据标 PENDING。
+- 视觉采用 Natural Earth 1:50m 公有领域 land 数据的离线数值高度/轮廓贴图（`tools/gaia-land.mjs` → `public/gaia-relief.png`）驱动银色浮雕大陆与海洋着色器，无卫星图/参考图入产品；其余程序化（碎片解构、内核、极光/连线、星环/晶体、水晶和声）。
+- 代码结构：Codex 提交 S4.1（`b8fe3c3`）、S4.2（`bc9d803`）、S4.3（`6c96f43`）；S4.4 在 Codex 额度中断时留在工作区（`gaiaCrystal.js`、`gaiaOcean.js` 碎片着色器、`gaia.js` 重组/内核），Claude 依据原 S4 需求继续验证、补证据并提交 `cc55f53`；S4.5 完成冲突矩阵/性能/切换循环/回归验证与文档，本轮未发现需要修改产品代码的阻断缺陷。
+- 冲突优先级最终实现：双拳候选 > 单拳昼夜；双拳张开只触发重组、绝不触发缩放；重组/星环抓取锁定旋转与缩放；指向冻结旋转（含惯性）；缩放期间禁止旋转/极光/脉冲/误抓；丢手/切世界安全重置。
+- 时间：Codex 21:22:56–21:35:54 计 12 分 58 秒；Claude 21:37:21–21:56:16 计 18 分 55 秒；项目累计 4 小时 46 分 43 秒，余 7 小时 13 分 17 秒。

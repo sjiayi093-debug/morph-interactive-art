@@ -1,0 +1,26 @@
+const {chromium}=require(process.env.HOME+'/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright')
+const fs=require('node:fs'),assert=require('node:assert/strict')
+;(async()=>{const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-gpu','--disable-background-networking']})
+try{const page=await browser.newPage({viewport:{width:1440,height:810},deviceScaleFactor:1})
+const errors=[],warnings=[];page.on('pageerror',e=>errors.push(String(e)));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());if(m.type()==='warning')warnings.push(m.text())})
+await page.goto('http://127.0.0.1:5173/?inspect');await page.waitForFunction(()=>!!window.__couture);await page.waitForTimeout(700)
+const r=await page.evaluate(async()=>{
+ const {renderer}=__couture;const wait=ms=>new Promise(r=>setTimeout(r,ms))
+ const mem0={...renderer.info.memory,programs:renderer.info.programs?.length||0}
+ let setCount=0
+ // 24 world switches including during Gaia rebirth
+ for(let i=0;i<24;i++){
+  __couture.setWorld(1);await wait(i%6===0?120:40)
+  if(i%6===2){__couture.world.rebirth()}
+  __couture.setWorld(2);await wait(40)
+  __couture.setWorld(0);await wait(40)
+  setCount+=3
+ }
+ __couture.setWorld(1);await wait(400)
+ const mem1={...renderer.info.memory,programs:renderer.info.programs?.length||0}
+ const state={id:__couture.hub.id,busy:__couture.world.busy,phase:__couture.world.phase,zoom:__couture.world.pose.zoom,inside:__couture.world.inside}
+ return {mem0,mem1,setCount,state}
+})
+res=r;console.log(JSON.stringify(r,null,1));assert.equal(r.state.id,'gaia');assert.equal(r.state.busy,false);assert.equal(r.state.phase,0);assert.equal(r.state.zoom,1);assert.ok(r.mem1.geometries-r.mem0.geometries<30,'no unbounded geometry growth');assert.ok(r.mem1.textures-r.mem0.textures<30,'no unbounded texture growth');assert.deepEqual(errors,[]);assert.deepEqual(warnings,[])
+fs.writeFileSync('/tmp/morph-s4/s45-cycles.json',JSON.stringify({...r,errors,warnings},null,1));console.log('CYCLES PASS')
+}finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1})

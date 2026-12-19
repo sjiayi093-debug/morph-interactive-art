@@ -1,0 +1,38 @@
+const {chromium}=require(process.env.HOME+'/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright')
+const fs=require('node:fs')
+;(async()=>{
+const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-gpu','--disable-background-networking']})
+try{
+const page=await browser.newPage({viewport:{width:1440,height:810},deviceScaleFactor:2})
+const errors=[];page.on('pageerror',e=>errors.push(String(e)));page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
+await page.goto('http://127.0.0.1:5173/?inspect');
+const results={}
+for(const mode of ['gaiaIdle','gaiaActive','gaiaRebirth','gaiaCore']){
+ await page.reload();await page.waitForFunction(()=>!!window.__couture,null,{timeout:60000});await page.evaluate(()=>__couture.setWorld(1));await page.waitForTimeout(1500)
+ const r=await page.evaluate(async mode=>{
+  const {Meter}=await import('/src/dev/meter.js');const meter=new Meter(),w=__couture.world
+  if(mode==='gaiaCore'){w.magnify(2.45);await new Promise(r=>setTimeout(r,900))}
+  if(mode==='gaiaRebirth'){w.rebirth();await new Promise(r=>setTimeout(r,250))}
+  let meterRunning=false,active=false,last=0,tick=0,stopAt=0
+  const length=mode==='gaiaRebirth'?4500:8000,warm=mode==='gaiaRebirth'?0:900
+  const start=performance.now()+warm,stop=start+length
+  await new Promise(resolve=>{
+   function frame(){
+    const now=performance.now()
+    if(now>=start&&!active){active=true;window.__morphPerf=meter;meter.start()}
+    if(now>=stop){resolve();return}
+    if(mode==='gaiaActive'&&now-last>=16){w.drag(.0028*Math.sin(now*.0012),.0012*Math.cos(now*.0009));if(tick%90===0)w.magnify(tick%180===0?1.05:.95);tick++;last=now}
+    if(mode==='gaiaCore'&&now-last>=16){w.drag(.0022*Math.sin(now*.0011),.0008*Math.cos(now*.0009));last=now}
+    requestAnimationFrame(frame)
+   }
+   requestAnimationFrame(frame)
+  })
+  window.__morphPerf=null;const s=meter.end()
+  return {fps:s.fps,dt:s.dt,over33:s.over33,over50:s.over50,frameCount:s.frameCount,inside:+w.inside.toFixed(2),fracture:+w.fracture.toFixed(2),zoom:+w.pose.zoom.toFixed(2)}
+ },mode)
+ results[mode]=r;console.log(mode,JSON.stringify(r))
+}
+console.log('errors',errors)
+fs.writeFileSync('/tmp/morph-s4/bench-s45.json',JSON.stringify({load:process.env.LOAD||'',results,errors},null,1))
+}finally{await browser.close()}
+})()

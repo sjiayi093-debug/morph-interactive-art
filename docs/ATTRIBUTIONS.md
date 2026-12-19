@@ -34,3 +34,9 @@
 ## S3.6 修复 · 2026-12-19
 
 - 握拳/张手流畅度修复与彻底移除持续低频环境音均为本项目代码与原生 Web Audio 修改，未新增依赖、插件、采样或素材。工具、依赖、访问网站及历史 GPT/Codex 讨论记录索引统一见 [TOOLS.md](TOOLS.md)。
+
+## S4 Gaia 完整升级 · 2026-12-19
+
+- 本人提供的 `MORPH-S4-Gaia.png`（`~/Downloads/MORPH-S4-Gaia.png`）为视觉方向参考，只用于查看造型、材质、光影与构图并做实机对照；未复制进产品或仓库，未主张再分发授权。
+- 大陆轮廓与浮雕使用 **Natural Earth** 1:50m land 公有领域数据（[Natural Earth](https://www.naturalearthdata.com/)；数据仓库 `https://github.com/nvkelso/natural-earth-vector` 的 `geojson/ne_50m_land.geojson`；[Terms of Use](https://www.naturalearthdata.com/about/terms-of-use/)：public domain，无需署名，本处仍记录来源）。由本地脚本 `tools/gaia-land.mjs` 仅离线读取 GeoJSON 数值坐标，生成 `public/gaia-relief.png`（3072×1536，仅含高度/坡度/轮廓的数值位移通道 R/G/B，不是卫星图、不存 albedo/颜色）；原始 GeoJSON 不随项目分发。运行时只加载该自生成数值贴图。
+- 水晶球体、三角碎片解构着色器、内部云纹/光丝、内核晶体（`gaiaCrystal.js`）、星环/节点/引力晶体、极光丝带/能量脉冲/星际连线（`gaiaPaths.js`）、昼夜着色器（`gaiaOcean.js`/`gaiaSky.js`）、握拳/双手握拳判定（`gaiaHolds.js`）及 Gaia 水晶和声均在本项目内程序化实现；无新增 npm 依赖、图像素材、模型、音频采样或付费服务。截图 `docs/s4/*` 均为本项目 Chrome 实际渲染画面，未使用参考图冒充。

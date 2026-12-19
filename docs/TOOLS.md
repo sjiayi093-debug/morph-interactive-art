@@ -41,6 +41,7 @@
 - https://www.npmjs.com/package/@mediapipe/tasks-vision/v/1.5.0
 - https://developers.google.com/edge/mediapipe/solutions/vision/hand_landmarker?tab=Web 、https://developers.google.com/edge/mediapipe/solutions/setup_web
 - https://huggingface.co/litert-community/MediaPipe-HandLandmarker-Full（模型卡与固定 commit 的模型下载地址）
+- https://www.naturalearthdata.com/ 、https://www.naturalearthdata.com/about/terms-of-use/ 、https://github.com/nvkelso/natural-earth-vector （S4 Gaia 大陆轮廓/浮雕数值数据，公有领域；离线生成 `public/gaia-relief.png`，原始 GeoJSON 不入库）
 - https://github.com/google-ai-edge/mediapipe#privacy-notice 、https://github.com/google-ai-edge/mediapipe/blob/master/mediapipe/tasks/python/test/vision/hand_landmarker_test.py
 - https://storage.googleapis.com/mediapipe-assets/thumb_up.jpg 、https://storage.googleapis.com/mediapipe-assets/right_hands.jpg （只在测试进程中用 `curl` 读入内存，验证真实模型；不存入仓库或产品）
 - 用户提供的视觉参考图：`~/Downloads/MORPH-S3-Liquid-Couture.png`（Brief 第 2 页，S3 使用，未复制进仓库；Gaia/Lumina 没有收到参考图，按 PROJECT_PLAN 文字与 Brief 中预留的冰蓝/淡紫强调色程序化原创实现）。除此之外未找到其他 Brief 页面或参考图。

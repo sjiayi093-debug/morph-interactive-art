@@ -1,0 +1,90 @@
+{
+ "load": "",
+ "results": {
+  "gaiaIdle": {
+   "fps": 60.005,
+   "dt": {
+    "n": 479,
+    "p50": 16.7,
+    "p95": 17.5,
+    "max": 21
+   },
+   "over33": [
+    0,
+    0
+   ],
+   "over50": [
+    0,
+    0
+   ],
+   "frameCount": 480,
+   "inside": 0,
+   "fracture": 0,
+   "zoom": 1
+  },
+  "gaiaActive": {
+   "fps": 60.003,
+   "dt": {
+    "n": 479,
+    "p50": 16.7,
+    "p95": 17.5,
+    "max": 18.3
+   },
+   "over33": [
+    0,
+    0
+   ],
+   "over50": [
+    0,
+    0
+   ],
+   "frameCount": 480,
+   "inside": 0,
+   "fracture": 0,
+   "zoom": 0.99
+  },
+  "gaiaRebirth": {
+   "fps": 60.007,
+   "dt": {
+    "n": 269,
+    "p50": 16.7,
+    "p95": 17.6,
+    "max": 18.8
+   },
+   "over33": [
+    0,
+    0
+   ],
+   "over50": [
+    0,
+    0
+   ],
+   "frameCount": 270,
+   "inside": 0,
+   "fracture": 0,
+   "zoom": 1
+  },
+  "gaiaCore": {
+   "fps": 60.002,
+   "dt": {
+    "n": 479,
+    "p50": 16.7,
+    "p95": 17.6,
+    "max": 21.8
+   },
+   "over33": [
+    0,
+    0
+   ],
+   "over50": [
+    0,
+    0
+   ],
+   "frameCount": 480,
+   "inside": 1,
+   "fracture": 0,
+   "zoom": 2.45
+  }
+ },
+ "errors": []
+}

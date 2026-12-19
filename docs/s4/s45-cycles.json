@@ -1,0 +1,22 @@
+{
+ "mem0": {
+  "geometries": 72,
+  "textures": 0,
+  "programs": 15
+ },
+ "mem1": {
+  "geometries": 72,
+  "textures": 1,
+  "programs": 15
+ },
+ "setCount": 72,
+ "state": {
+  "id": "gaia",
+  "busy": false,
+  "phase": 0,
+  "zoom": 1,
+  "inside": 0
+ },
+ "errors": [],
+ "warnings": []
+}

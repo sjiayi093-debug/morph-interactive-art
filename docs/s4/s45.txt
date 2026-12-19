@@ -1,0 +1,13 @@
+S4.5 conflict QA + performance (KST 21:54)
+--- unit4:
+ℹ pass 57
+ℹ fail 0
+--- build4:
+dist/assets/index-DvUkafBk.js                             664.33 kB │ gzip:   182.56 kB
+✓ built in 269ms
+--- bench/cycles:
+gaiaIdle {'fps': 60.005, 'dt': {'n': 479, 'p50': 16.7, 'p95': 17.5, 'max': 21}, 'over33': [0, 0], 'over50': [0, 0], 'frameCount': 480}
+gaiaActive {'fps': 60.003, 'dt': {'n': 479, 'p50': 16.7, 'p95': 17.5, 'max': 18.3}, 'over33': [0, 0], 'over50': [0, 0], 'frameCount': 480}
+gaiaRebirth {'fps': 60.007, 'dt': {'n': 269, 'p50': 16.7, 'p95': 17.6, 'max': 18.8}, 'over33': [0, 0], 'over50': [0, 0], 'frameCount': 270}
+gaiaCore {'fps': 60.002, 'dt': {'n': 479, 'p50': 16.7, 'p95': 17.6, 'max': 21.8}, 'over33': [0, 0], 'over50': [0, 0], 'frameCount': 480}
+cycles 72 {'geometries': 72, 'textures': 0, 'programs': 15} -> {'geometries': 72, 'textures': 1, 'programs': 15} {'id': 'gaia', 'busy': False, 'phase': 0, 'zoom': 1, 'inside': 0}

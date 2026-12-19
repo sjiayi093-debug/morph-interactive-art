@@ -1,0 +1,108 @@
+{
+ "links": {
+  "count": 1,
+  "pending": false
+ },
+ "ring": {
+  "before": {
+   "x": 981.6654082276423,
+   "y": 430.8293543254568,
+   "rot": [
+    -1.215,
+    0,
+    0.278
+   ],
+   "zoom": 1,
+   "angle": 0,
+   "links": 1
+  },
+  "after": {
+   "rot": [
+    -0.9643827160493836,
+    0,
+    0.1099444444444446
+   ],
+   "zoom": 1,
+   "angle": 0,
+   "links": 1,
+   "ring": "ring"
+  }
+ },
+ "linkLocal": {
+  "same": true,
+  "len": 385.00000000000006
+ },
+ "clearCount": 0,
+ "hand": {
+  "wrist": {
+   "a0": 0,
+   "a1": 0.431
+  },
+  "point": {
+   "before": 0.431,
+   "after": 0.431,
+   "trail": 14
+  },
+  "gravity": {
+   "attracted": true,
+   "hint": "gravity"
+  },
+  "zoom": {
+   "z0": 1,
+   "z1": 1.256,
+   "a0": 0.431,
+   "a1": 0.431,
+   "intent": "ZOOM"
+  },
+  "rebase": {
+   "a0": 0.431,
+   "a1": 0.431,
+   "a2": 0.753
+  },
+  "rebirthStart": {
+   "armed": {
+    "busy": false,
+    "gate": true,
+    "hint": "Open both hands",
+    "zoom": 1
+   },
+   "busy": true,
+   "phase": 0.3,
+   "zoom": 1,
+   "zoomBefore": 1,
+   "hint": "Crystal Rebirth"
+  },
+  "locked": {
+   "magnify": false,
+   "rotate": false,
+   "zoom": 1,
+   "links": 0,
+   "angle": 0
+  },
+  "rebirthEnd": {
+   "busy": false,
+   "phase": 0,
+   "fracture": 0,
+   "zoom": 1,
+   "cooldownSecondTry": false,
+   "afterTryBusy": false
+  }
+ },
+ "night": {
+  "n1": 0.228,
+  "n2": 0.939,
+  "n3": 0.811,
+  "hint": "Crystal Night"
+ },
+ "switch": {
+  "busy": true,
+  "lum": "lumina",
+  "back": "gaia",
+  "busyAfter": false,
+  "phase": 0,
+  "fracture": 0,
+  "zoom": 1
+ },
+ "errors": [],
+ "warnings": []
+}

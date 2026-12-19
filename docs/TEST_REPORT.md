@@ -1,4 +1,18 @@
-# MORPH · Liquid Couture 测试报告
+# MORPH · 测试报告
+
+## S4 Gaia 完整升级（S4.1–S4.5）· 2026-12-19 · 本人验收前
+
+- 自动测试：**57 项 Node 测试全过**（新增/更新 Gaia 测试：极光轨迹/局部弧/8s 过期/上限清除、捏合误触/中断不产生脉冲、单拳昼夜单次与双拳让位、星环节点优先/倾角/引力释放、双拳张开单次触发/状态锁/保留局部端点与星环姿态/声音顺序、缩放连续透明与可逆），见 [s4/unit4.txt](s4/unit4.txt)、[s4/unit1.txt](s4/unit1.txt)–[unit3.txt](s4/unit3.txt)。
+- 构建：`npm run build` 通过，664.33 kB / gzip 182.56 kB（[s4/build4.txt](s4/build4.txt)，保留 Vite 500 kB 提示）。
+- Chrome 合成与场景实测（1440×810，Chrome 159，ANGLE Metal M4）：
+  - S4.4 重生与内核：`s44-result.json`、`s44-explode.jpg`、`s44-core.jpg`、`s44-reformed.jpg` —— 解构 phase 2.27 fracture 1.0；重组后 links=1、angle/zoom/tilt/ring 与之前一致；Core 2.45× inside 1.0、Surface 1× inside 0；errors/warnings 空。
+  - S4.5 冲突矩阵：`s45-result.json` —— 星环拖动锁旋转缩放且不误连线；连线随球旋转保持局部端点；清除按钮生效；单腕旋转、指向冻结+极光、丢手重置、引力吸引、双掌缩放锁旋转、恢复单掌无跳变、双拳武装后张开触发重组且 zoom 不变、重组状态锁拒绝 magnify/rotate、冷却阻止二次触发、单拳昼夜单次且重新武装、重组中切世界安全归零；errors/warnings 空。
+  - 性能：`bench-s45.json` —— Gaia 空闲 60.005 FPS（P95 17.5 ms / max 21.0 ms）、拖动缩放 60.003（17.5 / 18.3）、解构重组 60.007（17.6 / 18.8）、内核 2.45× 60.002（17.6 / 21.8），>33 ms 均为 0 帧；三世界切换 60.001（P95 18.2 / max 23.6）。
+  - 资源：`s45-cycles.json` —— 24 轮 72 次世界切换（含 4 次重组中途）：geometries 72→72、textures 0→1、programs 15→15，回到 Gaia 状态干净。
+  - 回归：feature/gesture/circle/anywhere、边界/双拉/散开/场景、worlds、production 全部通过。
+- 视觉对照：实际查看参考图 `MORPH-S4-Gaia.png`；造型/银陆/海洋/冰边/光丝/星环/漂浮晶体/构图匹配方向，写实细节为程序化着色器近似，未用参考图冒充画面。
+- 来源许可：Natural Earth 1:50m land 公有领域数据离线生成数值位移贴图，见 `ATTRIBUTIONS.md` S4 节；无新增依赖/素材/费用。
+- PENDING：本人真人摄像头手感/识别率/误触与视觉审美验收；长期运行/发热、实体触屏、多光照/手型；真实模型推理未改未重跑。
 
 ## S3.7 双手食指同向画圈实时旋转（任意位置）· 2026-12-19 · 本人验收前
 
