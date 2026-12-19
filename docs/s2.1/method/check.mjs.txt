@@ -1,0 +1,194 @@
+import {spawn} from 'node:child_process'
+import fs from 'node:fs'
+import {setTimeout as wait} from 'node:timers/promises'
+import {fileURLToPath} from 'node:url'
+const base=fileURLToPath(new URL('.',import.meta.url)), tag=process.argv[2]||'pre'
+const chrome=spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',['--user-data-dir='+base+'test-profile-'+tag,'--use-fake-device-for-media-stream','--headless=new','--enable-gpu','--window-size=1200,900','--force-device-scale-factor=2','--no-first-run','--no-default-browser-check','--disable-background-networking','--disable-sync','--remote-debugging-pipe','about:blank'],{stdio:['ignore','ignore','pipe','pipe','pipe']})
+chrome.stderr.on('data',b=>fs.appendFileSync(base+tag+'.chrome.log',b))
+let urls=new Set(),ws=[],workers=0, id=0, sid, buf='', calls=new Map(), logs=[]
+chrome.stdio[4].setEncoding('utf8')
+chrome.stdio[4].on('data',part=>{
+ buf+=part
+ let i
+ while((i=buf.indexOf('\0'))>=0){
+   const p=JSON.parse(buf.slice(0,i));buf=buf.slice(i+1)
+   if(p.method==='Target.attachedToTarget'){
+   const child=p.params.sessionId
+   workers++
+   Promise.all(['Network.enable','Runtime.enable','Log.enable'].map(m=>cmd(m,{},child))).then(()=>cmd('Runtime.runIfWaitingForDebugger',{},child)).catch(()=>{})
+ }
+ if(p.method==='Network.requestWillBeSent'&&!p.params.request.url.startsWith('data:')) urls.add(p.params.request.method+' '+p.params.request.url.split('?')[0].slice(0,140))
+ if(p.method==='Network.webSocketCreated')ws.push(p.params.url.split('?')[0])
+ if(p.id){calls.get(p.id)?.(p);calls.delete(p.id)}
+   if(p.method==='Runtime.exceptionThrown'||p.method==='Log.entryAdded'||p.method==='Runtime.consoleAPICalled'&&['error','warning'].includes(p.params.type)||p.method==='Network.loadingFailed'||p.method==='Network.responseReceived'&&p.params.response.status>=400) {
+     const d=p.params.entry||p.params.exceptionDetails||p.params.response||p.params
+     logs.push([p.method,d.level||d.type||d.status,d.url?.split("?")[0],d.exception?.description||d.text||d.errorText||d.args?.map(a=>a.value)])
+   }
+ }
+})
+function cmd(method,params={},sessionId=sid){
+ return new Promise((resolve,reject)=>{
+  const rid=++id,t=setTimeout(()=>reject(Error(method+' timeout')),40000)
+  calls.set(rid,p=>{clearTimeout(t);p.error?reject(Error(method+JSON.stringify(p.error))):resolve(p.result)})
+  chrome.stdio[3].write(JSON.stringify({id:rid,method,params,sessionId:sessionId||undefined})+'\0')
+ })
+}
+const ev=async expression=>{const p=await cmd('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(p.exceptionDetails)throw Error(JSON.stringify(p.exceptionDetails));return p.result.value}
+const snap=async name=>{
+ const {data}=await cmd('Page.captureScreenshot',{format:'jpeg',quality:90})
+ fs.writeFileSync(base+tag+'-'+name+'.jpg',Buffer.from(data,'base64'))
+}
+const ready=async()=>{for(let i=0;i<80;i++){if(await ev("!!document.querySelector('#report')?.textContent || !!document.querySelector('main')?.textContent"))return;await wait(100)}throw Error('page not ready')}
+const mouse=(type,x,y,buttons=0)=>cmd('Input.dispatchMouseEvent',{type,x,y,button:'left',buttons,clickCount:type==='mouseMoved'?0:1})
+async function click(sel){
+ const [x,y]=await ev("(()=>{let r=document.querySelector('"+sel+"').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()")
+ await mouse('mouseMoved',x,y);await wait(50);await mouse('mousePressed',x,y,1);await mouse('mouseReleased',x,y);await wait(170)
+}
+
+const origin='http://127.0.0.1:5173'
+const info=()=>ev(`({fail:probe.failures,state:camera.dataset.state,error:cameraError.innerText,tracks:probe.tracks.map(t=>t.readyState),stream:!!feed.srcObject,worker:probe.created,terminated:probe.closed,requests:probe.calls,frames:probe.results,labels:probe.labels,points:probe.points,shown:!tip1.hidden,visible:document.visibilityState,language:document.documentElement.lang,button:enableText.textContent,hint:hint.textContent})`)
+async function until(expression,n=80){
+ for(let i=0;i<n;i++){if(await ev(expression))return;await wait(100)}
+ throw Error('timeout '+expression)
+}
+const on=async()=>{
+ await click('#enable')
+ if(await ev("camera.dataset.state==='ask'"))await click('#allow')
+ await until("['open','off'].includes(camera.dataset.state)",150)
+ console.log('opening',await ev('[camera.dataset.state,cameraError.textContent,probe.failures]'))
+ if(await ev("camera.dataset.state!=='open'"))throw Error('open failed')
+}
+const closeCam=async()=>{await click('#stop');await wait(400);console.log('closed',await info())}
+const size=async(width,height)=>{await cmd('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});await wait(230)}
+import {execFileSync} from 'node:child_process'
+const preload=()=>{
+ const probe=window.probe={started:0,terminated:0,delegates:[],requests:0,tracks:[],errors:[]}
+ navigator.mediaDevices.getUserMedia=async options=>{
+   if(options.audio)throw Error('Unexpected audio')
+   probe.requests++
+   const stream=probe.canvas.captureStream(30)
+   probe.tracks.push(...stream.getTracks())
+   return stream
+ }
+ const request=HTMLVideoElement.prototype.requestVideoFrameCallback
+ HTMLVideoElement.prototype.requestVideoFrameCallback=function(fn) {
+   return request.call(this,(n,m)=>{
+    if(window.measure?.active)window.measure.video.push([m.presentedFrames,Math.round(1000*m.mediaTime)])
+    fn(n,m)
+   })
+ }
+ const clear=CanvasRenderingContext2D.prototype.clearRect
+ CanvasRenderingContext2D.prototype.clearRect=function(...args){
+   if(window.measure?.active&&this.canvas.id==='bones')window.measure.skeleton++
+   return clear.apply(this,args)
+ }
+ const dispatch=EventTarget.prototype.dispatchEvent
+ EventTarget.prototype.dispatchEvent=function(e) {
+   if(e.type==='trackingLost'&&window.measure?.active)window.measure.lost++
+   return dispatch.call(this,e)
+ }
+ window.Worker=class extends Worker{
+   constructor(...args){
+     super(...args);probe.started++;probe.samples=0
+     this.addEventListener('message',({data})=>{
+       if(data.type==='error')probe.errors.push(data.message)
+       if(data.type==='result'){probe.samples=(probe.samples||0)+1; window.measure?.result(data)}
+     })
+   }
+   postMessage(data,...args) {
+     if(data.type==='init'){
+       if(probe.force)data.delegate=probe.force
+       probe.delegates.push(data.delegate)
+     }
+     return super.postMessage(data,...args)
+   }
+   terminate(){probe.terminated++;return super.terminate()}
+ }
+}
+try{
+ console.log(new Date().toISOString(),(await cmd('Browser.getVersion')).product)
+ const {targetInfos}=await cmd('Target.getTargets')
+ const targetId=targetInfos.find(t=>t.type==='page').targetId
+ sid=(await cmd('Target.attachToTarget',{targetId,flatten:true})).sessionId
+ for(const d of ['Page','Runtime','Network','Log']) await cmd(d+'.enable')
+ await cmd('Target.setAutoAttach',{autoAttach:true,waitForDebuggerOnStart:true,flatten:true})
+ await cmd('Page.addScriptToEvaluateOnNewDocument',{source:'('+preload.toString()+')()'})
+ await cmd('Page.bringToFront')
+ await cmd('Emulation.setDeviceMetricsOverride',{width:1200,height:787,deviceScaleFactor:2,mobile:false})
+ await cmd('Page.navigate',{url:origin+'/?perf=zh'})
+ await wait(850);await ready()
+
+await ev(`(()=>{
+  const c=probe.canvas=document.createElement('canvas')
+  c.width=640;c.height=480;probe.source='canvas';probe.pics={}
+  const g=c.getContext('2d')
+  probe.draw=setInterval(()=>{
+    if(probe.mode==='off'||probe.mode==='mouse')return
+    g.fillStyle='#202020';g.fillRect(0,0,c.width,c.height)
+    const im=probe.pics[probe.key]
+    if(!im)return
+    const k=Math.min(640/im.width,480/im.height),w=k*im.width,h=k*im.height
+    g.save()
+    g.translate(320,240)
+    const wave=Math.sin(performance.now()/530)
+    if(probe.mode==='wrist'||probe.mode==='folded'||probe.mode==='cpu') g.rotate(.24*wave)
+    if(probe.mode==='single')g.translate(64*wave,9*Math.cos(performance.now()/530))
+    const scale=probe.key==='right_hands'?.87+.11*wave:.92
+    g.scale(scale,scale)
+    g.drawImage(im,-w/2,-h/2,w,h)
+    g.restore()
+  },1000/60)
+})()`)
+for(const name of ['thumb_up','right_hands']){
+ const data=execFileSync('curl',['-fsSL','--max-time','15','https://storage.googleapis.com/mediapipe-assets/'+name+'.jpg']).toString('base64')
+ await ev(`(async()=>{const im=new Image();im.src="data:image/jpeg;base64,${data}";await im.decode();probe.pics['${name}']=im})()`)
+}
+await until("!!document.getElementById('runPerf')")
+console.log('dev idle',await ev("[probe.requests,runPerf.innerText,camera.dataset.state]"))
+await snap('idle')
+await ev("probe.key='thumb_up';probe.mode='wrist';enable.click();allow.click()")
+await until("probe.samples>15",250)
+await click('#runPerf')
+console.log('warmup',await ev("[document.querySelector('#performance p').textContent,runPerf.disabled]"))
+await wait(5350)
+console.log('sampling',await ev("[document.querySelector('#performance p').textContent,!!window.__morphPerf]"))
+await wait(20050)
+await until("!savePerf.hidden")
+console.log('summary',await ev("document.querySelector('#performance output').textContent"))
+const downloadPath=base+'downloads-'+tag
+fs.mkdirSync(downloadPath,{recursive:true})
+await cmd('Browser.setDownloadBehavior',{behavior:'allow',downloadPath},null)
+await click('#savePerf')
+let result
+for(let j=0;j<50&&!result;j++){
+ await wait(100)
+ result=fs.readdirSync(downloadPath).find(name=>name.endsWith('.json'))
+}
+if(!result)throw Error('no download')
+const summary=JSON.parse(fs.readFileSync(downloadPath+'/'+result,'utf8'))
+console.log('download',result,summary.dt)
+if(summary.dt.n<100 || !summary.inference?.p50 || !summary.pipeline?.p50 || !summary.hz || !summary.counts[1])throw Error('missing measurements')
+fs.writeFileSync(base+tag+'-summary.json',JSON.stringify(summary,null,2))
+await ev("document.getElementById('stop').click();probe.pics={}")
+await wait(600)
+await snap('summary')
+await click('#dismiss')
+console.log('dismissed',await ev("[!document.getElementById('performance'),probe.tracks[0].readyState,feed.srcObject===null,probe.terminated]"))
+for(let i=0;i<3;i++){
+  await ev("enable.click()")
+  await until("camera.dataset.state==='open' && probe.samples>4",200)
+  await ev("fold.click()");await wait(220)
+  await ev("if(camera.dataset.state!=='hidden')throw Error('fold');show.click();document.getElementById('stop').click()")
+  await wait(450)
+  console.log('cycle',i+1,await ev("({started:probe.started,terminated:probe.terminated,tracks:probe.tracks.map(t=>t.readyState),stream:!!feed.srcObject,active:!!window.__morphPerf,errors:probe.errors})"))
+}
+await ev('clearInterval(probe.draw)');await cmd('Page.navigate',{url:origin+'/'})
+await wait(800);await ready()
+console.log('regular page',await ev("[!!document.getElementById('performance'),camera.dataset.state,probe.requests]"))
+}catch(e){console.error(e);process.exitCode=1}finally{
+ console.log('network',JSON.stringify([...urls].filter(u=>u.includes('.task')||u.includes('wasm'))),ws,'external', [...urls].filter(u=>!u.startsWith('GET '+origin+'/')&&!u.startsWith('GET data:')).slice(0,12),'attached',workers)
+ console.log('logs',JSON.stringify(logs.filter(l=>!['info','verbose'].includes(l[1])||l[3]?.includes?.('MORPH blocked'))).slice(0,1500))
+
+ await cmd('Browser.close',{},null).catch(()=>{})
+ setTimeout(()=>{chrome.kill('SIGTERM');process.exit(process.exitCode||0)},2500).unref()
+}

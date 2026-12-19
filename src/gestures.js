@@ -2,18 +2,11 @@
 // Screen distances are measured in video-height units, independent of CSS size.
 export const defaults = { enter: .28, exit: .42, confirm: 2, grace: 150, jump: .34 }
 const distance = (a,b,ratio) => Math.hypot((a.x-b.x)*ratio,a.y-b.y)
-const clamp = (x,l,h) => Math.max(l,Math.min(x,h))
 const wrap = d => Math.atan2(Math.sin(d),Math.cos(d))
 
-function smooth(previous,point,dt,ratio) {
-  const next = { x:1-point.x, y:point.y, z:point.z }
-  if (!previous) return next
-  const d = distance(previous,next,ratio)
-  if (d < .002) return previous
-  const speed = d*1000/Math.max(1,dt)
-  const weight = 1-Math.exp(-dt*(10+Math.min(55,speed*38))/1000)
-  for (const k of ['x','y','z']) next[k] = previous[k]+(next[k]-previous[k])*weight
-  return next
+function targetPoint(previous,point,ratio) {
+  const next={x:1-point.x,y:point.y,z:point.z}
+  return previous && distance(previous,next,ratio)<.0015 ? previous : next
 }
 
 function normal(p,side) {
@@ -51,8 +44,8 @@ export class Gestures {
   }
 
   expire(now) {
+    if(!this.hands.some(h=>now-h.time>this.config.grace)) return
     const lost=this.hands.filter(h=>now-h.time>this.config.grace)
-    if(!lost.length) return
     for(const h of lost) this.release(h)
     this.hands=this.hands.filter(h=>!lost.includes(h))
     this.baseline=null
@@ -105,7 +98,6 @@ export class Gestures {
     const dual=this.hands.length===2
     for(const {track:h,p,world,side,confidence,center,gap} of candidates) {
       if(!h) continue
-      const dt=now-h.time
       const fresh=h.missing || !h.index
       if(fresh) h.trail.length=0
       if(!fresh && distance(h.index,{x:1-p[8].x,y:p[8].y},ratio)>this.config.jump) {
@@ -115,10 +107,16 @@ export class Gestures {
         this.baseline=null
         continue
       }
-      h.index=smooth(fresh?null:h.index,p[8],dt,ratio)
-      h.thumb=smooth(fresh?null:h.thumb,p[4],dt,ratio)
-      h.trail.push({x:h.index.x,y:h.index.y,time:now})
-      if(h.trail.length>32) h.trail.shift()
+      h.screen??=Array.from({length:21},()=>({x:0,y:0}))
+      h.ratio=ratio
+      if(fresh)h.snap=true
+      h.index=targetPoint(fresh?null:h.index,p[8],ratio)
+      h.thumb=targetPoint(fresh?null:h.thumb,p[4],ratio)
+      const sample=h.trail.length===32?h.trail.shift():{}
+      sample.x=h.index.x
+      sample.y=h.index.y
+      sample.time=now
+      h.trail.push(sample)
       h.center=center
       h.points=p
       h.world=world
@@ -152,15 +150,23 @@ export class Gestures {
       this.baseline={span}
       if(span>.07 && old?.span>.07) {
         const scale=span/old.span
-        if(Math.abs(scale-1)<.012) this.baseline=old
-        else if(scale>.72 && scale<1.38) this.emit('zoomChange',{scale:Math.pow(scale,.72),distance:span})
+        if(Math.abs(scale-1)<(now<old.activeUntil ? .0015:.005)) this.baseline=old
+        else if(scale>.72 && scale<1.38) {
+          this.baseline.activeUntil=now+100
+          this.emit('zoomChange',{scale:Math.pow(scale,.72),distance:span})
+        }
       }
     } else {
       this.baseline={id:a.id,angle:a.angle}
       if(old?.id===a.id) {
         const delta=wrap(a.angle-old.angle)
-        if(Math.abs(delta)<.022) this.baseline=old
-        else if(Math.abs(delta)<.6) this.emit('rotationChange',{dx:0,dy:0,roll:delta,id:a.id})
+        // A small entry deadband rejects isolated jitter. Once moving, pass
+        // finer increments instead of waiting for another large step.
+        if(Math.abs(delta)<(now<old.activeUntil ? .002:.016)) this.baseline=old
+        else if(Math.abs(delta)<.6) {
+          this.baseline.activeUntil=now+100
+          this.emit('rotationChange',{dx:0,dy:0,roll:delta,id:a.id})
+        }
       }
     }
     return visible

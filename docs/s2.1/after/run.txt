@@ -1,0 +1,31 @@
+2026-12-19T02:02:45.843Z Chrome/159.0.8154.108
+renderer ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)
+check off [ 'off', [], [], 0, 'visible' ]
+off {"fps":60,"dt":{"n":1199,"p50":16.7,"p95":17.6,"max":20.6},"hz":0,"lag":null,"held":[100,null,100,100],"hands":[0,0,0],"visibility":[[0.1,"visible"]],"over":[0,0],"inf":null,"errors":[]}
+check mouse [ 'off', [], [], 0, 'visible' ]
+mouse {"fps":60,"dt":{"n":1200,"p50":16.7,"p95":17.5,"max":22.7},"hz":0,"lag":null,"held":[0.5,null,100,100],"hands":[0,0,0],"visibility":[[0,"visible"]],"over":[0,0],"inf":null,"errors":[]}
+check empty [ 'open', [ 'GPU' ], [], 1, 'visible' ]
+empty {"fps":60.004,"dt":{"n":1199,"p50":16.7,"p95":18.4,"max":21.8},"hz":30.043,"lag":null,"held":[100,null,100,100],"hands":[601,0,0],"visibility":[[0,"visible"]],"over":[0,0],"inf":{"n":601,"p50":15.3,"p95":22.7,"max":27.1},"errors":[]}
+check single [ 'open', [ 'GPU' ], [], 1, 'visible' ]
+single {"fps":59.953,"dt":{"n":1199,"p50":16.6,"p95":18.2,"max":46.6},"hz":28.945,"lag":{"n":579,"p50":35.5,"p95":68.3,"max":156.4},"held":[100,0.25,100,100],"hands":[0,579,0],"visibility":[[0,"visible"]],"over":[0,0],"inf":{"n":579,"p50":27.7,"p95":39.2,"max":111.2},"errors":[]}
+check wrist [ 'open', [ 'GPU' ], [], 1, 'visible' ]
+wrist {"fps":60.004,"dt":{"n":1200,"p50":16.7,"p95":18.1,"max":25.9},"hz":29.044,"lag":{"n":579,"p50":35.8,"p95":68.5,"max":134.1},"held":[100,37.833,1.667,100],"hands":[0,581,0],"visibility":[[0,"visible"]],"over":[0,0],"inf":{"n":581,"p50":29,"p95":40.3,"max":102.6},"errors":[]}
+check dual [ 'open', [ 'GPU' ], [], 1, 'visible' ]
+dual {"fps":59.85,"dt":{"n":1199,"p50":16.6,"p95":17.9,"max":64.7},"hz":28.195,"lag":{"n":565,"p50":50.8,"p95":84.1,"max":250.6},"held":[100,10.579,100,5.004],"hands":[0,0,565],"visibility":[[0,"visible"]],"over":[1,0.083],"inf":{"n":565,"p50":30.8,"p95":43.7,"max":220.6},"errors":[]}
+check folded [ 'hidden', [ 'GPU' ], [], 1, 'visible' ]
+folded {"fps":59.701,"dt":{"n":1194,"p50":16.7,"p95":18,"max":90.7},"hz":28.994,"lag":{"n":580,"p50":35.2,"p95":68.1,"max":301.7},"held":[100,34.996,4.523,100],"hands":[0,580,0],"visibility":[[0,"visible"]],"over":[2,0.168],"inf":{"n":580,"p50":27.2,"p95":38.2,"max":270.8},"errors":[]}
+check cpu [ 'open', [ 'GPU', 'CPU' ], [], 2, 'visible' ]
+cpu {"fps":59.905,"dt":{"n":1197,"p50":16.7,"p95":17.6,"max":72.9},"hz":27.945,"lag":{"n":559,"p50":34.6,"p95":67.9,"max":650.6},"held":[100,43.739,7.602,100],"hands":[0,559,0],"visibility":[[0,"visible"]],"over":[1,0.084],"inf":{"n":559,"p50":30.3,"p95":36.8,"max":630.3},"errors":[]}
+cleanup {
+  workers: 2,
+  closed: 2,
+  tracks: [ 'ended', 'ended' ],
+  src: false,
+  errors: []
+}
+network ["GET http://127.0.0.1:5190/node_modules/@mediapipe/tasks-vision/wasm/vision_wasm_module_internal.js","GET http://127.0.0.1:5190/node_modules/@mediapipe/tasks-vision/wasm/vision_wasm_module_internal.wasm","GET http://127.0.0.1:5190/hand/hand_landmarker.task"] [
+  'ws://127.0.0.1:5190/',
+  'ws://127.0.0.1:5190/',
+  'ws://127.0.0.1:5190/'
+] external [] attached 3
+logs [["Log.entryAdded","info","http://127.0.0.1:5190/src/hand.worker.js","MORPH blocked non-local or non-GET inference request https://odml.pa.googleapis.com"],["Log.entryAdded","info","http://127.0.0.1:5190/src/hand.worker.js","MORPH blocked non-local or non-GET inference request https://odml.pa.googleapis.com"]]

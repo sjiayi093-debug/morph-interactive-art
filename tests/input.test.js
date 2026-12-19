@@ -13,7 +13,7 @@ test('synthetic: hand, mouse and two-touch gestures share one pose and never fig
   globalThis.innerWidth=1000
   globalThis.innerHeight=800
   const canvas={setPointerCapture(){},hasPointerCapture(){return false}}
-  const {pose,events,frame}=controls(canvas)
+  const {pose,shown,advance,events,frame}=controls(canvas)
   const seen=[]
   for(const type of ['pinchStart','pinchMove','pinchEnd','pointerMove','trackingLost',
     'trackingRestored','rotationChange','zoomChange','inputReset']){
@@ -30,10 +30,15 @@ test('synthetic: hand, mouse and two-touch gestures share one pose and never fig
   }
   turn(0,.45);turn(35,.48)
   assert.ok(pose.roll<0)
-  const roll=pose.roll
+  advance(1000/60)
+  assert.ok(shown.roll<0 && shown.roll>pose.roll)
+  // Pointer takeover cancels the unapplied remainder at the last displayed pose.
+  const roll=shown.roll
   canvas.onpointerdown(point(1,400,300))
   assert.equal(turn(70,.52).length,0)
   assert.equal(pose.roll,roll)
+  advance(1000/60)
+  assert.equal(shown.roll,roll)
   canvas.onpointermove(point(1,500,340))
   assert.ok(Math.abs(pose.y-.9)<1e-6)
   canvas.onpointerup(point(1,500,340))

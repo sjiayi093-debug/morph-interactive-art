@@ -1,0 +1,23 @@
+2026-12-19T02:08:25.889Z Chrome/159.0.8154.108
+dev idle [ 0, '开始检测', 'off' ]
+warmup [ '预热中 · 5 s', true ]
+sampling [ '持续同一动作 · 20 s', true ]
+summary 画面   60.0 FPS
+帧间隔 ms · 中位 / P95 / 最大
+16.7 / 18 / 35.7
+>33 ms   1 (0.083%)
+>50 ms   0 (0%)
+主线程长任务   0
+640×480 · 29.9 帧/秒
+GPU · 29.4 次/秒
+单次推理中位   28.8 ms
+结果 → 渲染   6.9 ms
+取帧 → 渲染   35.7 ms
+过期丢弃 / 追踪丢失   0 / 0
+无手 / 单手 / 双手   0 / 588 / 0
+Error: {"exceptionId":1,"text":"Uncaught (in promise) TypeError: Failed to fetch","lineNumber":4,"columnNumber":52,"scriptId":"32","stackTrace":{"callFrames":[{"functionName":"HTMLAnchorElement.click","scriptId":"32","url":"","lineNumber":3,"columnNumber":51},{"functionName":"save.onclick","scriptId":"16","url":"http://127.0.0.1:5173/src/dev/performance.js","lineNumber":86,"columnNumber":9},{"functionName":"","scriptId":"32","url":"","lineNumber":4,"columnNumber":10},{"functionName":"","scriptId":"32","url":"","lineNumber":7,"columnNumber":2}]},"exception":{"type":"object","subtype":"error","className":"TypeError","description":"TypeError: Failed to fetch\n    at HTMLAnchorElement.click (<anonymous>:4:52)\n    at save.onclick (http://127.0.0.1:5173/src/dev/performance.js:87:10)\n    at <anonymous>:5:11\n    at <anonymous>:8:3","objectId":"3409582093524240448.2.1"}}
+    at ev (file:///private/tmp/morph-s21.a3JuGlW0/panel.mjs:36:145)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///private/tmp/morph-s21.a3JuGlW0/panel.mjs:158:15
+network ["GET http://127.0.0.1:5173/node_modules/@mediapipe/tasks-vision/wasm/vision_wasm_module_internal.js","GET http://127.0.0.1:5173/node_modules/@mediapipe/tasks-vision/wasm/vision_wasm_module_internal.wasm","GET http://127.0.0.1:5173/hand/hand_landmarker.task"] [ 'ws://127.0.0.1:5173/', 'ws://127.0.0.1:5173/' ] external [] attached 2
+logs [["Log.entryAdded","error",null,"Connecting to 'blob:http://127.0.0.1:5173/4cd439fc-cd81-4be6-8094-0f1cd3a9fcb4' violates the following Content Security Policy directive: \"connect-src 'self' ws://127.0.0.1:*\". The action has been blocked."],["Log.entryAdded","error",null,"Fetch API cannot load blob:http://127.0.0.1:5173/4cd439fc-cd81-4be6-8094-0f1cd3a9fcb4. Refused to connect because it violates the document's Content Security Policy."]]

@@ -1,13 +1,32 @@
+import {follow,advanceHand} from './motion.js'
 import {Gestures} from './gestures.js'
 
 // Mouse/touch owns the scene from down to up. Camera tracking resumes
 // from a fresh pose so movement made during a drag is never replayed.
 export function controls(canvas) {
   const pose={x:0,y:0,roll:0,scale:1}
+  const shown={...pose}
+  let mode=0
+  function rebase(next) {
+    if(next===mode) return
+    if(mode===1) pose.roll=shown.roll
+    if(mode===2) pose.scale=shown.scale
+    mode=next
+  }
+  function advance(dt,preview=false) {
+    if(gestures.hands.length) {
+      for(const h of gestures.hands) advanceHand(h,dt,preview)
+      display()
+    }
+    shown.x=pose.x
+    shown.y=pose.y
+    shown.roll=mode===1?follow(shown.roll,pose.roll,dt,.034):pose.roll
+    shown.scale=mode===2?follow(shown.scale,pose.scale,dt,.024):pose.scale
+  }
   const events=new EventTarget()
   const active=new Map()
   const dots=[document.querySelector('#tip1'),document.querySelector('#tip2')]
-  const pins=new Set()
+  const lastDots=dots.map(()=>({}))
   function emit(name,data) {
     events.dispatchEvent(new CustomEvent(name,{detail:data}))
   }
@@ -21,18 +40,27 @@ export function controls(canvas) {
   events.addEventListener('zoomChange',({detail:d})=>{
     pose.scale=Math.max(.52,Math.min(1.48,pose.scale*d.scale))
   })
-  events.addEventListener('pinchStart',e=>pins.add(e.detail.id))
-  events.addEventListener('pinchEnd',e=>pins.delete(e.detail.id))
+  events.addEventListener('trackingLost',()=>rebase(0))
   function display() {
-    dots.forEach((dot,i)=>{
-      const h=gestures.hands[i]
-      dot.hidden=!h
-      if(!h) return
-      dot.style.transform='translate3d('+h.index.x*innerWidth+'px,'+h.index.y*innerHeight+'px,0)'
-      dot.classList.toggle('pinched',pins.has(h.id))
-    })
+    for(let i=0;i<dots.length;i++) {
+      const dot=dots[i],h=gestures.hands[i],last=lastDots[i]
+      if(dot.hidden!==!h) dot.hidden=!h
+      if(!h) continue
+      const p=h.screen[8]
+      const x=(1-p.x)*innerWidth,y=p.y*innerHeight
+      if(last.x!==x || last.y!==y) {
+        dot.style.transform='translate3d('+x+'px,'+y+'px,0)'
+        last.x=x
+        last.y=y
+      }
+      if(last.pinched!==h.pinched) {
+        dot.classList.toggle('pinched',h.pinched)
+        last.pinched=h.pinched
+      }
+    }
   }
   function resetHands(reason) {
+    rebase(0)
     gestures.reset(reason)
     display()
   }
@@ -87,12 +115,14 @@ export function controls(canvas) {
     cancel('reset')
     Object.assign(pose,{x:0,y:0,roll:0,scale:1})
   }
-  return {pose,events,resetHands,
-    expire(now) { gestures.expire(now);display() },
+  return {pose,shown,advance,events,resetHands,
+    get hands() { return gestures.hands },
+    expire(now) { gestures.expire(now);rebase(0);display() },
     frame(result,time,w,h) {
       if(active.size) return []
       const hands=gestures.frame(result,time,w,h)
-      display()
+      rebase(hands.length===gestures.hands.length?hands.length:0)
+      if(!gestures.hands.length) display()
       return hands
     }
   }

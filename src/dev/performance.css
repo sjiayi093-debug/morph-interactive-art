@@ -1,0 +1,10 @@
+#performance{position:fixed;z-index:2;top:calc(var(--edge) + 54px);right:var(--edge);
+  width:min(265px,100vw - 36px);max-height:calc(100dvh - 138px);overflow:auto;
+  border:1px solid #ffffff32;border-radius:14px;padding:8px 15px 12px;background:#090b11ed;
+  font:13px/1.5 'Helvetica Neue',Arial,sans-serif;font-variant-numeric:tabular-nums}
+#performance div{display:flex;align-items:center;justify-content:space-between}
+#performance p{margin:2px 0 8px;color:#c5cbd7}
+#performance output{display:block;white-space:pre-wrap;font:12px/1.65 monospace;user-select:text}
+#performance #runPerf{padding:0;color:#d9ff43}
+#performance #runPerf:disabled{color:#bfc1c8;cursor:default}
+#performance #dismiss{font-size:19px;min-width:36px}

@@ -1,0 +1,53 @@
+2026-12-19T02:10:23.465Z Chrome/159.0.8154.108
+dev idle [ 0, '开始检测', 'off' ]
+warmup [ '预热中 · 5 s', true ]
+sampling [ '持续同一动作 · 20 s', true ]
+summary 画面   60.0 FPS
+帧间隔 ms · 中位 / P95 / 最大
+16.7 / 17.9 / 19.8
+>33 ms   0 (0%)
+>50 ms   0 (0%)
+主线程长任务   0
+640×480 · 30.0 帧/秒
+GPU · 29.8 次/秒
+单次推理中位   28.2 ms
+结果 → 渲染   5.6 ms
+取帧 → 渲染   35.1 ms
+过期丢弃 / 追踪丢失   0 / 0
+无手 / 单手 / 双手   0 / 597 / 0
+download MORPH-S2.1-1797646252843.json { n: 1199, p50: 16.7, p95: 17.9, max: 19.8 }
+dismissed [ true, 'ended', true, 1 ]
+cycle 1 {
+  started: 2,
+  terminated: 2,
+  tracks: [ 'ended', 'ended' ],
+  stream: false,
+  active: false,
+  errors: []
+}
+cycle 2 {
+  started: 3,
+  terminated: 3,
+  tracks: [ 'ended', 'ended', 'ended' ],
+  stream: false,
+  active: false,
+  errors: []
+}
+cycle 3 {
+  started: 4,
+  terminated: 4,
+  tracks: [ 'ended', 'ended', 'ended', 'ended' ],
+  stream: false,
+  active: false,
+  errors: []
+}
+regular page [ false, 'off', 0 ]
+network ["GET http://127.0.0.1:5173/node_modules/@mediapipe/tasks-vision/wasm/vision_wasm_module_internal.js","GET http://127.0.0.1:5173/node_modules/@mediapipe/tasks-vision/wasm/vision_wasm_module_internal.wasm","GET http://127.0.0.1:5173/hand/hand_landmarker.task"] [
+  'ws://127.0.0.1:5173/',
+  'ws://127.0.0.1:5173/',
+  'ws://127.0.0.1:5173/',
+  'ws://127.0.0.1:5173/',
+  'ws://127.0.0.1:5173/',
+  'ws://127.0.0.1:5173/'
+] external [] attached 5
+logs [["Log.entryAdded","info","http://127.0.0.1:5173/src/hand.worker.js","MORPH blocked non-local or non-GET inference request https://odml.pa.googleapis.com"],["Log.entryAdded","info","http://127.0.0.1:5173/src/hand.worker.js","MORPH blocked non-local or non-GET inference request https://odml.pa.googleapis.com"],["Log.entryAdded","info","http://127.0.0.1:5173/src/hand.worker.js","MORPH blocked non-local or non-GET inference request https://odml.pa.googleapis.com"],["Log.entryAdded","info","http://127.0.0.1:5173/src/hand.worker.js","MORPH blocked non-local or non-GET inference request https://odml.pa.googleapis.com"]]

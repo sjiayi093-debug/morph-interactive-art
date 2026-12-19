@@ -32,8 +32,19 @@ if(!gl){
 }else{
   const renderer=new T.WebGLRenderer({canvas,context:gl,alpha:true})
   const camera=new T.PerspectiveCamera(37,1,.1,100)
-  const world=study(),input=controls(canvas),pose=input.pose
-  updateCamera=setupCamera(input)
+  const world=study(),input=controls(canvas)
+  const shown=input.shown
+  const monitorView=setupCamera(input)
+  updateCamera=monitorView.view
+  if(import.meta.env.DEV) {
+    const locale=new URLSearchParams(location.search).get('perf')
+    if(locale) {
+      input.events.addEventListener('trackingLost',()=>{
+        if(window.__morphPerf) window.__morphPerf.lost++
+      })
+      import('./dev/performance.js').then(m=>m.installPanel(locale))
+    }
+  }
   // A sphere centred on the rotation pivot encloses the study in every pose.
   const vertices=world.object.geometry.getAttribute('position')
   const vertex=new T.Vector3()
@@ -67,12 +78,15 @@ if(!gl){
   new ResizeObserver(resize).observe($('#camera'))
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   let t=0,previous=0
+  $('#report').textContent='WebGL 2 · Three r'+T.REVISION
   renderer.setAnimationLoop(now=>{
     if(!reduced.matches)t+=Math.min(now-previous,50)*.00028
+    input.advance(now-previous,monitorView.previewing())
+    monitorView.draw()
     previous=now
-    world.object.rotation.set(.42+pose.x+.14*Math.sin(t),-.21+pose.y+.35*Math.sin(t*.73),-.45+t*.19+pose.roll)
-    world.object.scale.setScalar(pose.scale)
+    world.object.rotation.set(.42+shown.x+.14*Math.sin(t),-.21+shown.y+.35*Math.sin(t*.73),-.45+t*.19+shown.roll)
+    world.object.scale.setScalar(shown.scale)
     renderer.render(world.scene,camera)
-    if(!$('#report').textContent)$('#report').textContent='WebGL 2 · Three r'+T.REVISION
+    if(import.meta.env.DEV) window.__morphPerf?.draw(now,shown)
   })
 }

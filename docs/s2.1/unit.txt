@@ -1,0 +1,19 @@
+✔ synthetic: pinch hysteresis, scale normalization, repeat guard (2.2565ms)
+✔ synthetic: brief loss, expiry, safety release and fresh baseline (0.196375ms)
+✔ synthetic: two hands lock rotation, order swaps, distance and single-hand reset (0.218208ms)
+✔ synthetic: reject jumps and NaN, suppress jitter, cap trail, direction normal (0.818375ms)
+✔ synthetic: turn across ±π, no release duplication on reset (0.12675ms)
+✔ synthetic: hand, mouse and two-touch gestures share one pose and never fight (2.07575ms)
+✔ synthetic: smoothing follows elapsed time and converges with no overshoot (1.004667ms)
+✔ synthetic: wrist advances between detections, then freezes on missing input (0.79075ms)
+✔ synthetic: two hands update scale on successive draws, switch without residual zoom (0.304042ms)
+✔ synthetic: pinch events are not delayed by pose smoothing (0.387292ms)
+✔ synthetic: hidden preview only advances the tip, unhide reuses points and resets bones (0.105208ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 83.660667

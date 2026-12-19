@@ -1,0 +1,13 @@
+2026-12-19T01:55:49.215Z Chrome/159.0.8154.108
+renderer ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)
+check wrist [ 'loading', [ 'GPU', 'CPU' ], [], 1, 'visible' ]
+wrist {"fps":49.259,"dt":{"n":141,"p50":16.7,"p95":18,"max":135.3},"hz":18.3,"lag":{"n":55,"p50":67.7,"p95":68.3,"max":134.2},"held":[100,86.607,87.234,100],"hands":[0,55,0],"visibility":[[0,"visible"]],"over":[6,4.255],"inf":{"n":55,"p50":33.6,"p95":39,"max":126.4},"errors":[]}
+check mouse [ 'off', [ 'GPU', 'CPU' ], [], 1, 'visible' ]
+mouse {"fps":60.003,"dt":{"n":179,"p50":16.7,"p95":17.6,"max":19.1},"hz":0,"lag":null,"held":[1.117,null,100,100],"hands":[0,0,0],"visibility":[[0,"visible"]],"over":[0,0],"inf":null,"errors":[]}
+cleanup { workers: 2, closed: 2, tracks: [ 'ended' ], src: false, errors: [] }
+network ["GET http://127.0.0.1:5190/node_modules/@mediapipe/tasks-vision/wasm/vision_wasm_module_internal.js","GET http://127.0.0.1:5190/node_modules/@mediapipe/tasks-vision/wasm/vision_wasm_module_internal.wasm","GET http://127.0.0.1:5190/hand/hand_landmarker.task"] [
+  'ws://127.0.0.1:5190/',
+  'ws://127.0.0.1:5190/',
+  'ws://127.0.0.1:5190/'
+] external [] attached 3
+logs [["Log.entryAdded","info","http://127.0.0.1:5190/src/hand.worker.js","MORPH blocked non-local or non-GET inference request https://odml.pa.googleapis.com"]]

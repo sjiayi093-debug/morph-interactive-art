@@ -54,6 +54,9 @@ export function setupCamera(input) {
     label('stop','stop')
     label('fold','fold')
     label('show','show')
+    updateStatus()
+  }
+  function updateStatus() {
     const status=tr(box.dataset.tracked==='true'?'tracking':'seeking')
     $('live').title=status
     $('show').title=tr('show')+' · '+status
@@ -61,7 +64,7 @@ export function setupCamera(input) {
   function tracked(found) {
     if(box.dataset.tracked===String(found)) return
     box.dataset.tracked=String(found)
-    view()
+    updateStatus()
   }
   function pause(s) {
     s.epoch++
@@ -116,12 +119,17 @@ export function setupCamera(input) {
     s.busy=true
     s.w=frame.bitmap.width
     s.h=frame.bitmap.height
+    if(import.meta.env.DEV && window.__morphPerf) {
+      window.__morphPerf.sent(frame.mediaTime)
+      frame.measure=true
+    }
     s.worker.postMessage(frame,[frame.bitmap])
     s.watch=setTimeout(()=>retry(s),4000)
   }
   async function capture(s,now,mediaTime) {
     s.frameId=s.raf=null
     if(s!==session || document.hidden) return
+    if(import.meta.env.DEV) window.__morphPerf?.video.push(mediaTime)
     if(video.readyState<2 || s.mediaTime===mediaTime || (mediaTime>s.mediaTime && mediaTime-s.mediaTime<.024)) return schedule(s)
     s.mediaTime=mediaTime
     const epoch=s.epoch
@@ -131,7 +139,7 @@ export function setupCamera(input) {
         bitmap.close()
         return schedule(s)
       }
-      const frame={type:'frame',bitmap,time:now,epoch}
+      const frame={type:'frame',bitmap,time:now,mediaTime,epoch}
       // One inference and at most one newer sample. Never build a backlog.
       if(s.busy) {
         s.pending?.bitmap.close()
@@ -153,18 +161,26 @@ export function setupCamera(input) {
     } else {
       s.busy=false
       const {w,h}=s
+      const now=performance.now()
+      const current=data.epoch===s.epoch && !document.hidden && now-data.time<150
+      if(import.meta.env.DEV && window.__morphPerf && data.inferMs!=null) {
+        window.__morphPerf.backend=s.delegate
+        window.__morphPerf.result(data,current)
+      }
       if(s.pending) {
         const frame=s.pending
         s.pending=null
-        send(s,frame)
+        // If we've missed two camera periods, wait for a fresh image.
+        if(now-frame.time>70 || frame.epoch!==s.epoch) frame.bitmap.close()
+        else send(s,frame)
       }
-      if(data.epoch===s.epoch && !document.hidden) {
-        const now=performance.now()
+      if(current) {
         const hands=input.frame(data,now,w,h)
         tracked(hands.length>0)
-        if(state==='open') overlay.draw(hands,w,h)
+        s.paintWidth=w
+        s.paintHeight=h
         clearTimeout(s.expiry)
-        s.expiry=setTimeout(()=>{
+        if(input.hands.length) s.expiry=setTimeout(()=>{
           if(s!==session) return
           input.expire(performance.now())
           tracked(false)
@@ -253,5 +269,11 @@ export function setupCamera(input) {
   window.addEventListener('pagehide',()=>close())
   if(import.meta.hot) import.meta.hot.dispose(()=>close())
   view()
-  return view
+  function previewing() { return state==='open' && !document.hidden }
+  function draw() {
+    if(!previewing() || !session.paintWidth) return
+    if(import.meta.env.DEV && window.__morphPerf && input.hands.some(h=>!h.missing)) window.__morphPerf.skeleton++
+    overlay.draw(input.hands,session.paintWidth,session.paintHeight)
+  }
+  return {view,previewing,draw}
 }
