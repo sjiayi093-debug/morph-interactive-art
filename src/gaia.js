@@ -1,3 +1,4 @@
+import {celestial} from './gaiaPaths.js'
 import * as T from 'three'
 import {sphereLayers} from './gaiaOcean.js'
 import {sky} from './gaiaSky.js'
@@ -12,6 +13,53 @@ export function gaia(camera,sound){
   pivot.add(orbit)
   const layers=sphereLayers(orbit)
   const space=sky(scene,pivot,silver(.05,.27,0))
+  const paths=celestial(orbit,layers.uniforms,sound)
+  const local=new T.Vector3(),inverse=new T.Quaternion()
+  let now=0,owner=null,hint='',until=0
+  function signal(key,hold=1.3){hint=key;until=now+hold}
+  function screen(p){
+    const x=(p.x-.5)*(camera.right-camera.left)/pivot.scale.x
+    const y=(.5-p.y)*(camera.top-camera.bottom)/pivot.scale.x-15/zoom
+    return local.set(x,y,0)
+  }
+  function surface(p){
+    const v=screen(p),rr=377**2-v.lengthSq()
+    if(rr<0)return null
+    v.z=Math.sqrt(rr)
+    return v.normalize().applyQuaternion(inverse.copy(orbit.quaternion).invert())
+  }
+  function point(d){
+    if(busy||owner||intent==='ZOOM'||d.source==='touch')return
+    if(d.source==='hand'&&(!d.hand?.form?.pointing||d.hand.pinched))return
+    const hit=surface(d.point)
+    if(hit){
+      pause()
+      paths.trail.add(hit,now)
+      signal('aurora',.45)
+    }
+  }
+  function press(d){
+    if(busy||owner||intent==='ZOOM')return
+    freeze()
+    const hit=surface(d.point)
+    owner={id:d.id,source:d.source,at:now,start:d.point,last:d.point,hit:hit?.clone(),moved:false}
+  }
+  function move(d){
+    if(!owner||owner.id!==d.id||busy)return
+    const p=d.point,o=owner
+    if(Math.hypot(p.x-o.start.x,p.y-o.start.y)>(o.source==='hand'?.054:.009))o.moved=true
+    if(o.moved && o.source!=='hand')drag(p.x-o.last.x,p.y-o.last.y)
+    o.last=p
+  }
+  function release(d){
+    if(!owner||owner.id!==d.id)return
+    const o=owner
+    owner=null
+    if(!busy&&!d.interrupted&&!o.moved&&o.hit&&now-o.at<.46){
+      signal(paths.tap(o.hit,now,(o.start.x-.5)*1.5))
+    }
+  }
+  function cancel(){owner=null;paths.trail.clear();freeze()}
   let intent='IDLE',busy=false
   let angle=0,turn=0,tilt=0,tiltTarget=0,zoom=1,scale=1,handZoom=false
   let idle=0,quiet=1.5,rate=0,prev=0
@@ -35,6 +83,7 @@ export function gaia(camera,sound){
     turn=angle;tiltTarget=tilt
   }
   function reset(){
+    cancel();paths.clear();until=0
     turn=angle=tilt=tiltTarget=idle=0
     scale=zoom=1
     intent='IDLE'
@@ -46,7 +95,7 @@ export function gaia(camera,sound){
     intent=next
   }
   function pose(dt,elapsed){
-    if(intent==='AIMING'||intent==='ZOOM'||intent==='ROTATING'||busy)pause()
+    if(owner||intent==='AIMING'||intent==='ZOOM'||intent==='ROTATING'||busy)pause()
     else quiet+=dt
     rate+=((quiet>.9?1:0)-rate)*(1-exp(-dt*2.3))
     idle+=elapsed*rate*.024
@@ -66,6 +115,9 @@ export function gaia(camera,sound){
     return spin/(dt||1)
   }
   function update(t,dt){
+    now+=dt
+    layers.uniforms.clock.value=now
+    paths.update(now)
     const spin=pose(dt,t-prev)
     prev=t
     layers.uniforms.t.value=t
@@ -73,7 +125,8 @@ export function gaia(camera,sound){
     sound.space?.(t,zoom,spin)
   }
   return {
-    id:'gaia',scene,update,rotate,drag,magnify,reset,freeze,setIntent,cancelFlight(){},
+    id:'gaia',scene,update,paths,press,point,move,release,cancel,surface,orbit,pivot,
+    get hint(){return now<until?hint:paths.pending?'pendingLink':null},rotate,drag,magnify,reset,freeze,setIntent,cancelFlight(){},
     get intent(){return intent},get busy(){return busy},get opening(){return 1},
     get pose(){return {angle,zoom,bloom:1,tilt}},
     hasPull:false,handRotation:true,tips:['gaiaRotate','gaiaZoom'],baseHint:'gaiaDrag'

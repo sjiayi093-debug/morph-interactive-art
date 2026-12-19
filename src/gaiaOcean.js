@@ -33,7 +33,8 @@ vec3 film(float p){return .5+.5*cos(p+vec3(0.,2.1,4.2));}
 `
 export const globeFragment=`
 uniform sampler2D terrain;
-uniform float t,night,inside;
+uniform float t,night,inside,clock;
+uniform vec4 pulses[3];
 uniform mat3 normalMatrix;
 varying vec3 P,N;
 varying vec2 U;
@@ -96,6 +97,15 @@ void main(){
   vec3 col=mix(water,silver,land);
   col+=shore*vec3(.24,.26,.31)*smoothstep(.19,.42,h.r);
   col+=vec3(.035,.16,.37)*band(f-.77,.054);
+  for(int i=0;i<3;i++){
+    float age=clock-pulses[i].w;
+    if(age>=0.&&age<2.2){
+      float radius=age*.96;
+      float d=length(p-pulses[i].xyz)-radius;
+      float wave=(band(d,.013)+.40*band(d,.072)+.24*band(d+.073,.009))*(1.-smoothstep(.1,2.2,age));
+      col+=wave*mix(vec3(.2,.76,1.),vec3(.84,.9,1.),land);
+    }
+  }
   gl_FragColor=vec4(col,.97-.18*f);
 }`
 const glassVertex=`
@@ -130,7 +140,7 @@ export function sphereLayers(parent){
   const terrain=typeof document!=='undefined'?new T.TextureLoader().load('/gaia-relief.png'):new T.Texture()
   terrain.wrapS=T.RepeatWrapping
   terrain.anisotropy=4
-  const uniforms={terrain:{value:terrain},t:{value:0},night:{value:0},inside:{value:0}}
+  const uniforms={clock:{value:0},pulses:{value:Array.from({length:3},()=>new T.Vector4(0,0,0,-100))},terrain:{value:terrain},t:{value:0},night:{value:0},inside:{value:0}}
   const skin=new T.Mesh(new T.SphereGeometry(370,480,256),
     new T.ShaderMaterial({vertexShader:globeVertex,fragmentShader:globeFragment,uniforms,transparent:true,depthWrite:true}))
   skin.renderOrder=2

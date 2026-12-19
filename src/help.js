@@ -5,6 +5,8 @@ const words={
   fist:['Make a Fist','握拳收拢'],bloom:['Open to Bloom','张手绽放'],burst:['Mercury Burst','银珠绽放'],
   charge:['Resonance Full · Sweep!','共鸣已满 · 挥手超新星'],supernova:['Supernova!','超新星！'],
   wave:['Wave to Scatter','挥手散开'],gather:['Reassembling','银花重组'],
+  aurora:['Aurora Touch','指尖极光'],pulse:['Energy Pulse','能量脉冲'],link:['Celestial Link','星际连线'],
+  pendingLink:['Tap another point','再轻捏另一点连线'],
   gaiaRotate:['Turn Your Wrist','转动手腕旋转'],gaiaZoom:['Spread to Zoom','双掌拉开缩放'],
   gaiaDrag:['Drag to Rotate · Scroll to Zoom','拖动旋转 · 滚轮缩放'],
   luminaHover:['Sweep Across the Strings','扫过五根琴弦'],luminaPluck:['String Note','弦音'],
@@ -80,7 +82,7 @@ export function guide(input,world,pull,reduced){
     const live=camera.dataset.state==='open'||camera.dataset.state==='hidden'
     const zh=document.documentElement.lang!=='en'
     const liveTips=world.tips||tips
-    const key=world.busy?(world.superbusy?'supernova':now<until?'wave':'gather'):
+    const key=world.hint?world.hint:world.busy?(world.superbusy?'supernova':now<until?'wave':'gather'):
       world.ribbonActive?'ribbon':world.circling?'circle':pull.count===2?'pair':pull.held?'pull':
       now<burstUntil?'burst':now<until?last:(world.hasPull!==false&&world.intent==='AIMING')?'aim':world.charge>=1?'charge':world.opening<.88?'bloom':
       live?liveTips[Math.floor(now/5400)%liveTips.length]:null

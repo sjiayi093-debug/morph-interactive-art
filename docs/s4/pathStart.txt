@@ -1,0 +1,8 @@
+[ 'Gaia', { angle: 0, zoom: 1, bloom: 1, tilt: 0 }, 14 ]
+path counts [ 1, 29 ]
+drag {
+  angle: 1.3421050536080679,
+  zoom: 1,
+  bloom: 1,
+  tilt: -0.35688246176860755
+}

@@ -198,6 +198,21 @@ export function metalSound(createContext=()=>new AudioContext()) {
   }
   // Kept for existing world callers; there is no continuous ambience any more.
   function space(){}
+  // Gaia resonances share the opt-in limiter, panner and room of the existing graph.
+  const chords={pulse:[2,5,7],link:[5,9],night:[6,4,1],day:[2,5,7],
+    gatherCore:[4,2,1,0],resolve:[0,2,4,7,9],ring:[4,7],gravity:[7,10]}
+  function crystal(kind,pan=0){
+    if(!live()||!chords[kind])return
+    for(const [i,n] of chords[kind].entries()){
+      if(voices.size>=18)break
+      const at=now()+i*(kind==='link'?.19:kind==='pulse'?.035:.11)
+      const v=tone(notes[n],Math.max(-.85,Math.min(.85,pan*(i?-1:1))),actions,at)
+      v.g.setValueAtTime(0,at)
+      v.g.linearRampToValueAtTime((kind==='gravity'?.038:.101)/(1+.35*i),at+.042)
+      v.g.setTargetAtTime(0,at+.05,.34)
+      v.osc.stop(at+2.2)
+    }
+  }
   function silence(){
     if(!ctx)return
     quiet()
@@ -208,5 +223,5 @@ export function metalSound(createContext=()=>new AudioContext()) {
     paused=false
     if(enabled)soften(master.gain,.31,.17)
   }
-  return {toggle,strike,release,tension,space,cue,pluck,burst,tier,silence,resume,get enabled(){return enabled}}
+  return {toggle,crystal,strike,release,tension,space,cue,pluck,burst,tier,silence,resume,get enabled(){return enabled}}
 }
