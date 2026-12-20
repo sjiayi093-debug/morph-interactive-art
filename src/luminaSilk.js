@@ -79,7 +79,8 @@ void main(){
   c+=vec3(.87,.73,.76)*pow(lip,4.)*(.2+.24*light)*glints;
   c*=mix(vec3(.84,.89,1.),vec3(.93,.69,1.12),uNight)*.92;
   c*=(.72+.43*uTide+.15*uNight+.22*uBeat+.12*charge+.04*uGrow)*(1.-smoothstep(.61,1.,u));
-  c*=.42+.58*smoothstep(0.,.55,u); // shaded just under the bell, brighter toward the tips
+  // Shaded under the bell but with a soft, gentle bloom right at the junction so bell and arms read as joined.
+  c*=(.58+.42*smoothstep(0.,.55,u))*(1.+.3*exp(-pow(u/.11,2.)));
   gl_FragColor=vec4(c,1.);
 }`
 
