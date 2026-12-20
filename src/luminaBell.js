@@ -208,7 +208,7 @@ export function mantle(body,uniforms){
         p[k]=c*radius*WIDTH*(1+.048*Math.max(-c,0)-.03*Math.max(c,0))+32*(1-r/248)+7*u*lip*beat
         p[k+1]=y+lift*lip+2.75*w*warp+u*beat*1.8+u*(1.7*sin(7*a+5*u+.37*time)+1.16*sin(13*a+9*u-.46*time))+lip*lip*3.8*cos(roll+u*12)+lip*(radial+.54*warp)+turn*(13+1.6*warp)+turn*(-13*Math.max(s,0)-2.5*Math.max(s,0)*sin(3*a+.4)) // let the face toward the viewer (s>0) hang a little longer; the far lip stays as originally
         // Living rim: a slow travelling ripple, identical at rest and while swimming.
-        const flutter=turn*1.5*sin(6*a-time*1.2+2*u)
+        const flutter=turn*2.4*sin(6*a-time*1.2+2*u)
         p[k]+=flutter*.35
         p[k+1]+=flutter
         p[k+2]=s*radius*.94*WIDTH
