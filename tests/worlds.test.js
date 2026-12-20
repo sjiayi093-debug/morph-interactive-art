@@ -93,7 +93,7 @@ test('S5 synthetic: crossing each of the five Lumina strings plucks its pentaton
   assert.ok(w.strings.every(s=>s.geo.attributes.position.array.every(Number.isFinite)))
 })
 
-test('S5 synthetic: Lumina wave return, melody echo, fist push and pinch pull',()=>{
+test('S5 synthetic: Lumina stir, baby jellies, deep-sea night, resonance and light tide',()=>{
   const {camera,log,sound}=rig()
   const w=lumina(camera,sound)
   let t=0
@@ -101,39 +101,59 @@ test('S5 synthetic: Lumina wave return, melody echo, fist push and pinch pull',(
   step(2)
   const toScreen=(lx,ly)=>{const q=w.toWorld(lx,ly),p=new Vector3(q.x,q.y,0).project(camera);return {x:(p.x+1)/2,y:(1-p.y)/2}}
   const cross=i=>{const s=w.strings[i],m=18;return w.pointerMove(toScreen(s.world[m*2],s.world[m*2+1]+18),toScreen(s.world[m*2],s.world[m*2+1]-18),'m')}
-  // Wave return: the bell only lights after the wave has run back up the string.
-  assert.ok(cross(0)>=1)
-  assert.ok(w.strings[0].hitT>.3)
-  step(60)
-  // Melody echo: two user notes, then about two idle seconds, then the bell replays them.
-  step(10);assert.ok(cross(2)>=1);step(10);assert.ok(cross(4)>=1)
-  const before=log.filter(e=>e[0]==='pluck').length
-  assert.equal(w.echoes,0)
-  step(60*3)
-  assert.ok(w.echoes>=2,`echoes ${w.echoes}`)
-  assert.ok(log.filter(e=>e[0]==='pluck').length>=before+2)
-  assert.equal(w.plucks,3)
-  // Fist push: a held single fist fires once, a re-closed fist waits for opening again.
+  // Stir: moving a pointer through the water kicks nearby tentacles and counts as a stir.
+  const s0=w.strings[1],m=18
+  w.pointerMove(toScreen(s0.world[m*2]+30,s0.world[m*2+1]),toScreen(s0.world[m*2],s0.world[m*2+1]),'m')
+  assert.ok(w.stirs>=1)
+  assert.ok(Math.abs(s0.kx)+Math.abs(s0.ky)>1)
+  // Baby jellies: a quick pinch releases one, a second pinch near it taps (flashes) instead of spawning.
+  const at=toScreen(-100,-200)
+  w.tapDown({id:'m1',point:at});step(5);w.tapUp({id:'m1',point:at})
+  assert.equal(w.babyCount,1)
+  w.tapDown({id:'m2',point:toScreen(-250,-240)});step(5);w.tapUp({id:'m2',point:toScreen(-250,-240)})
+  assert.equal(w.babyCount,2)
+  // A slow press does not count as a tap.
+  w.tapDown({id:'m3',point:toScreen(300,-200)});step(60);w.tapUp({id:'m3',point:toScreen(300,-200)})
+  assert.equal(w.babyCount,2)
+  // Deep-sea night: a fist held about 0.8 s toggles once and waits for the hand to open again.
   const fist={missing:false,pinched:false,form:{curled:true,amount:.1}}
-  for(let k=0;k<5;k++)w.sample([fist],k*100)
-  assert.equal(w.pushes,1)
-  assert.equal(w.pushing,true)
-  for(let k=5;k<9;k++)w.sample([fist],k*100)
-  assert.equal(w.pushes,1)
+  for(let k=0;k<10;k++)w.sample([fist],k*100)
+  assert.equal(w.nights,1)
+  step(120)
+  assert.ok(w.night>.7,`night ${w.night}`)
+  for(let k=10;k<14;k++)w.sample([fist],k*100)
+  assert.equal(w.nights,1)
+  w.sample([{missing:false,pinched:false,form:{curled:false,amount:.8}}],1500)
+  for(let k=0;k<10;k++)w.sample([fist],2000+k*100)
+  assert.equal(w.nights,2)
+  // The tide needs full resonance first.
+  assert.equal(w.tide(),false)
+  let n=0
+  while(!w.charged&&n++<60){cross(n%5);step(14)}
+  assert.ok(w.charged,`charge ${w.charge}`)
+  assert.equal(w.hint,'luminaTide')
   step(60*3)
-  assert.equal(w.pushing,false)
-  // Pinch pull: grab a string, pull sideways, release to pluck with a raised pitch.
-  const s=w.strings[1],m=18
-  const at=toScreen(s.world[m*2],s.world[m*2+1])
-  assert.equal(w.pinchDown({source:'hand',id:7,point:at}),true)
-  const far=toScreen(s.world[m*2]+s.px*100,s.world[m*2+1]+s.py*100)
-  w.pinchMove({source:'hand',id:7,point:far})
+  // Two open hands release the tide, and resonance resets.
+  const open={missing:false,pinched:false,form:{curled:false,amount:.9,spread:true}}
+  const before=log.filter(e=>e[0]==='pluck').length
+  for(let k=0;k<6;k++)w.sample([open,open],5000+k*100)
+  assert.equal(w.tides,1)
+  assert.equal(w.charge,0)
+  assert.equal(w.hint,'luminaTideGo')
+  step(60)
+  assert.ok(log.filter(e=>e[0]==='pluck').length>before)
+  step(60*4)
+  assert.equal(w.hint,null)
+  // Pinch pull still works on a string.
+  const s=w.strings[1]
+  const p0=toScreen(s.world[m*2],s.world[m*2+1])
+  assert.equal(w.pinchDown({source:'hand',id:7,point:p0}),true)
+  w.pinchMove({source:'hand',id:7,point:toScreen(s.world[m*2]+s.px*100,s.world[m*2+1]+s.py*100)})
   assert.ok(Math.abs(s.pull)>60)
-  const n=log.filter(e=>e[0]==='pluck').length
   w.pinchUp({id:7})
   assert.equal(w.pulls,1)
-  assert.equal(log.filter(e=>e[0]==='pluck').length,n+1)
   // Reset clears everything.
   w.reset();step(2)
-  assert.equal(w.pushing,false)
+  assert.equal(w.babyCount,0)
+  assert.equal(w.charge,0)
 })

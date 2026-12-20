@@ -30,6 +30,9 @@ const bellFrag=`
 uniform float uTime;
 uniform float uBeat;
 uniform float uWave;
+uniform float uNight;
+uniform float uTide;
+uniform float uTideR;
 varying vec2 vUv;
 varying vec3 vN;
 varying vec3 vW;
@@ -55,7 +58,10 @@ void main(){
   col+=vec3(.96,.92,1.)*wave*.55;
   col+=lilac*uBeat*.16*(.4+.6*ribs);
   float alpha=.06+.30*fres+.12*rim*rim+.10*ribs+.14*inner+.06*veins+uBeat*.08;
-  gl_FragColor=vec4(col*.85,clamp(alpha,.0,.8));
+  float tideWave=exp(-pow((rad/230.-uTideR)*5.,2.))*uTide;
+  col+=vec3(.95,.9,1.)*tideWave*.9+aqua*uNight*(.15+fres*.4);
+  alpha=alpha*(1.+.35*uNight)+tideWave*.35;
+  gl_FragColor=vec4(col*.85,clamp(alpha,.0,.85));
 }`
 const stringVert=`
 varying vec2 vUv;
@@ -104,7 +110,7 @@ export function lumina(camera,sound){
     .map(([r,y])=>new T.Vector2(r,y))
   const bellGeo=new T.LatheGeometry(new T.SplineCurve(profile).getPoints(90),96)
   const bellMat=new T.ShaderMaterial({
-    uniforms:{uTime:{value:0},uBeat:{value:0},uWave:{value:0}},
+    uniforms:{uTime:{value:0},uBeat:{value:0},uWave:{value:0},uNight:{value:0},uTide:{value:0},uTideR:{value:0}},
     vertexShader:bellVert,fragmentShader:bellFrag,
     transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide
   })
@@ -161,7 +167,7 @@ void main(){float e=1.-abs(vUv.y*2.-1.);float fade=smoothstep(0.,.08,vUv.x)*(1.-
     const mesh=new T.Mesh(geo,mat)
     mesh.frustumCulled=false;mesh.renderOrder=5
     group.add(mesh)
-    tentacles.push({geo,sx,sy,sz,k,th,b:(-.15-th)+(trand()-.5)*.6,len:300+trand()*420,wid:1.6+trand()*1.6,amp:8+trand()*18,fr:2.1+trand()*2.4,ph:trand()*6})
+    tentacles.push({geo,mat,a0:mat.uniforms.uAlpha.value,kx:0,ky:0,mx:0,my:0,sx,sy,sz,k,th,b:(-.15-th)+(trand()-.5)*.6,len:300+trand()*420,wid:1.6+trand()*1.6,amp:8+trand()*18,fr:2.1+trand()*2.4,ph:trand()*6})
   }
   // Frilled oral arms: a few wide, folded ribbons hanging from under the bell.
   const armVert=`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`
@@ -224,7 +230,7 @@ void main(){
     mesh.renderOrder=6
     group.add(mesh)
     strings.push({i,geo,mat,mesh,sx:-20+i*34,sy:-40-i*6,sz:44,th,b:-.14-th,len:560+i*12,amp:16+i*3,ph:i*1.3,
-      px:0,py:1,strum:-1,glow:0,hitT:.5,held:false,pull:0,pullT:.5,rel:0,world:new Float32Array((SEG+1)*2)})
+      kx:0,ky:0,px:0,py:1,strum:-1,glow:0,hitT:.5,held:false,pull:0,pullT:.5,rel:0,world:new Float32Array((SEG+1)*2)})
   }
   function stringCenter(s,t,time,out){
     const vib=s.strum>=0?exp(-s.strum*4.4)*(sin(s.strum*44.+t*PI*2.2)*22*sin(PI*min(1,t*1.3))+s.rel*sin(PI*min(1,t*1.3))*cos(s.strum*44.)):0
@@ -233,13 +239,15 @@ void main(){
     curve(s.th,s.b,t,s.len,cv)
     const nx=-sin(s.th+s.b*t),ny=cos(s.th+s.b*t)
     s.px=nx;s.py=ny
-    out.set(s.sx+cv.x+nx*off,s.sy+cv.y+ny*off,s.sz+30*t+cos(t*3.4+time*.8+s.i)*7*t)
+    const kf=t**1.6
+    out.set(s.sx+cv.x+nx*off+s.kx*kf,s.sy+cv.y+ny*off+s.ky*kf,s.sz+30*t+cos(t*3.4+time*.8+s.i)*7*t)
     return out
   }
   const waveDur=s=>.12+.5*s.hitT
   const pa=new T.Vector3(),pb=new T.Vector3(),pc=new T.Vector3(),tan=new T.Vector3(),side=new T.Vector3(),zAxis=new T.Vector3(0,0,1)
   function updateStrings(time,dt){
     for(const s of strings){
+      s.kx*=exp(-dt*1.4);s.ky*=exp(-dt*1.4)
       if(s.held)s.glow=.45+min(.5,abs(s.pull)/200)
       else if(s.strum>=0){
         s.strum+=dt
@@ -314,10 +322,81 @@ void main(){
 
   const baseY=group.position.y
   let intent='IDLE',zoom=1,scale=1,handZoom=false,beat=0,waveT=0,plucks=0,time=0
-  let echoes=0,pushes=0,pulls=0
-  const cursor={x:0,y:0,until:-1},arrivals=[]
-  let phrase=[],echoQ=[],lastPluck=-1e9,scatter=0,dustLive=false
-  let pushT=-1,ringDone=true,pushCool=-1e9,fistAt=null,fistArmed=true,grab=null
+  let echoes=0,pulls=0,stirs=0,tides=0,nights=0,spawned=0
+  const cursor={x:0,y:0,until:-1},arrivals=[],flow={x:0,y:0,dx:0,dy:0,until:-1}
+  let phrase=[],echoQ=[],dustLive=false,flowOn=false,grab=null,tap=null
+  let res=0,night=0,nightTarget=0,tideT=-1,tideGlow=0,fistAt=null,fistArmed=true,openAt=null,label='',labelUntil=0
+  const palmPrev=new Map()
+  const addRes=v=>{
+    if(tideT>=0||res>=1)return
+    res=min(1,res+v)
+    if(res>=1){
+      sound.cue?.('charged')
+      const take=phrase.slice(-8);let at=time
+      echoQ=take.map((n,k)=>{if(k)at+=clamp(n.at-take[k-1].at,.14,.5);return {i:n.i,crossT:n.crossT,at,strength:.5}})
+      phrase=[]
+    }
+  }
+  const say=(k,sec=1.6)=>{label=k;labelUntil=time+sec}
+  // Night-time darkening and bioluminescent plankton.
+  const nightMat=new T.MeshBasicMaterial({color:0x02030c,transparent:true,opacity:0,depthWrite:false})
+  const nightPlane=new T.Mesh(new T.PlaneGeometry(6000,4000),nightMat)
+  nightPlane.position.set(836,-470,-260);nightPlane.renderOrder=-10;nightPlane.visible=false
+  scene.add(nightPlane)
+  const PLANK=90,plankPos=new Float32Array(PLANK*3),plankSeed=[]
+  for(let i=0;i<PLANK;i++)plankSeed.push({x:(rand()-.5)*900,y:(rand()-.5)*600-40,z:(rand()-.5)*160,ph:rand()*6,sp:.4+rand()*.5})
+  const plankGeo=new T.BufferGeometry()
+  plankGeo.setAttribute('position',new T.BufferAttribute(plankPos,3).setUsage(T.DynamicDrawUsage))
+  const plankMat=new T.PointsMaterial({color:0x7fd6ff,size:4.4,sizeAttenuation:false,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false})
+  const plankton=new T.Points(plankGeo,plankMat)
+  plankton.frustumCulled=false;plankton.visible=false
+  group.add(plankton)
+  // Baby jellyfish released with a quick pinch.
+  const BABIES=8
+  const babyDome=new T.SphereGeometry(1,18,10,0,PI*2,0,PI*.55)
+  const babyCore=new T.SphereGeometry(.38,10,8)
+  const babies=[]
+  for(let k=0;k<BABIES;k++){
+    const grp=new T.Group()
+    const dome=new T.Mesh(babyDome,new T.MeshBasicMaterial({color:k%2?0xc9b6ff:0x9fd8ff,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide}))
+    const core=new T.Mesh(babyCore,new T.MeshBasicMaterial({color:0xf2eaff,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false}))
+    core.position.y=.3
+    grp.add(dome);grp.add(core)
+    const lines=[]
+    for(let m=0;m<5;m++){
+      const pts=new Float32Array(10*3),geo=new T.BufferGeometry()
+      geo.setAttribute('position',new T.BufferAttribute(pts,3).setUsage(T.DynamicDrawUsage))
+      const line=new T.Line(geo,new T.LineBasicMaterial({color:0xd9ccff,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false}))
+      line.frustumCulled=false
+      grp.add(line)
+      lines.push({pts,geo,line})
+    }
+    grp.visible=false;grp.renderOrder=7
+    group.add(grp)
+    babies.push({k,grp,dome,core,lines,alive:false,x:0,y:0,vx:0,vy:0,hx:0,hy:0,ph:k*1.7,flash:0,size:20,age:0,note:k%5})
+  }
+  const waterNote=[0,2,4,1,3]
+  function spawnBaby(x,y){
+    let b=babies.find(m=>!m.alive)
+    if(!b){b=babies[0];for(const m of babies)if(m.age>b.age)b=m}
+    b.alive=true;b.x=b.hx=x;b.y=b.hy=y;b.vx=(rand()-.5)*40;b.vy=30;b.age=0;b.flash=1
+    b.size=16+rand()*8;b.note=waterNote[spawned%5];b.grp.visible=true
+    spawned++
+    sound.pluck?.(b.note,(b.note-2)*.3,.55,7)
+    emit(x,y,70,8)
+    addRes(.1)
+    say('luminaBaby')
+  }
+  function tapAt(x,y){
+    let best=null,bd=44
+    for(const b of babies)if(b.alive){const d=hypot(b.x-x,b.y-y);if(d<bd){bd=d;best=b}}
+    if(best){
+      best.flash=1
+      sound.pluck?.(best.note,(best.note-2)*.3,.7,7)
+      emit(best.x,best.y,70,10)
+      addRes(.05)
+    }else spawnBaby(x,y)
+  }
   // Light wave: leaves the plucked point, runs up the string, then lights the bell.
   function pluckString(i,crossT=0.5,pan=null,o={}){
     const s=strings[i]
@@ -325,19 +404,17 @@ void main(){
     s.strum=0;s.glow=1;s.hitT=clamp(crossT,.05,1);s.rel=o.rel||0
     if(o.echo)echoes++
     else{
-      plucks++;lastPluck=time
+      plucks++
       phrase.push({i,at:time,crossT})
       if(phrase.length>8)phrase.shift()
+      addRes(.05)
     }
     beat=max(beat,.25)
     arrivals.push({at:time+waveDur(s),k:o.echo?.55:1})
     sound.pluck?.(i,pan??(i-2)*.32,o.strength??(o.echo?.5:.92),o.lift||0)
     stringCenter(s,crossT,time,pa)
     emit(pa.x,pa.y,pa.z,o.echo?5:12)
-    if(!o.echo&&dustLive){
-      scatter=.6
-      for(let k=0;k<7;k++)rain(cursor.x+(rand()-.5)*60,cursor.y+(rand()-.5)*30,30)
-    }
+    if(!o.echo&&dustLive)for(let k=0;k<7;k++)rain(cursor.x+(rand()-.5)*60,cursor.y+(rand()-.5)*30,30)
   }
   function rain(x,y,z){
     const s=sparks[sp];sp=(sp+1)%POOL
@@ -345,29 +422,88 @@ void main(){
     s.vx=(rand()-.5)*30;s.vy=-(24+rand()*55);s.vz=(rand()-.5)*20
     s.size=2+rand()*3;s.bright=.5+rand()*.4
   }
-  function ring(){
-    for(let k=0;k<30;k++){
+  function ring(r=215,n=30){
+    for(let k=0;k<n;k++){
       const s=sparks[sp];sp=(sp+1)%POOL
-      const a=k/30*PI*2
+      const a=k/n*PI*2
       s.age=0;s.life=.9+rand()*.4
-      s.x=cos(a)*215;s.y=4+sin(a)*10;s.z=18+sin(a)*140
+      s.x=cos(a)*r;s.y=4+sin(a)*10;s.z=18+sin(a)*140
       s.vx=cos(a)*(100+rand()*40);s.vy=-18-rand()*45;s.vz=sin(a)*55
       s.size=3.2+rand()*3.4;s.bright=.7+rand()*.3
     }
   }
-  // Fist: the bell contracts, a ring of light jets out, the jellyfish glides up and settles back.
-  function push(){
-    if(pushT>=0||time<pushCool||grab)return false
-    pushT=0;ringDone=false;pushCool=time+3;pushes++
-    sound.crystal?.('pulse')
+  // Stir: a palm or finger moving through the water drags nearby tentacles and leaves a glowing wake.
+  function stirImpulse(px,py,dx,dy){
+    const sp2=hypot(dx,dy)
+    if(sp2<1.2)return
+    const R=230
+    for(const tn of tentacles){
+      const d=hypot(tn.mx-px,tn.my-py)
+      if(d<R){const w=(1-d/R)**2*2.2;tn.kx=clamp(tn.kx+dx*w,-150,150);tn.ky=clamp(tn.ky+dy*w,-150,150)}
+    }
+    for(const st of strings){
+      const jm=(SEG*.6|0)*2,d=hypot(st.world[jm]-px,st.world[jm+1]-py)
+      if(d<R){const w=(1-d/R)**2*1.6;st.kx=clamp(st.kx+dx*w,-120,120);st.ky=clamp(st.ky+dy*w,-120,120)}
+    }
+    flow.x=px;flow.y=py;flow.dx=clamp(flow.dx*.6+dx,-12,12);flow.dy=clamp(flow.dy*.6+dy,-12,12);flow.until=time+.4
+    for(let k=0;k<min(3,1+(sp2/8|0));k++){
+      const s=sparks[sp];sp=(sp+1)%POOL
+      s.age=0;s.life=.8+rand()*.5;s.x=px+(rand()-.5)*16;s.y=py+(rand()-.5)*16;s.z=40
+      s.vx=dx*4+(rand()-.5)*14;s.vy=dy*4+(rand()-.5)*14;s.vz=0
+      s.size=2+rand()*3.4;s.bright=.6+rand()*.4
+    }
+    stirs++
+    addRes(min(.0012,sp2*.00008))
+  }
+  const lp=new T.Vector3()
+  function toLocal(pt,out){
+    camera.updateMatrixWorld()
+    unproject(pt,lp)
+    const k=zoom*BASE
+    out.x=(lp.x-group.position.x)/k;out.y=(lp.y-group.position.y)/k
+    return out
+  }
+  function toggleNight(){
+    if(tideT>=0)return false
+    nightTarget=1-nightTarget;nights++
+    sound.crystal?.(nightTarget?'night':'day')
+    say(nightTarget?'luminaDeep':'luminaDay',2)
+    addRes(.12)
     return true
   }
+  // Light tide: the full-resonance finale.
+  function tide(){
+    if(res<1||tideT>=0)return false
+    tideT=0;res=0;tides++;beat=1
+    sound.crystal?.('resolve')
+    const base=phrase.length>=2?phrase.slice(-5).map(n=>n.i):[0,1,2,3,4]
+    echoQ=base.map((i,k)=>({i,crossT:.5,at:time+.05+k*.11,strength:.8}))
+    ring(215,30)
+    for(const b of babies)if(b.alive)b.flash=1
+    return true
+  }
+  const pal={x:0,y:0},pl={x:0,y:0}
   function sample(hands,ms){
+    // Two open hands while resonance is full release the tide.
+    if(hands.length===2&&hands.every(h=>!h.missing&&h.form?.spread)){
+      openAt??=ms
+      if(res>=1&&ms-openAt>=350){openAt=null;tide()}
+    }else openAt=null
+    // Open palm drifting through the water stirs it.
+    for(const h of hands){
+      if(h.missing||h.pinched||h.aiming||h.form?.curled||!h.center||!(h.form?.amount>.55)){palmPrev.delete(h.id);continue}
+      pal.x=1-h.center.x;pal.y=h.center.y
+      toLocal(pal,pl)
+      const prev=palmPrev.get(h.id)
+      if(prev)stirImpulse(pl.x,pl.y,pl.x-prev.x,pl.y-prev.y)
+      palmPrev.set(h.id,{x:pl.x,y:pl.y})
+    }
+    // A single held fist toggles deep-sea night.
     const h=hands[0]
     if(hands.length!==1||!h||h.missing||h.pinched||grab){fistAt=null;return}
     if(h.form?.curled&&h.form.amount<.30){
       fistAt??=ms
-      if(fistArmed&&ms-fistAt>=300){fistArmed=false;push()}
+      if(fistArmed&&ms-fistAt>=800){fistArmed=false;toggleNight()}
     }else{
       fistAt=null
       if(h.form?.amount>.55)fistArmed=true
@@ -382,6 +518,7 @@ void main(){
     }
     if(!point||!previous||grab)return 0
     unproject(previous,wa);unproject(point,wb)
+    {const k=zoom*BASE;stirImpulse((wb.x-group.position.x)/k,(wb.y-group.position.y)/k,(wb.x-wa.x)/k,(wb.y-wa.y)/k)}
     let hits=0
     for(const s of strings){
       if(s.strum>=0&&s.strum<.11)continue
@@ -408,13 +545,14 @@ void main(){
     return best
   }
   function pinchDown(d){
-    if(d.source!=='hand'||grab||pushT>=0||!d.point)return false
+    if(d.source!=='hand'||grab||!d.point)return false
     camera.updateMatrixWorld()
     unproject(d.point,wa)
+    const k=zoom*BASE
+    tap={id:d.id,at:time,x:(wa.x-group.position.x)/k,y:(wa.y-group.position.y)/k}
     const h=nearest(wa.x,wa.y)
     if(h.i<0||h.d>56*zoom*BASE)return false
     const s=strings[h.i]
-    const k=zoom*BASE
     grab={id:d.id,i:h.i,p0:((wa.x-group.position.x)*s.px+(wa.y-group.position.y)*s.py)/k}
     s.held=true;s.pull=0;s.pullT=clamp(h.t,.12,.88);s.hitT=h.t;s.strum=-1
     return true
@@ -427,13 +565,42 @@ void main(){
     g.pull=clamp(((wa.x-group.position.x)*g.px+(wa.y-group.position.y)*g.py)/k-grab.p0,-110,110)
   }
   function pinchUp(d){
-    if(!grab||(d&&d.id!==grab.id))return
-    const s=strings[grab.i],dist=abs(s.pull),at=s.pullT,pull=s.pull
-    s.held=false;s.pull=0
-    grab=null
-    if(dist<14){s.glow=0;return}
-    pulls++
-    pluckString(s.i,at,null,{lift:min(7,dist/110*7),strength:.6+.4*dist/110,rel:pull*.8})
+    if(!d){
+      if(grab){const s=strings[grab.i];s.held=false;s.pull=0;grab=null}
+      tap=null
+      return
+    }
+    if(grab&&d.id===grab.id){
+      const s=strings[grab.i],dist=abs(s.pull),at=s.pullT,pull=s.pull
+      s.held=false;s.pull=0
+      grab=null
+      if(dist>=14){
+        tap=null;pulls++
+        addRes(.1)
+        pluckString(s.i,at,null,{lift:min(7,dist/110*7),strength:.6+.4*dist/110,rel:pull*.8})
+        return
+      }
+      s.glow=0
+    }
+    tapUp(d)
+  }
+  // A quick pinch (or mouse click) that does not drag releases a baby jellyfish, or taps one.
+  function tapDown(d){
+    if(!d.point)return
+    camera.updateMatrixWorld()
+    unproject(d.point,wa)
+    const k=zoom*BASE
+    tap={id:d.id,at:time,x:(wa.x-group.position.x)/k,y:(wa.y-group.position.y)/k}
+  }
+  function tapUp(d){
+    if(!tap||(d&&d.id!==tap.id))return
+    const t=tap;tap=null
+    if(time-t.at>.5)return
+    if(d?.point){
+      toLocal(d.point,pl)
+      if(hypot(pl.x-t.x,pl.y-t.y)>26)return
+    }
+    tapAt(t.x,t.y)
   }
   function unproject(point,out){
     return out.set(point.x*2-1,1-point.y*2,.5).unproject(camera)
@@ -452,9 +619,12 @@ void main(){
   }
   function reset(){
     zoom=scale=1;beat=0;waveT=0
-    grab=null;pushT=-1;ringDone=true;fistAt=null;fistArmed=true
-    phrase=[];echoQ=[];arrivals.length=0;scatter=0;cursor.until=-1
-    group.position.y=baseY;body.scale.set(1,BODY_Y,1)
+    grab=null;tap=null;fistAt=null;fistArmed=true;openAt=null;palmPrev.clear()
+    phrase=[];echoQ=[];arrivals.length=0;cursor.until=-1;flow.until=-1
+    res=0;night=nightTarget=0;tideT=-1;tideGlow=0;label=''
+    for(const b of babies){b.alive=false;b.grp.visible=false}
+    for(const tn of tentacles){tn.kx=tn.ky=0}
+    for(const st of strings){st.kx=st.ky=0}
     for(const s of strings){s.strum=-1;s.glow=0;s.held=false;s.pull=0;s.rel=0}
     ambOx.fill(0);ambOy.fill(0)
     for(const s of sparks)s.age=-1
@@ -465,25 +635,63 @@ void main(){
   function update(t,dt){
     time=t
     dustLive=t<cursor.until
-    scatter=max(0,scatter-dt)
+    flowOn=t<flow.until
+    flow.dx*=exp(-dt*3);flow.dy*=exp(-dt*3)
+    night+=(nightTarget-night)*(1-exp(-dt*1.3))
     for(let k=arrivals.length-1;k>=0;k--){
       if(t>=arrivals[k].at){beat=max(beat,arrivals[k].k);waveT=0;arrivals.splice(k,1)}
     }
-    // Melody echo: after about two idle seconds the bell replays the last few notes.
-    if(!echoQ.length&&!grab&&phrase.length>=2&&t-lastPluck>2){
-      const take=phrase.slice(-8);let at=t
-      echoQ=take.map((n,k)=>{if(k)at+=clamp(n.at-take[k-1].at,.14,.5);return {i:n.i,crossT:n.crossT,at}})
-      phrase=[]
+    while(echoQ.length&&t>=echoQ[0].at){const n=echoQ.shift();pluckString(n.i,n.crossT,null,{echo:true,strength:n.strength})}
+    if(tideT>=0){
+      tideT+=dt
+      tideGlow=exp(-tideT*1.1)
+      bellMat.uniforms.uTide.value=tideGlow
+      bellMat.uniforms.uTideR.value=min(1.7,tideT/1.9)
+      if(tideT>.4&&tideT-dt<=.4)ring(260,28)
+      if(tideT>.8&&tideT-dt<=.8)ring(310,26)
+      if(tideT>3.2){tideT=-1;tideGlow=0;bellMat.uniforms.uTide.value=0}
     }
-    while(echoQ.length&&t>=echoQ[0].at){const n=echoQ.shift();pluckString(n.i,n.crossT,null,{echo:true})}
-    if(pushT>=0){
-      pushT+=dt
-      const p=pushT,c=p<.3?sin(p/.3*PI/2):exp(-(p-.3)*3.2)*cos((p-.3)*9)
-      body.scale.set(1-.16*c,BODY_Y*(1+.14*c),1-.16*c)
-      if(p>=.3&&!ringDone){ringDone=true;ring();beat=1}
-      const q=clamp((p-.25)/2.3,0,1)
-      group.position.y=baseY+36*sin(q*PI)
-      if(p>2.7){pushT=-1;group.position.y=baseY;body.scale.set(1,BODY_Y,1)}
+    bellMat.uniforms.uNight.value=night
+    nightMat.opacity=.5*night;nightPlane.visible=night>.01
+    plankMat.opacity=.9*night;plankton.visible=night>.01
+    if(night>.01)for(let i=0;i<PLANK;i++){
+      const p=plankSeed[i]
+      plankPos[i*3]=p.x+sin(t*.3+p.ph)*26
+      plankPos[i*3+1]=((p.y+280+t*p.sp*8)%600)-280
+      plankPos[i*3+2]=p.z
+      plankGeo.attributes.position.needsUpdate=true
+    }
+    ambient.material.opacity=.55+.35*night
+    rimRing.material.opacity=.16+.34*res+.1*res*sin(t*4)
+    for(const b of babies){
+      if(!b.alive)continue
+      b.age+=dt;b.flash*=exp(-dt*2.2)
+      if(tideT>=0)b.flash=max(b.flash,tideGlow*.9)
+      const k=b.k
+      const tx=dustLive?cursor.x+cos(b.ph+t*.7)*(80+k*9):b.hx+sin(t*.3+b.ph)*90
+      const ty=dustLive?cursor.y+sin(b.ph*1.3+t*.9)*(55+k*6):b.hy+cos(t*.25+b.ph)*55
+      const pulse=max(0,sin(t*2.6+b.ph))
+      b.vx+=((tx-b.x)*.9-b.vx*2)*dt
+      b.vy+=((ty-b.y)*.9-b.vy*2+pulse*26)*dt
+      b.x=clamp(b.x+b.vx*dt,-320,520);b.y=clamp(b.y+b.vy*dt,-260,200)
+      b.grp.position.set(b.x,b.y,70)
+      b.grp.rotation.z=clamp(b.vx*.004,-.5,.5)
+      const sc=b.size*(1+.1*pulse),a=min(1,b.age*3)
+      b.dome.scale.set(sc,sc*(.75-.12*pulse),sc)
+      b.core.scale.setScalar(sc)
+      b.dome.material.opacity=a*(.2+.4*b.flash+.2*night)
+      b.core.material.opacity=a*(.3+.5*b.flash)
+      for(let m=0;m<b.lines.length;m++){
+        const L=b.lines[m],o=(m-2)*.32
+        L.line.material.opacity=a*(.32+.5*b.flash)
+        for(let j=0;j<10;j++){
+          const f=j/9
+          L.pts[j*3]=(o*sc*.6)+sin(f*4+t*2+b.ph+m)*sc*.22*f
+          L.pts[j*3+1]=-f*sc*1.7
+          L.pts[j*3+2]=cos(f*3+t*1.4+m)*sc*.1*f
+        }
+        L.geo.attributes.position.needsUpdate=true
+      }
     }
     zoom+=(scale-zoom)*(1-exp(-dt*(handZoom?10:12)))
     beat*=exp(-dt*2.8)
@@ -494,20 +702,24 @@ void main(){
     bellMat.uniforms.uTime.value=t
     bellMat.uniforms.uBeat.value=beat
     bellMat.uniforms.uWave.value=waveT
-    coreMat.opacity=.05+.02*sin(t*1.3)+.14*beat
+    coreMat.opacity=.05+.02*sin(t*1.3)+.14*beat+.1*res
     core.scale.setScalar(1+.05*sin(t*1.7)+.10*beat)
     subCore.scale.setScalar(1+.06*sin(t*2.3+1)+.15*beat)
     rimRing.rotation.z=t*.1
     rimRing.scale.setScalar(1+.01*sin(t*1.4)+.03*beat)
+    const kd=exp(-dt*1.4)
     for(const tn of tentacles){
       const {sx,sy,sz,th,b,len,amp,fr,ph,wid}=tn
       const pts=tn.geo.attributes.position.array
+      tn.kx*=kd;tn.ky*=kd
+      tn.mat.uniforms.uAlpha.value=tn.a0*(1+.6*night+2.2*tideGlow)
       for(let j=0;j<=SEG;j++){
         const f=j/SEG
         curve(th+sin(t*.35+ph)*.05,b,f,len,cv)
         const wob=sin(f*fr+t*.7+ph)*amp*f
         const nx=-sin(th+b*f),ny=cos(th+b*f),h=wid*(1-.5*f)*.5
-        const x=sx+cv.x+nx*wob,y=sy+cv.y+ny*wob,z=sz+cos(f*3+t*.6+ph)*12*f,k=j*6
+        const kf=f**1.6,x=sx+cv.x+nx*wob+tn.kx*kf,y=sy+cv.y+ny*wob+tn.ky*kf,z=sz+cos(f*3+t*.6+ph)*12*f,k=j*6
+        if(j===(SEG*.6|0)){tn.mx=x;tn.my=y}
         pts[k]=x-nx*h;pts[k+1]=y-ny*h;pts[k+2]=z
         pts[k+3]=x+nx*h;pts[k+4]=y+ny*h;pts[k+5]=z
       }
@@ -534,11 +746,11 @@ void main(){
       const y=((p.y+55+t*p.sp)%560)-280
       const bx=p.x+sin(t*.28+p.ph)*18
       let tx=0,ty=0
-      if(dustLive){
-        const dx=cursor.x-bx,dy=cursor.y-y,d=hypot(dx,dy)
-        if(d<170){const k=1-d/170,m=scatter>0?-.9:.6;tx=dx*k*m;ty=dy*k*m}
+      if(flowOn){
+        const dx=flow.x-bx,dy=flow.y-y,d=hypot(dx,dy)
+        if(d<220){const k=1-d/220;tx=flow.dx*k*18;ty=flow.dy*k*18}
       }
-      const e=1-exp(-dt*(dustLive?6:2.2))
+      const e=1-exp(-dt*(flowOn?6:2.2))
       ambOx[i]+=(tx-ambOx[i])*e;ambOy[i]+=(ty-ambOy[i])*e
       ambPos[i*3]=bx+ambOx[i]
       ambPos[i*3+1]=y+ambOy[i]
@@ -566,12 +778,15 @@ void main(){
   reset()
   return {
     id:'lumina',scene,update,pointerMove,magnify,reset,freeze,setIntent,cancelFlight(){},
-    sample,pinchDown,pinchMove,pinchUp,push,blossom(v){return v<.13?push():false},
+    sample,pinchDown,pinchMove,pinchUp,tapDown,tapUp,tide,toggleNight,
+    blossom(v){return v<.13?toggleNight():false},scatter(reduced,full){return full?tide():false},
     rotate(){return false},
     get intent(){return intent},get busy(){return false},get opening(){return 1},
     get pose(){return {angle:0,zoom,bloom:1}},
     toWorld(lx,ly){return {x:group.position.x+lx*zoom*BASE,y:group.position.y+ly*zoom*BASE}},
-    get plucks(){return plucks},get echoes(){return echoes},get pushes(){return pushes},get pulls(){return pulls},get pushing(){return pushT>=0},pluckWord:'luminaPluck',strings,
-    hasPull:false,handRotation:false,tips:['luminaPoint','luminaPull','luminaFist','luminaZoom'],baseHint:'luminaHover'
+    get plucks(){return plucks},get echoes(){return echoes},get pulls(){return pulls},get stirs(){return stirs},get tides(){return tides},get nights(){return nights},get night(){return night},
+    get babyCount(){return babies.filter(b=>b.alive).length},get charge(){return res},get charged(){return res>=1},
+    get hint(){return tideT>=0?'luminaTideGo':time<labelUntil?label:res>=1?'luminaTide':null},pluckWord:'luminaPluck',strings,
+    hasPull:false,handRotation:false,tips:['luminaPoint','luminaStir','luminaBaby','luminaNight','luminaPull','luminaZoom'],baseHint:'luminaHover'
   }
 }
