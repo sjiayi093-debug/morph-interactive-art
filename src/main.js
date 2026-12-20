@@ -117,26 +117,26 @@ if(!gl){
     cancelFlight(){this.world.cancelFlight?.()},
     setIntent(mode){this.world.setIntent?.(mode)}
   }
-  input.events.addEventListener('handSample',({detail:d})=>{if(activeIndex===1)hub.world.sample(d.hands,d.time)})
+  input.events.addEventListener('handSample',({detail:d})=>{if(activeIndex===1)hub.world.sample(d.hands,d.time);else if(activeIndex===2)hub.world.sample?.(d.hands,d.time)})
   input.events.addEventListener('intentChange',e=>hub.setIntent(e.detail.mode))
   // Mouse, touch and pointing-hand paths for Gaia drag and Lumina string crossing.
   const lastPoint=new Map()
   function worldDown(d){
     if(activeIndex===1){if(d.source!=='hand'||input.hands.length===1)hub.world.press(d);return}
-    if(d.source==='hand')return
+    if(d.source==='hand'){if(activeIndex===2)worldList[2].pinchDown?.(d);return}
     const w=worldList[activeIndex]
     lastPoint.set(d.id,d.point)
   }
   function worldMove(d){
     if(activeIndex===1){hub.world.move(d);return}
-    if(d.source==='hand')return
+    if(d.source==='hand'){if(activeIndex===2)worldList[2].pinchMove?.(d);return}
     const w=worldList[activeIndex],prev=lastPoint.get(d.id)
     lastPoint.set(d.id,d.point)
     if(w.id==='lumina'&&prev)w.pointerMove(d.point,prev,d.id)
   }
   input.events.addEventListener('pinchStart',e=>worldDown(e.detail))
   input.events.addEventListener('pinchMove',e=>worldMove(e.detail))
-  input.events.addEventListener('pinchEnd',e=>{if(activeIndex===1)hub.world.release(e.detail);if(e.detail.source!=='hand')lastPoint.delete(e.detail.id)})
+  input.events.addEventListener('pinchEnd',e=>{if(activeIndex===1)hub.world.release(e.detail);if(activeIndex===2)worldList[2].pinchUp?.(e.detail);if(e.detail.source!=='hand')lastPoint.delete(e.detail.id)})
   input.events.addEventListener('pointerMove',e=>{
     const d=e.detail,w=worldList[activeIndex]
     if(activeIndex===1){if(d.source!=='hand'||input.hands.length===1)w.point(d);return}
@@ -146,7 +146,7 @@ if(!gl){
     lastPoint.set(d.id,d.point)
     if(prev)w.pointerMove(d.point,prev,d.id)
   })
-  input.events.addEventListener('inputReset',()=>{lastPoint.clear();if(activeIndex===1)hub.world.cancel()})
+  input.events.addEventListener('inputReset',()=>{lastPoint.clear();if(activeIndex===1)hub.world.cancel();if(activeIndex===2)worldList[2].pinchUp?.()})
   for(const name of ['trackingLost','handInterrupted'])input.events.addEventListener(name,e=>{
     if(activeIndex===1&&hub.world.intent!=='ZOOM')hub.world.cancel()
     const ids=e.detail?.ids

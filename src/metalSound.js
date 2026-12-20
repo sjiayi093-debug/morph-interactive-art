@@ -222,9 +222,9 @@ export function metalSound(createContext=()=>new AudioContext()) {
   }
   // Stamen harp: five ascending pentatonic voices, each with a bright overtone.
   const pluckNotes=[2,4,5,7,9]
-  function pluck(index=0,pan=0,strength=1){
+  function pluck(index=0,pan=0,strength=1,lift=0){
     if(!live()||voices.size>22)return
-    const t=now(),hz=notes[pluckNotes[Math.max(0,Math.min(4,Math.round(index)))]]
+    const t=now(),hz=notes[pluckNotes[Math.max(0,Math.min(4,Math.round(index)))]]*2**(Math.max(0,Math.min(12,lift||0))/12)
     const s=Math.max(.3,Math.min(1,strength||1))
     for(const [mul,gain,decay,kind] of [[1,.15*s,.72,'sine'],[2,.048*s,.4,'triangle'],[3,.02*s,.24,'sine']]){
       if(voices.size>25)break

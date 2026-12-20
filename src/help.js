@@ -12,8 +12,8 @@ const words={
   pendingLink:['Tap another point','再轻捏另一点连线'],
   gaiaRotate:['Move an Open Palm · Twist to Tilt','移掌旋转 · 转腕倾斜'],gaiaZoom:['Spread to Zoom','双掌拉开缩放'],
   gaiaDrag:['Drag to Rotate · Scroll to Zoom','拖动旋转 · 滚轮缩放'],
-  luminaHover:['Sweep Across the Strings','扫过五根琴弦'],luminaPluck:['String Note','弦音'],
-  luminaPoint:['Point Across the Strings','食指扫过琴弦'],luminaZoom:['Spread to Zoom','双手缩放']
+  luminaHover:['Pluck a strand','拨动一根触须'],luminaPluck:['String Note','弦音'],
+  luminaPoint:['Point Across the Strings','食指扫过琴弦'],luminaPull:['Pinch & Pull a String','捏合拉弦 · 越远音越高'],luminaFist:['Fist · Jellyfish Dash','握拳推进'],luminaEcho:['Melody Echo','旋律回响'],luminaZoom:['Spread to Zoom','双手缩放']
 }
 export function guide(input,world,pull,reduced){
   const $=s=>document.querySelector(s)
