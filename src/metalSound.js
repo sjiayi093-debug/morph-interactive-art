@@ -200,7 +200,7 @@ export function metalSound(createContext=()=>new AudioContext()) {
   function space(){}
   // Gaia resonances share the opt-in limiter, panner and room of the existing graph.
   const chords={pulse:[2,5,7],link:[5,9],night:[6,4,1],day:[2,5,7],
-    gatherCore:[4,2,1,0],resolve:[0,2,4,7,9],ring:[4,7],gravity:[7,10]}
+    gatherCore:[4,2,1,0],resolve:[0,2,4,7,9],gravity:[7,10]}
   function crystal(kind,pan=0){
     if(!live()||!chords[kind])return
     for(const [i,n] of chords[kind].entries()){

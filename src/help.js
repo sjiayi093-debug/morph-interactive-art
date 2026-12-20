@@ -7,7 +7,7 @@ const words={
   wave:['Wave to Scatter','挥手散开'],gather:['Reassembling','银花重组'],
   rebirth:['Crystal Rebirth','水晶重组'],twoFists:['Hold both fists','保持双手握拳'],unfold:['Open both hands','同时张开双手'],
   core:['Crystal Core','星球内核'],night:['Crystal Night','深蓝星夜'],day:['Crystal Day','水晶白昼'],holdNight:['Hold to shift light','持续握拳切换昼夜'],
-  gravity:['Gravity Field','晶体引力'],ring:['Drag the orbit','拖动星环'],
+  gravity:['Gravity Field','晶体引力'],
   aurora:['Aurora Touch','指尖极光'],pulse:['Energy Pulse','能量脉冲'],link:['Celestial Link','星际连线'],
   pendingLink:['Tap another point','再轻捏另一点连线'],
   gaiaRotate:['Move an Open Palm · Twist to Tilt','移掌旋转 · 转腕倾斜'],gaiaZoom:['Spread to Zoom','双掌拉开缩放'],

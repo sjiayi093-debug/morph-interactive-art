@@ -1,46 +1,38 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import * as T from 'three'
+import {OrthographicCamera} from 'three'
 import {gaia} from '../src/gaia.js'
 
-test('Gaia orbit has an invisible pick anchor and shows help only while held',()=>{
-  const w=gaia(new T.OrthographicCamera(0,1672,0,-941,1,4000),{})
-  const s=w.space
-  w.update(0,.016)
-  const p=s.halo.position.clone()
-  const d={source:'hand',hand:{form:{pointing:true}},id:1,point:{x:.5+p.x/1672,y:.5-(p.y+15)/941}}
-  w.point(d)
-  assert.notEqual(w.hint,'ring')
-  assert.equal(s.ring.children.length,0)
-  w.press(d)
-  assert.equal(w.hint,'ring')
-  w.update(.3,.3)
-  assert.ok(p.equals(s.halo.position))
-  assert.equal(s.ring.children.length,0)
-  const old=s.ring.rotation.clone()
-  w.move({...d,point:{x:d.point.x-.06,y:d.point.y+.05}})
-  assert.ok(!s.ring.rotation.equals(old))
-  w.release(d)
-  assert.notEqual(w.hint,'ring')
-  assert.ok(!w.paths.pending)
-  w.update(.5,.2)
-  assert.ok(!p.equals(s.halo.position))
-  assert.equal(s.shards.length,6)
+function setup(){
+  const sounds=[]
+  const g=gaia(new OrthographicCamera(0,1672,0,-941,1,4000),{crystal:k=>sounds.push(k)})
+  g.update(0,.016)
+  // Former anchor projected at t=0, inside the visible globe.
+  const d={id:1,source:'hand',hand:{form:{pointing:true}},point:{x:.671,y:.582}}
+  return {g,d,sounds}
+}
+
+test('former picking area accepts fingertip drawing, pulses and links',()=>{
+  const {g,d,sounds}=setup()
+  assert.ok(!('nearNode' in g.space || 'tilt' in g.space || 'grip' in g.space))
+  g.point(d)
+  assert.equal(g.hint,'aurora')
+  g.press(d);g.release(d)
+  assert.ok(g.paths.pending)
+  const next={...d,point:{x:.43,y:.49}}
+  g.press(next);g.release(next)
+  assert.equal(g.paths.count,1)
+  assert.deepEqual(sounds,['pulse','link'])
 })
 
-test('orbit preserves viewport fitting, back occlusion and hit testing after tilt',()=>{
-  const w=gaia(new T.OrthographicCamera(0,1672,0,-941,1,4000),{})
-  const s=w.space
-  for(const halfWidth of [837,492.5]){
-    s.reset()
-    for(let i=0;i<64;i++){
-      s.update(i,1/60,halfWidth)
-      const p=s.halo.position
-      assert.ok(Math.abs(p.length()-(halfWidth<500?490.72:565))<.01)
-      assert.equal(s.nearNode(p,25),p.z>0||Math.hypot(p.x,p.y)>384)
-    }
-    s.tilt(.1,.04)
-    s.update(65,1/60,halfWidth)
-    assert.ok(Math.abs(s.halo.position.x)<halfWidth)
-  }
+test('drag from former anchor turns the globe without a hidden control',()=>{
+  const {g,d}=setup()
+  d.source='mouse'
+  const q=g.orbit.quaternion.clone()
+  g.press(d)
+  g.move({...d,point:{x:.56,y:.49}})
+  g.release(d)
+  g.update(.04,.04)
+  assert.ok(q.angleTo(g.orbit.quaternion)>.001)
+  assert.equal(g.paths.pending,false)
 })

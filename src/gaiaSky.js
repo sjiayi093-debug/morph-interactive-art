@@ -31,21 +31,6 @@ export function sky(scene,pivot,material){
   stars.setAttribute('color',new T.Float32BufferAttribute(colors,3))
   const dust=new T.Points(stars,new T.PointsMaterial({size:1.25,vertexColors:true,sizeAttenuation:false,transparent:true,opacity:.65,depthWrite:false}))
   scene.add(dust)
-  const ring=new T.Group()
-  pivot.add(ring)
-  ring.rotation.order='ZXY'
-  const roll=.39-T.MathUtils.degToRad(4)
-  ring.rotation.z=roll
-  ring.rotation.x=-1.215
-  // A mathematical anchor only. No renderable orbit or pick decoration.
-  const halo={position:new T.Vector3()}
-  function updateAnchor(halfViewport=Infinity){
-    const extent=Math.hypot(Math.cos(ring.rotation.z),Math.sin(ring.rotation.z)*Math.cos(ring.rotation.x))
-    const priorExtent=Math.hypot(Math.cos(.39),Math.sin(.39)*Math.cos(ring.rotation.x))
-    const r=Math.min(565,(halfViewport-34)/Math.min(extent,priorExtent),(halfViewport-23)/extent)
-    const a=-1.126+ringTime*.105
-    halo.position.set(r*Math.cos(a),r*Math.sin(a),0).applyQuaternion(ring.quaternion)
-  }
   const shards=[],ball=new T.SphereGeometry(1,48,30)
   for(const [x,y,z,r] of [[-507,-8,52,18],[418,284,-105,10],[447,-186,93,19],[-480,-55,-42,4.2],[394,-239,26,5.4],[258,17,404,4.5]]){
     const m=new T.Mesh(ball,material)
@@ -56,16 +41,10 @@ export function sky(scene,pivot,material){
     shards.push({m,x,y,z,r,velocity:new T.Vector3()})
   }
   const goal=new T.Vector3(),finger=new T.Vector3()
-  let attracted=null,nodeOver=false,grip=false,ringTime=0,previous=0
-  function nearNode(p,range){
-    const h=halo.position
-    return (h.z>0||Math.hypot(h.x,h.y)>384)&&Math.hypot(h.x-p.x,h.y-p.y)<range
-  }
+  let attracted=null
   function aim(p,range){
-    nodeOver=!!p&&nearNode(p,range)
     const prev=attracted
     attracted=null
-    if(nodeOver)return 'ring'
     if(!p||p.length()<388)return null
     let closest=range*3
     for(const s of shards){
@@ -75,22 +54,11 @@ export function sky(scene,pivot,material){
     if(attracted)finger.copy(p)
     return attracted?'gravity':null
   }
-  function tilt(dx,dy){
-    ring.rotation.x=T.MathUtils.clamp(ring.rotation.x-dy*2.9,-1.51,-.36)
-    ring.rotation.z=T.MathUtils.clamp(ring.rotation.z-dx*2.2,-1.18,1.18)
-  }
   function reset(){
-    ring.rotation.x=-1.215
-    ring.rotation.z=roll
-    ringTime=0
-    grip=nodeOver=false
     attracted=null
     for(const s of shards){s.m.position.set(s.x,s.y,s.z);s.velocity.setScalar(0)}
   }
-  function update(t,dt,halfViewport){
-    if(!grip)ringTime+=(t-previous)*(nodeOver?.13:1)
-    previous=t
-    updateAnchor(halfViewport)
+  function update(t,dt){
     dust.position.set(pivot.position.x,pivot.position.y,0)
     dust.rotation.z=.004*t
     for(const [i,s] of shards.entries()){
@@ -104,6 +72,5 @@ export function sky(scene,pivot,material){
       s.m.rotation.set(.12*Math.cos(a),.24*Math.sin(a*.89),-.69+.19*Math.sin(a))
     }
   }
-  return {ring,shards,halo,dust,update,aim,tilt,nearNode,reset,
-    set grip(v){if(grip&&!v)nodeOver=false;grip=v},get attracted(){return !!attracted}}
+  return {shards,dust,update,aim,reset,get attracted(){return !!attracted}}
 }

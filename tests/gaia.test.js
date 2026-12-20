@@ -49,16 +49,9 @@ test('one held fist toggles once, re-arms on open and yields to dual fists',()=>
   for(let i=0;i<34;i++)g.sample([h,b],2640+i*40)
   assert.ok(g.gate.armed);assert.deepEqual(sounds,['night'])
 })
-test('node takes priority over sphere, retains tilt, and gravity releases',()=>{
+test('floating crystal attraction releases',()=>{
   const {g,tick,data}=setup()
   const project=p=>data(.5+p.x/1672,.5-(p.y+15)/941)
-  const node=project(g.space.halo.position)
-  const old=g.space.ring.rotation.x
-  g.press(node);g.move(data(node.point.x+.1,node.point.y-.09));g.magnify(1.4);tick(25)
-  assert.equal(g.pose.zoom,1)
-  g.release(node);tick(45)
-  assert.ok(Math.abs(g.space.ring.rotation.x-old)>.2)
-  assert.equal(g.paths.pending,false)
   const shard=g.space.shards[0].m
   g.point(project(shard.position));assert.ok(g.space.attracted)
   tick(35);assert.equal(g.space.attracted,false)
@@ -66,8 +59,7 @@ test('node takes priority over sphere, retains tilt, and gravity releases',()=>{
 test('dual fist release plays once, guards zoom, preserves local endpoints, orbit and pose',()=>{
   const {g,tick,tap,sounds}=setup()
   tap(.4);tap(.6)
-  g.space.tilt(.1,.05)
-  const ring=g.space.ring.rotation.clone()
+  const orientation=g.orbit.quaternion.clone()
   const saved=g.paths.links[0].endpoints[0].clone()
   const fist={form:{amount:.07,curled:true}},open={form:{amount:.98,spread:true}}
   for(let i=0;i<=31;i++)g.sample([fist,fist],i*40)
@@ -78,7 +70,7 @@ test('dual fist release plays once, guards zoom, preserves local endpoints, orbi
   assert.equal(g.rebirth(),false)
   tick(150)
   assert.equal(g.fracture,0)
-  assert.ok(!g.busy&&ring.equals(g.space.ring.rotation)&&g.paths.count===1)
+  assert.ok(!g.busy&&orientation.angleTo(g.orbit.quaternion)<1e-6&&g.paths.count===1)
   assert.ok(saved.equals(g.paths.links[0].endpoints[0]))
   assert.equal(g.rebirth(),false)
   assert.deepEqual(sounds.slice(-2),['gatherCore','resolve'])

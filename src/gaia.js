@@ -91,7 +91,7 @@ export function gaia(camera,sound){
     hoverUntil=now+.24
     if(hovered){
       if(hovered==='gravity'&&previous!==hovered)sound.crystal?.('gravity',d.point.x-.5)
-      if(hovered!=='ring')signal(hovered,.48)
+      signal(hovered,.48)
       return
     }
     const hit=surface(d.point)
@@ -105,18 +105,14 @@ export function gaia(camera,sound){
   function press(d){
     if(busy||owner||intent==='ZOOM')return
     freeze()
-    const ring=space.nearNode(screen(d.point),radius())
-    space.grip=ring
-    if(ring)sound.crystal?.('ring',d.point.x-.5)
-    const hit=ring?null:surface(d.point)
-    owner={stamp:performance.now(),ring,id:d.id,source:d.source,at:now,start:d.point,last:d.point,hit:hit?.clone(),moved:false}
+    const hit=surface(d.point)
+    owner={stamp:performance.now(),id:d.id,source:d.source,at:now,start:d.point,last:d.point,hit:hit?.clone(),moved:false}
   }
   function move(d){
     if(!owner||owner.id!==d.id||busy)return
     const p=d.point,o=owner
     if(Math.hypot(p.x-o.start.x,p.y-o.start.y)>(o.source==='hand'?.054:.009))o.moved=true
-    if(o.ring)space.tilt(p.x-o.last.x,p.y-o.last.y)
-    else if(o.moved && o.source!=='hand'){
+    if(o.moved && o.source!=='hand'){
       const t=performance.now(),r=377*pivot.scale.x
       ball.pointer(o.last,p,(camera.right-camera.left)/r,(camera.top-camera.bottom)/r,(t-o.stamp)/1000)
       o.stamp=t
@@ -127,14 +123,13 @@ export function gaia(camera,sound){
     if(!owner||owner.id!==d.id)return
     const o=owner
     owner=null
-    space.grip=false
     if(d.interrupted)freeze()
-    else if(o.moved&&!o.ring&&o.source!=='hand')ball.release()
+    else if(o.moved&&o.source!=='hand')ball.release()
     if(!busy&&!d.interrupted&&!o.moved&&o.hit&&now-o.at<.46){
       signal(paths.tap(o.hit,now,(o.start.x-.5)*1.5))
     }
   }
-  function cancel(){owner=null;gate.reset();space.grip=false;space.aim(null);hovered='';paths.trail.end();freeze()}
+  function cancel(){owner=null;gate.reset();space.aim(null);hovered='';paths.trail.end();freeze()}
   let intent='IDLE',busy=false
   let zoom=1,scale=1,handZoom=false
   let quiet=1.5,rate=0,prev=0
@@ -197,14 +192,14 @@ export function gaia(camera,sound){
     night+=(nightTarget-night)*(1-exp(-dt*3.1))
     layers.uniforms.night.value=night
     if(hovered&&now>hoverUntil&&!owner){space.aim(null);hovered=''}
-    space.update(t,dt,(camera.right-camera.left)*zoom/(2*pivot.scale.x))
+    space.update(t,dt)
     evolve(t,dt)
     sound.space?.(t,zoom,spin)
   }
   return {
     id:'gaia',scene,update,paths,space,gate,sample,toggleNight,rebirth,
     get phase(){return phase},get inside(){return inside},get fracture(){return layers.uniforms.fracture.value},get night(){return night},press,point,move,release,cancel,surface,orbit,pivot,
-    get hint(){return busy?'rebirth':gate.armed?'unfold':gate.dual?'twoFists':owner?.ring?'ring':gate.single?'holdNight':now<until?hint:paths.pending?'pendingLink':inside>.45?'core':null},rotate,drag,magnify,reset,freeze,setIntent,cancelFlight(){},
+    get hint(){return busy?'rebirth':gate.armed?'unfold':gate.dual?'twoFists':gate.single?'holdNight':now<until?hint:paths.pending?'pendingLink':inside>.45?'core':null},rotate,drag,magnify,reset,freeze,setIntent,cancelFlight(){},
     get intent(){return intent},get busy(){return busy},get opening(){return 1},
     get pose(){return {angle:ball.angle,zoom,bloom:1,tilt:ball.tilt}},
     hasPull:false,handRotation:true,tips:['gaiaRotate','gaiaZoom'],baseHint:'gaiaDrag'
