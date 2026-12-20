@@ -1,93 +1,217 @@
 import * as T from 'three'
 
-// A moving, subdivided interface between two live views. The eye crosses the
-// wave at different times along its crest; refraction uses the displaced normals.
-const vertexShader=`
-uniform float f, aspect;
-varying vec3 pos;
-varying float depth;
-varying vec3 normalWater;
-vec3 wave(vec2 p,float t){
-  float x=p.x,y=p.y;
-  float surf=sin(3.1*x+2.5*t+.65*sin(6.*y-1.1*t))*.039
-    +.022*sin(6.7*x-3.4*t+3.*y)+.009*cos(14.7*x+3.9*t+5.*y);
-  float h=surf+.006*sin(23.*x-11.*y+5.*t)+.004*cos(33.*x+7.*y+2.*t);
-  float z=h+.016*sin(y*18.+5.*surf+t*6.)+.075*exp(-abs(y)*12.);
-  return vec3(x,y-.80*surf-.36*h,z);
+// The water is a world-space surface, seen from both sides by a moving eye.
+// Grid rows are dense near the lens. Wave phases stay in ocean coordinates,
+// so successive crests pass the viewer instead of sliding with the camera.
+const oceanVertex=`
+uniform float f;
+varying vec3 world,normalSea;
+void swell(inout vec3 wave,vec2 p,vec2 k,float a,float rate,float phase){
+  float u=dot(k,p)+rate*(f*5.-2.5)+phase;
+  float s=sin(u),c=cos(u);
+  wave+=a*vec3(s+.145*s*s,k*c*(1.+.29*s));
 }
 void main(){
-  float t=f*5.;
-  float tide=3.18*(f-.494);
-  float y=position.y-tide;
-  vec2 p=vec2(position.x*aspect,y),dx=vec2(.003,0.);
-  pos=wave(p,t);
-  pos.y+=tide;
-  normalWater=normalize(cross(wave(p+dx,t)-wave(p-dx,t),wave(p+dx.yx,t)-wave(p-dx.yx,t)));
-  depth=-y;
-  gl_Position=vec4(pos.x*2./aspect,pos.y*2.,-pos.z,1.);
+  float q=uv.y;
+  float dist=.03+q*(1.5+q*(10.+q*q*126.));
+  float width=(dist+1.25)*1.87/projectionMatrix[0][0];
+  vec2 p=vec2((uv.x*2.-1.)*width+cameraPosition.x,cameraPosition.z-dist);
+  vec3 wave=vec3(0.);
+  swell(wave,p,vec2(.43,1.18),.231,2.53,.13);
+  swell(wave,p,vec2(-1.41,.73),.107,3.46,-.64);
+  swell(wave,p,vec2(.95,2.85),.051,4.18,1.36);
+  swell(wave,p,vec2(-3.74,2.10),.028,5.66,-.47);
+  swell(wave,p,vec2(1.9,6.1),.013,7.16,.32);
+  swell(wave,p,vec2(6.35,4.7),.009,8.43,-1.14);
+  world=vec3(p.x,wave.x,p.y);
+  normalSea=normalize(vec3(-wave.y,1.,-wave.z));
+  gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
 }`
-const fragmentShader=`
-uniform sampler2D above, below;
+
+const skyVertex=`
+varying vec3 direction;
+void main(){
+  direction=vec3(position.xy/vec2(projectionMatrix[0][0],projectionMatrix[1][1]),-1.)*mat3(viewMatrix);
+  gl_Position=vec4(position.xy,.99999,1.);
+}`
+
+const optics=`
+uniform sampler2D above,below;
+uniform float f;
 uniform vec2 size;
-uniform float f,aspect;
-varying vec3 pos;
-varying float depth;
-varying vec3 normalWater;
-float veil(float d,float w){return exp2(-abs(d)/w);}
+const vec3 sun=vec3(-.411,.239,-.879);
+float sat(float x){return clamp(x,0.,1.);}
+float band(float x,float w){return exp2(-abs(x)/w);}
+float wet(){return smoothstep(.468,.526,f);}
+float emerge(){return smoothstep(.253,.405,f);}
+float descent(){return 1.-smoothstep(.578,.846,f);}
+vec3 air(vec3 d){
+  float h=max(0.,d.y);
+  float beam=sat(dot(d,sun));
+  vec3 sky=mix(vec3(.015,.062,.166),vec3(.19,.46,.70),exp(-h*5.4));
+  sky+=vec3(.13,.24,.32)*band(h,.037);
+  sky+=vec3(.28,.41,.48)*pow(beam,15.)+vec3(.34,.42,.48)*pow(beam,155.);
+  return sky;
+}
+vec3 deep(vec3 d,vec2 uv){
+  float k=descent();
+  float x=d.x-.38*d.y+.54;
+  float ray=sin(x*17.+.8*sin(3.*x+f*5.))+sin(x*35.-f*4.)*.64+sin(x*62.+.9)*.37;
+  float shaft=band(x,.296)*sat(.45+.28*ray)*sat(.87+d.y*1.46);
+  float up=sat(.49+.83*d.y);
+  vec3 volume=vec3(.003,.034,.084)+vec3(.018,.175,.245)*up*up;
+  volume+=vec3(.11,.34,.43)*shaft;
+  // The living scene sits behind a veil of water that thins with travel.
+  vec3 life=texture2D(below,uv).rgb;
+  return life*(1.-k*vec3(.73,.57,.46))+k*volume;
+}
+`
+
+const skyFragment=optics+`
+varying vec3 direction;
 void main(){
   vec2 uv=gl_FragCoord.xy/size;
-  float t=5.*f;
-  float immersion=smoothstep(.265,.47,f)*(1.-smoothstep(.55,.805,f));
-  float d=depth+.004*sin(51.*pos.x+4.*t+sin(pos.x*26.-t))+.0018*cos(pos.x*94.-6.*t);
-  float edge=veil(d,.058);
-  vec2 p=vec2(pos.x*8.,pos.y*17.+2.*t+sin(pos.x*5.));
-  for(int i=0;i<3;i++){
-    p+=.62*sin(p.yx*(1.21+float(i)*.22)+vec2(.8,-1.2)*t+float(i));
-  }
-  // Short capillary waves and a curving meniscus over the broad swells.
-  float ripple=sin(p.y*2.1+p.x)+.47*cos(p.x*3.-p.y*3.6+.7*t);
-  float capillary=sin(36.*pos.x+sin(p.y*4.)+d*135.+t*7.);
-  vec3 n=normalize(normalWater+vec3(.13*ripple,.15*cos(p.x*2.+p.y)
-    +edge*(.44*capillary+.35*sin(p.x+d*138.)),0.));
-  vec3 ray=refract(vec3(0.,0.,-1.),n,.748);
-  vec2 shift=ray.xy*vec2(1./aspect,1.)*(.22+.39*edge)*immersion;
-  float under=smoothstep(-.025,.029,d+.005*ripple);
-  vec4 a=texture2D(above,uv+shift);
-  vec4 b=texture2D(below,uv-shift*.75);
-  vec4 col=mix(a,b,under);
-  vec3 reflection=reflect(vec3(0.,0.,-1.),n);
-  float spec=pow(max(dot(reflection,normalize(vec3(-.58,.8,.4))),0.),16.);
-  float glint=veil(reflection.y-.49+.08*sin(p.x),.064);
-  float caustic=pow(.5+.5*sin(p.x+p.y),9.);
-  float lace=veil(d+.003*ripple,.0025)*(.57+.43*cos(p.x*3.+capillary));
-  vec3 fold=texture2D(above,vec2(uv.x+shift.x,uv.y+d*1.9-shift.y)).rgb;
-  col.rgb=mix(col.rgb,fold,.53*edge*under);
-  float sun=pos.x+.38*aspect+.40*pos.y;
-  float shaft=sin(17.*sun+sin(sun*8.+t)+.31*t)+.56*sin(sun*42.+.7*t);
-  float shine=veil(sun,.32)*(.62+.25*shaft)*(.77+.67*pos.y);
-  vec3 volume=vec3(.008,.065,.155)+vec3(.04,.18,.29)*(.49+pos.y)
-    +vec3(.20,.42,.58)*shine+vec3(.12,.34,.5)*caustic*(.1+edge);
-  volume+=vec3(.52,.82,1.)*(.20*edge+.43*spec+.10*glint+.54*lace
-    +edge*(.18+.17*capillary)*(.6+.4*ripple));
-  volume+=vec3(.44,.66,.79)*pow(.5+.5*sin(127.*d+p.x+.8*ripple),14.)*edge*.42;
-  float mist=immersion*(.45+.43*edge+.12*under);
-  col.rgb=col.rgb*(1.-mist)+volume*immersion;
-  col.a=mix(col.a,1.,immersion);
-  gl_FragColor=col;
+  vec3 d=normalize(direction);
+  vec3 color=mix(air(d),deep(d,uv),wet());
+  vec4 globe=texture2D(above,uv);
+  gl_FragColor=mix(globe,vec4(color,1.),emerge());
 }`
+
+const oceanFragment=optics+`
+varying vec3 world,normalSea;
+void main(){
+  vec2 uv=gl_FragCoord.xy/size;
+  vec3 eye=world-cameraPosition;
+  float dist=length(eye);
+  vec3 d=eye/dist;
+  vec2 p=world.xz;
+  float t=f*5.;
+  // Short capillary waves ride the larger gravity waves, with the smallest
+  // detail filtered out at grazing angles and in the distance.
+  float fade=1.-smoothstep(.025,.24,length(fwidth(p)));
+  vec2 r=p*vec2(7.2,10.8);
+  r+=1.14*sin(r.yx*.39+vec2(t*1.7,-t*2.3))+.49*cos(r*.73+t*1.35);
+  vec2 chop=sin(r.yx+vec2(2.5,-4.)*t)+.44*sin(2.74*r+sin(r.yx)*1.51-t*3.72)
+           +.23*cos(5.08*r.yx+1.8*sin(r)+t*5.2);
+  vec3 n=normalize(normalSea+fade*vec3(.061*chop.x,0.,.075*chop.y));
+  vec3 reflectRay=reflect(d,n);
+  vec3 transmit=refract(d,n,.751);
+  float facing=abs(dot(d,n));
+  float fres=.022+.978*pow(1.-sat(facing),5.);
+  vec2 aspect=vec2(size.y/size.x,1.);
+  vec2 shift=(transmit.xz-d.xz)*aspect*vec2(.135,.19);
+  float gain=emerge();
+  vec4 globe=texture2D(above,uv+gain*shift*.72);
+  vec3 sky=air(reflectRay);
+  float spec=pow(sat(dot(sun,reflectRay)),145.);
+  float tight=pow(sat(dot(sun,reflectRay)),680.);
+  float crest=smoothstep(-.19,.31,world.y);
+  vec3 body=mix(vec3(.003,.041,.115),vec3(.035,.257,.36),crest*.69+.2*n.z);
+  body+=vec3(.021,.13,.18)*pow(sat(dot(-transmit,sun)),3.)*crest;
+  vec3 upper=mix(body,sky,.088+.82*fres);
+  upper+=vec3(.74,.89,.99)*(.48*spec+1.43*tight);
+  upper+=vec3(.08,.21,.25)*crest*crest*sat(chop.x)*fade;
+  upper=mix(upper,air(d),1.-exp(-dist*.009));
+
+  // Under the surface: Snell's window surrounded by total internal reflection.
+  vec3 through=refract(d,-n,1.333);
+  float windowLight=smoothstep(.60,.72,facing);
+  vec3 underside=deep(reflectRay,uv-shift*.73);
+  vec3 light=air(through)*vec3(.28,.74,.9);
+  vec3 lower=mix(underside*.78,light,windowLight);
+  lower+=vec3(.05,.25,.29)*band(facing-.69,.072)*(.7+.3*chop.x);
+  lower+=vec3(.34,.52,.61)*pow(sat(dot(through,sun)),37.);
+  lower=mix(deep(d,uv),lower,exp(-dist*.066)*descent());
+  float crossing=smoothstep(.465,.529,f+.011*n.z);
+  vec3 water=mix(upper,lower,crossing);
+  // A close wave curves around the lens. Rays near its lip see a short,
+  // refracted slice of the submerged view before the crest passes overhead.
+  float lens=1.-smoothstep(.06,.87,dist);
+  vec2 distortion=aspect*(n.xz+chop*.14)*(.095+.17*lens);
+  vec3 meniscus=deep(d,uv+distortion);
+  meniscus+=vec3(.12,.34,.45)*(spec+.38*crest+.13*chop.x+.44*fres);
+  water=mix(water,meniscus,lens*.86);
+  gl_FragColor=mix(globe,vec4(water,1.),gain);
+}`
+
+// A sparse volume of suspended matter supplies near-field parallax. It is
+// confined to the dive and never becomes part of the resident Lumina scene.
+function suspend(uniforms){
+  const points=new Float32Array(320*3)
+  let seed=543
+  function random(){seed=Math.imul(seed,1664525)+1013904223|0;return (seed>>>0)/4294967296}
+  for(let i=0;i<points.length;i+=3){
+    points[i]=22*(random()-.5)
+    points[i+1]=-.45-14*random()
+    points[i+2]=1.-21*random()
+  }
+  const geometry=new T.BufferGeometry()
+  geometry.setAttribute('position',new T.BufferAttribute(points,3))
+  const dust=new T.Points(geometry,new T.ShaderMaterial({
+    uniforms,transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+    vertexShader:`
+      uniform vec2 size;
+      uniform float f;
+      varying float strength;
+      void main(){
+        vec3 p=position;
+        p.y+=1.7*(f-.5);
+        p.x+=.19*sin(p.z+f*7.);
+        vec4 v=modelViewMatrix*vec4(p,1.);
+        float d=max(.1,-v.z);
+        float a=smoothstep(.47,.556,f)*(1.-smoothstep(.663,.835,f));
+        strength=a*smoothstep(.42,2.4,d)*(1.-smoothstep(5.,16.,d));
+        gl_Position=projectionMatrix*v;
+        gl_PointSize=clamp(size.y*(.009+.011*fract(p.z*34.))/d,1.25,27.);
+      }
+    `,
+    fragmentShader:`
+      varying float strength;
+      void main(){
+        vec2 p=gl_PointCoord-.5;
+        float glow=exp(-dot(p,p)*22.)+.41*exp(-dot(p,p)*115.);
+        gl_FragColor=vec4(.41,.84,1.,.42*glow*strength);
+      }
+    `
+  }))
+  dust.frustumCulled=false
+  return dust
+}
 
 const ease=(x,a,b)=>T.MathUtils.smoothstep(x,a,b)
 const mix=T.MathUtils.lerp
 export function dive(earth,jelly){
   const above=new T.WebGLRenderTarget(1,1),below=new T.WebGLRenderTarget(1,1)
   const size=new T.Vector2()
-  const uniforms={f:{value:0},aspect:{value:1},size:{value:size},
-    above:{value:above.texture},below:{value:below.texture}}
-  const water=new T.Mesh(new T.PlaneGeometry(1.16,1.24,186,132),
-    new T.ShaderMaterial({vertexShader,fragmentShader,uniforms,depthTest:false,depthWrite:false}))
-  water.frustumCulled=false
+  const uniforms={f:{value:0},size:{value:size},above:{value:null},below:{value:null}}
+  const sky=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
+    vertexShader:skyVertex,fragmentShader:skyFragment,uniforms,depthWrite:false,depthTest:false}))
+  const waves=new T.Mesh(new T.PlaneGeometry(1,1,256,236),new T.ShaderMaterial({
+    vertexShader:oceanVertex,fragmentShader:oceanFragment,uniforms,side:T.DoubleSide}))
+  sky.frustumCulled=waves.frustumCulled=false
+  sky.renderOrder=-1
   const scene=new T.Scene()
-  scene.add(water)
+  scene.add(sky,waves,suspend(uniforms))
+  const eye=new T.PerspectiveCamera(58,1,.055,190)
+  const lens=new T.PerspectiveCamera(45,1,1,30000)
+  // Match an existing orthographic frame at the endpoints. Move the optical
+  // centre in 3D for the rest of the shot without touching the input camera.
+  function frame(camera,perspective){
+    const h=camera.top-camera.bottom
+    const focal=h*1.025/Math.max(.003,perspective)
+    lens.fov=2*Math.atan(h/(2*focal))*180/Math.PI
+    lens.aspect=(camera.right-camera.left)/h
+    lens.position.x=camera.position.x+(camera.left+camera.right)*.5
+    lens.position.y=camera.position.y+(camera.top+camera.bottom)*.5
+    return focal
+  }
+  function look(renderer,world){
+    // Keep depth precision when the shot flattens back to orthographic.
+    lens.near=Math.max(.5,lens.position.z-3400)
+    lens.far=lens.position.z+5600
+    lens.updateProjectionMatrix()
+    renderer.render(world.scene,lens)
+  }
   // 164° W, 11° S in Gaia's local, date-line oriented coordinates.
   const lon=-164*Math.PI/180,lat=-11*Math.PI/180
   const sea=new T.Quaternion().setFromUnitVectors(new T.Vector3(
@@ -95,60 +219,71 @@ export function dive(earth,jelly){
   const pose=new T.Quaternion(),home=new T.Vector3(),scale=new T.Vector3()
   function surface(renderer,camera,f){
     const {orbit,pivot}=earth
+    if(f<.006)return renderer.render(earth.scene,camera)
+    const focal=frame(camera,ease(f,.005,.317))
     pose.copy(orbit.quaternion)
-    scale.copy(pivot.scale)
+    orbit.quaternion.slerp(sea,ease(f,.004,.348))
     const width=camera.right-camera.left,height=camera.top-camera.bottom
-    const near=camera.near,far=camera.far
-    camera.near=-12000
-    camera.far=14000
-    camera.updateProjectionMatrix()
-    orbit.quaternion.slerp(sea,ease(f,.005,.355))
-    // Orthographic equivalent of a forward dolly. Large views must fill every
-    // corner before the waterline reaches the top of the frame.
-    const reach=Math.hypot(width,height)/756
-    const approach=ease(f,.04,.655)
-    pivot.scale.setScalar(mix(scale.x,reach*2.6,approach*approach))
-    try{renderer.render(earth.scene,camera)}
-    finally{
-      orbit.quaternion.copy(pose)
-      pivot.scale.copy(scale)
-      camera.near=near;camera.far=far
-      camera.updateProjectionMatrix()
-    }
+    const radius=376*pivot.scale.x
+    const approach=Math.pow(f/.363,3.44)
+    const projected=radius+approach*Math.hypot(width,height)*.61
+    // Solve the sphere's apparent radius, then move the eye towards the
+    // near surface. Foreground crystals now move past the coasts in parallax.
+    lens.position.z=Math.hypot(radius,focal*radius/projected)
+    lens.position.y=mix(lens.position.y,pivot.position.y,ease(f,.108,.32))
+    try{look(renderer,earth)}
+    finally{orbit.quaternion.copy(pose)}
   }
   function subsurface(renderer,camera,f){
-    const g=jelly.group,swim=ease(f,.506,1)
+    if(f>=.985)return renderer.render(jelly.scene,camera)
+    const g=jelly.group,swim=ease(f,.512,.987)
+    const focal=frame(camera,1.-ease(f,.63,.985))
     home.copy(g.position);scale.copy(g.scale)
-    const x=(camera.left+camera.right)*.5,y=(camera.top+camera.bottom)*.5
-    const span=camera.right-camera.left
-    g.position.set(mix(x+.14*span,home.x,swim),
-      mix(y-.08*span,home.y,swim)+42*Math.sin(swim*2*Math.PI),-540*(1-swim))
-    g.scale.multiplyScalar(.105+.895*swim)
-    // The train unfurls later than the bell.
-    g.scale.x*=.76+.24*ease(f,.63,.97)
-    g.rotation.z=-.23*(1-swim)
-    try{renderer.render(jelly.scene,camera)}
-    finally{g.position.copy(home);g.scale.copy(scale);g.rotation.z=0}
+    const angle=g.rotation.z
+    const span=camera.right-camera.left,height=camera.top-camera.bottom
+    const distance=.113+.887*swim
+    lens.position.z=focal/distance
+    // The displaced camera glides past the trailing filaments. The swimming
+    // animal keeps its actual depth, while the bell opens before the train.
+    const offset=1.-swim
+    g.position.x=mix(lens.position.x+.145*span/distance,home.x,swim)
+    g.position.y=mix(lens.position.y-.096*height/distance,home.y,swim)
+       +.065*height*Math.sin(swim*Math.PI*1.65)*offset/distance
+    g.scale.x*=.74+.26*ease(f,.63,.96)
+    g.rotation.z-=.235*offset
+    try{look(renderer,jelly)}
+    finally{g.position.copy(home);g.scale.copy(scale);g.rotation.z=angle}
   }
   function draw(renderer,camera,f){
-    if(f<=.265)return surface(renderer,camera,f)
-    if(f>=.805)return subsurface(renderer,camera,f)
+    if(f<=.253)return surface(renderer,camera,f)
+    if(f>=.846)return subsurface(renderer,camera,f)
     renderer.getDrawingBufferSize(size)
-    uniforms.f.value=f;uniforms.aspect.value=size.x/size.y
-    const factor=Math.min(1,1900/size.x,1360/size.y)
-    for(const target of [above,below])target.setSize(Math.round(size.x*factor),Math.round(size.y*factor))
+    uniforms.f.value=f
+    const factor=Math.min(1,1920/size.x,1360/size.y)
+    const w=Math.round(size.x*factor),h=Math.round(size.y*factor)
     const previous=renderer.getRenderTarget()
     try{
-      if(f<.695){
+      if(f<.405){
+        above.setSize(w,h)
         renderer.setRenderTarget(above)
         surface(renderer,camera,f)
       }
       if(f>.295){
+        below.setSize(w,h)
         renderer.setRenderTarget(below)
         subsurface(renderer,camera,f)
       }
     }finally{renderer.setRenderTarget(previous)}
-    renderer.render(scene,camera)
+    uniforms.above.value=f<.405?above.texture:below.texture
+    uniforms.below.value=f>.295?below.texture:above.texture
+    const u=f-.5
+    eye.aspect=size.x/size.y
+    eye.fov=55+9*ease(f,.275,.507)-8*ease(f,.54,.84)
+    eye.updateProjectionMatrix()
+    eye.position.set(.33*Math.sin(6.*u),-u*(11.+Math.abs(u)*(u<0?89:47)),-u*23.)
+    const pitch=-.794+.679*ease(f,.265,.453)+.223*ease(f,.47,.593)-.365*ease(f,.599,.827)
+    eye.rotation.set(pitch,0,-.052*Math.cos(12.*u)*(1.-ease(f,.53,.76)),'YXZ')
+    renderer.render(scene,eye)
   }
   return {draw,release(){above.dispose();below.dispose()}}
 }

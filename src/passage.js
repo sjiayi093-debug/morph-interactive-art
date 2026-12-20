@@ -16,7 +16,7 @@ export function passage(renderer,camera,[flower,earth,jelly]){
     r.elapsed=Math.min(5,r.elapsed+dt)
     const f=r.reverse?1-r.elapsed/5:r.elapsed/5
     if(r.sea){
-      if(f<.695)earth.update(t,dt,MathUtils.smoothstep(f,0,.28))
+      if(f<.405)earth.update(t,dt,MathUtils.smoothstep(f,0,.28))
       if(f>.295)jelly.update(t,dt,MathUtils.smoothstep(f,.49,.88))
       water.draw(renderer,camera,f)
     }else{
