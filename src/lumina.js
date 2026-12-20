@@ -2,7 +2,7 @@ import * as T from 'three'
 import {bloom} from './luminaBloom.js'
 import {mantle} from './luminaBell.js'
 import {deepWater,motes,medulla} from './luminaWater.js'
-import {drapery,follow} from './luminaSilk.js'
+import {drapery,follow,STRANDS} from './luminaSilk.js'
 
 const {sin,cos,exp,PI,min,max,abs,hypot}=Math
 const clamp=(x,a,b)=>min(b,max(a,x))
@@ -809,6 +809,8 @@ const FOOD=9,MAX_MEALS=8,GROW_STEP=.045,GATHER_WAIT=.4,bellAt={x:-5,y:62}
       body.position.set(3*sin(t*.54)+lean,11+4.2*sin(t*1.49-.62)+3.1*sin(t*.63)-54*close,0)
       body.rotation.set(-.145+.021*sin(t*.77),.11*sin(t*.42),.231+turn+.018*sin(t*.52))
       bell.shape(t,close)
+      // Filament tips stay inside the frame (STRANDS.maxX of the width), in group space.
+      silk.setLimit((camera.left+(camera.right-camera.left)*STRANDS.maxX-group.position.x)/group.scale.x)
       silk.update(t,dt,vel.x/ZK-180*(1-arrival),vel.y/ZK+100*(1-arrival)+360*rise*(1-rise*.4))
       bellAt.x=silk.root.x;bellAt.y=silk.root.y+15
     }

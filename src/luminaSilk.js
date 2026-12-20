@@ -1,10 +1,54 @@
 import * as T from 'three'
 
 const {sin,cos,exp,PI}=Math
+
+// Main strands (thick oral arms + fine filaments). All tunables live here.
+export const STRANDS={
+  // 1. One shared current for every strand; only strength differs.
+  flowDir:[1,-.22],     // direction the current pushes the strands (x right, y up)
+  omega:1.6,            // sway speed, radians per second
+  amp:22,               // sway at the root side, px; the tip gets amp*tipGain
+  armStrength:1,        // thick oral arms
+  fineStrength:.8,      // fine filaments
+  ownMotion:.35,        // how much of each arm's old private sway is kept (0..1)
+  // 2. Chain delay from the bell rim to the tip.
+  delay:.9,             // seconds the tip lags behind the root
+  tipGain:2.5,          // tip sway relative to the root
+  // 3. Low-frequency waviness along each filament and tapering.
+  undulate:10,          // px
+  undulateCycles:1.5,   // waves along the full length
+  taper:.25,            // tip width relative to the root
+  // 5. Length limit and tail fade.
+  maxX:.92,             // filament tips stay left of this fraction of the screen width
+  softZone:90,          // px over which the limit eases in (no hard bend)
+  reach:.75,            // horizontal reach of the filaments (1 = previous)
+  fadeTail:.3,          // last fraction of the length that fades out
+  // Resting current (previously 62,-8): halved so the strands hang lower.
+  baseX:30,baseY:-8,
+  // 6. One colour ramp for arms and filaments: root violet -> tip blue.
+  rootColor:[.72,.55,1.],
+  tipColor:[.40,.70,1.]
+}
+const glsl=v=>Number(v).toFixed(4)
+const vec3s=a=>`vec3(${a.map(glsl).join(',')})`
+const flowNorm=Math.hypot(...STRANDS.flowDir)
+const FLOW_X=STRANDS.flowDir[0]/flowNorm,FLOW_Y=STRANDS.flowDir[1]/flowNorm
+// Shared current: travelling wave from root (u=0) to tip (u=1), delayed along the chain.
+export function sway(u,time){
+  const ph=STRANDS.omega*(time-STRANDS.delay*u)
+  return (sin(ph)+.35*sin(1.7*ph+1.3))*STRANDS.amp*u*(1+(STRANDS.tipGain-1)*u)
+}
+const swayGLSL=`
+float sharedSway(float u,float time){
+  float ph=${glsl(STRANDS.omega)}*(time-${glsl(STRANDS.delay)}*u);
+  return (sin(ph)+.35*sin(1.7*ph+1.3))*${glsl(STRANDS.amp)}*u*(1.+${glsl(STRANDS.tipGain-1)}*u);
+}
+const vec2 flowDir=vec2(${glsl(FLOW_X)},${glsl(FLOW_Y)});
+`
 // Swim follow-through: each filament is an under-damped spring chasing the opposite of the
 // animal's velocity, so it trails, overshoots a little and settles back after stopping.
 // K (stiffness) differs per filament, so neighbours lag by different amounts and the fringe bends.
-const BASE_X=62,BASE_Y=-8
+const BASE_X=STRANDS.baseX,BASE_Y=STRANDS.baseY
 export function follow(f,dt,vx,vy,K){
   const C=2*Math.sqrt(K)*.6,lim=150
   // Resting current: filaments are carried to the lower right; swimming drag adds on top.
@@ -24,7 +68,7 @@ uniform vec2 drag;
 varying vec2 q;
 varying vec3 normalEye;
 varying float depth,strain;
-
+${swayGLSL}
 vec3 sheet(float u,float v){
   float stem=lobe>.5 ? min(u,1.) : u;
   float t=uTime*.72,p=phase,s=1.-stem;
@@ -65,8 +109,10 @@ vec3 sheet(float u,float v){
   float wake=sin(swellPhase)+.39*cos(1.69*swellPhase+p);
   float current=(4.5+9.8*train)*wake+flutter*(4.+6.4*train);
   float flow=sin(t-.023*reach+.23*sin(p));
-  spine+=side*bow*mix(6.5*flow+.14*current,current,unfold);
-  spine.z+=u*(15.+24.*train)*sin(p+travel);
+  spine+=side*bow*mix(6.5*flow+.14*current,current,unfold)*${glsl(STRANDS.ownMotion)};
+  spine.z+=u*(15.+24.*train)*sin(p+travel)*${glsl(STRANDS.ownMotion)};
+  // Shared current with the filaments: same wave, delay and direction; only strength differs.
+  spine.xy+=flowDir*sharedSway(min(u,1.),uTime)*${glsl(STRANDS.armStrength)};
   spine.xy+=drag*u*u*(.14+.86*train);
   vec3 tether=root+vec3(4.,40.,-1.);
   vec3 origin=mix(tether,vec3(-4.,69.,25.),train*smoothstep(.06,.75,u));
@@ -152,9 +198,10 @@ void main(){
   float fading=mix(1.-smoothstep(.58,1.,u),dissolve,lobe);
   fading*=mix(.42,1.,smoothstep(.035,.31,u))*(1.-.48*pow(edge,10.));
   float thickness=(.239+.2*path+.114*panel+.067*lip+.07*distal)*light;
-  vec3 icy=vec3(.305,.567,1.);
-  vec3 violet=vec3(.604,.435,1.);
-  vec3 dye=mix(icy,violet,.25+.37*panel+.23*(1.-u));
+  vec3 icy=${vec3s(STRANDS.tipColor)};
+  vec3 violet=${vec3s(STRANDS.rootColor)};
+  // Same ramp as the filaments: violet at the root, blue at the tip.
+  vec3 dye=mix(violet,icy,smoothstep(0.,1.,u/mix(1.,foldEnd,lobe)))*(.88+.24*panel);
   vec3 pearl=mix(vec3(.53,.76,1.),vec3(1.,.835,.72),.18+.55*glints);
   float caustic=band(dot(r,vec3(-.33,.79,.514))-.8,.064)*(.55+.45*panel);
   vec3 c=dye*(.117+.072*panel+.13*fold+.068*hair+.13*distal);
@@ -218,7 +265,7 @@ export function drapery(group,body,bell,uniforms,random){
     tentacles.push({a,offset,ph:random()*6.28,w:fine?.83:1.26,
       x1:fringe?-54+174*h:-149+251*h,y1:-123+45*h-random()*71,
       x2:fringe?-16+244*h:-118+364*h,y2:-319+(fringe?172:127)*h,
-      x3:length*(fringe?173+372*h:120+556*h),
+      x3:length*(fringe?173+372*h:120+556*h)*STRANDS.reach,
       y3:length*(-354+(fringe?573:469)*h)+69*(random()-.5),
       mx:0,my:0,kx:0,ky:0,sx:0,sy:0,svx:0,svy:0})
     for(let j=0;j<=steps;j++){
@@ -238,10 +285,9 @@ export function drapery(group,body,bell,uniforms,random){
     fragmentShader:`varying vec3 v;varying vec2 depth;uniform float uTime,uNight,uTide;
       void main(){
         float l=.69+.24*sin(v.x*15.-uTime*.74+v.z*107.);
-        float a=smoothstep(0.,.035,v.x)*(1.-smoothstep(.54,.997,v.x))*v.z;
+        float a=smoothstep(0.,.035,v.x)*(1.-smoothstep(${glsl(1-STRANDS.fadeTail)},.997,v.x))*v.z;
         a*=.74+.26*smoothstep(.1,.42,v.x);
-        vec3 c=mix(vec3(.26,.67,1.),vec3(.72,.55,1.),l);
-        c=mix(c,vec3(.49,.81,1.),smoothstep(.29,.87,v.x)*.74);
+        vec3 c=mix(${vec3s(STRANDS.rootColor)},${vec3s(STRANDS.tipColor)},smoothstep(0.,1.,v.x))*(.85+.3*l);
         // Far strands (behind) are dimmer, near ones brighter; everything sinks into the deep toward the bottom.
         float near=.37+.84*smoothstep(-170.,85.,depth.x);
         float fog=.46+.54*smoothstep(-370.,-70.,depth.y);
@@ -254,6 +300,7 @@ export function drapery(group,body,bell,uniforms,random){
   mesh.frustumCulled=false;mesh.renderOrder=1
   group.add(mesh)
 
+  let limitX=Infinity
   function update(time,dt,vx=0,vy=0){
     root.set(0,24,26).applyMatrix4(body.matrix)
     let dx=0,dy=0,k=0
@@ -272,11 +319,17 @@ export function drapery(group,body,bell,uniforms,random){
         // through zero at the stir sample and never offsets the root.
         const lag=time*.79+f.ph-u*5.6
         const bow=.124*u*(u-38/steps)*Math.min(1,2.1*v)
-        const flex=sin(u*PI)*(f.a>=0?5:12)*cos(lag+12*u)
-        const x=anchor.x+flex-f.svx*bow+f.x1*b+f.x2*c+f.x3*d+f.offset*16*b+u*(28*sin(lag)+u*(f.kx+f.sx))+sin(PI*u)*6*sin(1.5*lag+f.ph)+amp*sin(PI*u)*8*sin(lag*1.3+f.ph)
-        const y=anchor.y-f.svy*bow+f.y1*b+f.y2*c+f.y3*d+u*(31*cos(lag*1.1)+14*sin(lag-7*u)+u*(f.ky+f.sy))+amp*sin(PI*u)*6*cos(lag*1.3)
+        // Shared current (same as the oral arms), a slight per-strand offset so they never move as one block.
+        const sw=sway(u,time+.12*sin(f.ph))*STRANDS.fineStrength*(1+.25*amp)
+        // Low-frequency waviness along the length, growing towards the tip.
+        const wav=STRANDS.undulate*u*sin(2*PI*STRANDS.undulateCycles*u+f.ph+.3*time)
+        let x=anchor.x-f.svx*bow+f.x1*b+f.x2*c+f.x3*d+f.offset*16*b+u*u*(f.kx+f.sx)+FLOW_X*sw+wav
+        const y=anchor.y-f.svy*bow+f.y1*b+f.y2*c+f.y3*d+u*u*(f.ky+f.sy)+FLOW_Y*sw+.35*wav
+        // Soft limit: tips ease in before the right edge instead of being cut.
+        const L=limitX,L0=L-STRANDS.softZone
+        if(x>L0)x=L0+STRANDS.softZone*Math.tanh((x-L0)/STRANDS.softZone)
         const z=anchor.z+u*(41*sin(lag)+14*cos(lag*1.9)+97*cos(f.ph))
-        const tx=x-lastX,ty=y-lastY,w=f.w*(1-u*.48)*(1+.19*sin(lag+u*12)+.09*cos(u*31+f.ph))/Math.sqrt(tx*tx+ty*ty+.00001)
+        const tx=x-lastX,ty=y-lastY,w=f.w*(1-u*(1-STRANDS.taper))*(1+.19*sin(lag+u*12)+.09*cos(u*31+f.ph))/Math.sqrt(tx*tx+ty*ty+.00001)
         if(j===38){f.mx=x;f.my=y}
         pos[k++]=x-ty*w;pos[k++]=y+tx*w;pos[k++]=z
         pos[k++]=x+ty*w;pos[k++]=y-tx*w;pos[k++]=z
@@ -287,5 +340,5 @@ export function drapery(group,body,bell,uniforms,random){
     drag.x+=(dx/total-drag.x)*ease;drag.y+=(dy/total-drag.y)*ease
     geo.attributes.position.needsUpdate=true
   }
-  return {tentacles,update,root,reset(){drag.set(0,0);for(const f of tentacles)f.sx=f.sy=f.svx=f.svy=0}}
+  return {tentacles,update,root,setLimit(x){limitX=x},reset(){drag.set(0,0);for(const f of tentacles)f.sx=f.sy=f.svx=f.svy=0}}
 }
