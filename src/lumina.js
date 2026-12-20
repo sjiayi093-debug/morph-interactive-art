@@ -30,16 +30,16 @@ void main(){
   float width=(1.17-.29*a)+.11*glint+.075*sin(phase*.66);
   float core=exp2(-d*d*295./(width*width));
   float halo=exp2(-d*d*5.3);
-  float fade=smoothstep(.056,.19,a)*(1.-smoothstep(.8,1.,a));
+  float fade=smoothstep(.058,.21,a)*(1.-smoothstep(.70,.995,a));
   float flow=sin(a*62.+uColor.r*18.-uTime*1.36);
   float fringe=exp2(-pow(abs(crossUV-.41*flow)*4.,2.));
   float sheath=exp2(-d*d*2.6)*glint;
   float hue=.5+.5*sin(a*28.+uTime*.2);
-  vec3 c=mix(uColor,vec3(.78,.92,1.),core*.5);
+  vec3 c=mix(uColor,vec3(.71,.91,1.),.21+core*.37);
   c+=vec3(.26,.37,.51)*fringe*glint;
-  vec3 shimmer=mix(vec3(.58,.36,.97),vec3(.27,.71,1.),hue);
+  vec3 shimmer=mix(vec3(.56,.57,.91),vec3(.37,.74,1.),hue);
   vec3 extra=shimmer*(fringe*.21*glint+.18*sheath+.055*halo)*smoothstep(0.,.26,1.-d);
-  float light=core*(.72+.27*glint)+halo*(.038+.14*glint+travel*.85);
+  float light=core*(.62+.24*glint)+halo*(.032+.117*glint+travel*.85);
   gl_FragColor=vec4((c*light+extra)*fade*(1.+uGlow*.54+travel),1.);
 }`
 const mistVert=`
@@ -796,9 +796,14 @@ const FOOD=9,MAX_MEALS=8,GROW_STEP=.045,GATHER_WAIT=.4,bellAt={x:-5,y:62}
       const lift=sin(swim)*(1+effort*.95)+.25*sin(t*2.76+.6)
       const spread=(1-c-.033*lift)*(1-.32*(1-arrival))
       body.scale.set(1.22*spread,1.16*(1+v+.043*lift),1.17*spread)
-      body.position.set(3*sin(t*.54),11+4.2*sin(t*1.49-.62)+3.1*sin(t*.63),0)
+      // Close-up pose only. Growth already moves the framing pivot toward
+      // centre. Keep the mantle, tissue and attachment points together.
+      const close=clamp((min(1.42,zoom*gmul)-gmul)/.36,0,1)
+      const centre=(camera.left+camera.right)*.5
+      const lean=close*(centre-home.x)*clamp(1.3-(gmul-1)*3.3,0,1)/ZK
+      body.position.set(3*sin(t*.54)+lean,11+4.2*sin(t*1.49-.62)+3.1*sin(t*.63)-48*close,0)
       body.rotation.set(-.145+.021*sin(t*.77),.11*sin(t*.42),.231+turn+.018*sin(t*.52))
-      bell.shape(t)
+      bell.shape(t,close)
       silk.update(t,dt,vel.x/ZK-180*(1-arrival),vel.y/ZK+100*(1-arrival))
       bellAt.x=silk.root.x;bellAt.y=silk.root.y+15
     }

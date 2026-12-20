@@ -4,7 +4,9 @@ const {sin,cos,PI}=Math
 const slices=320, rows=72, stride=slices+1
 // The same physical grid drives the silhouette, skirt attachments and picker.
 // The lining thins into the rolled edge. The cavity is deepest at the crown.
-const WIDTH=.848
+// Broaden the equator independently of the crown and the optical depth.
+// Let the extra height unfold below the apex, leaving air above the crown.
+const WIDTH=.996, DEPTH=.888, RISE=173
 const smooth=T.MathUtils.smoothstep
 const surfaceVertex=`
 uniform float inner;
@@ -44,24 +46,25 @@ float capillary(float x,float radius){
 // Branches emerge at different heights on each canal. Their tips taper and
 // terminate in the veil, rather than repeating full-length radial stripes.
 float canals(float a,float h,float ripple,float t){
-  float along=6.*h+.66*sin(3.*a+4.*h)+.23*sin(9.*a+2.7*h);
+  float along=7.3*h+.66*sin(3.*a+4.*h)+.36*sin(9.*a+2.7*h);
   float path=48.*a/6.2831853+.36*sin(4.*a+2.65*h)+.116*sin(along+7.*a)
-    +.034*sin(13.*a+along*1.2)+.012*ripple;
+    +.067*sin(13.*a+along*1.2)+.012*ripple
+    +.045*sin(17.*a-16.*h+1.4*sin(along))*smoothstep(.12,.65,h);
   float id=floor(path+.5);
   float d=path-id;
   float seed=fract(sin(mod(id,48.)*49.825)*251.97);
   float fork=.23+.41*seed;
   float branch=smoothstep(fork,fork+.295,h);
   float hand=seed>.48?1.:-1.;
-  float b=d-hand*branch*(.29+.075*sin(along*2.+id));
+  float b=d-hand*branch*(.32+.065*sin(along*2.+id)+.042*sin(26.*h+id));
   float tip=1.-smoothstep(fork+.24,fork+.46,h);
-  float mainVein=capillary(d,.016+.01*seed);
+  float mainVein=capillary(d,.012+.009*seed)*(.86+.14*sin(along*2.8+id));
   float small=capillary(b,.014-.007*branch)*branch*tip;
   float fine=capillary(b+hand*.13*smoothstep(.32,.68,branch),.008)
     *smoothstep(.3,.7,branch)*tip;
   float run=band(h-fract(t*.192+.152*seed+.046*breath)*1.35+.15,.104);
-  float lit=.29+.22*seed+.235*run+.12*breath+.22*uBeat;
-  return (mainVein+.85*small+.49*fine)*lit*smoothstep(.07,.36,h)
+  float lit=.22+.22*seed+.235*run+.087*breath+.22*uBeat;
+  return (mainVein+1.06*small+.68*fine)*lit*smoothstep(.07,.36,h)
     *(1.-.73*smoothstep(.77,.97,h));
 }
 void main(){
@@ -73,7 +76,7 @@ void main(){
   float ridge=sin(41.*a+4.*h+roll*2.2)+.46*sin(79.*a-11.*h+roll*3.1);
   float lip=smoothstep(.69,.986,h);
   float front=.51+.49*depth;
-  vec3 blue=vec3(.29,.61,1.),violet=vec3(.675,.46,1.);
+  vec3 blue=vec3(.365,.71,1.),violet=vec3(.60,.57,.95);
   vec3 shade=mix(violet,blue,smoothstep(.27,.95,h));
   vec3 micro=vec3(.021*ridge,.011*roll,.016*sin(27.*a+15.*h))*h;
   vec3 m=normalize(n+micro*(.65+1.45*lip));
@@ -85,7 +88,7 @@ void main(){
   float skim=band(m.z-.236-.023*ridge,.11);
   float facet=.5+.5*sin(a*7.+h*8.+.86*roll+t*.32);
   float windowDir=dot(m,normalize(vec3(-.57,.72,.405)));
-  float key=band(windowDir-.932,.055)*.24+band(windowDir-.977,.009)*.86;
+  float key=band(windowDir-.932,.061)*.18+band(windowDir-.977,.012)*.65;
   float strip=band(dot(reflected,vec3(-.64,.74,-.19))-.86,.029);
   float flash=band(reflected.y-.45+.058*ridge,.056)*band(reflected.x+.55,.48);
   float curl=band(h-.919-.026*roll,.046);
@@ -99,8 +102,8 @@ void main(){
   float aurora=smoothstep(.28,1.,.5+.5*sin(9.*a+5.*h-.55*t+2.*roll))
      *smoothstep(.13,.55,h)*(1.-.56*lip);
   float pulse=band(h-uWave,.115)*uBeat;
-  float tide=band(length(P.xz)/216.-uTideR,.17)*uTide;
-  float rimLight=(.16+.38*facet)*seam+curl*(.09+.17*facet)+.18*lip*flash;
+  float tide=band(length(P.xz/vec2(.996,.888))/246.-uTideR,.17)*uTide;
+  float rimLight=(.105+.31*facet)*seam+curl*(.066+.149*facet)+.14*lip*flash;
   float glints=.56*rain+.24*lip*bead*band(m.z-.54,.16);
   float stitch=band(h-.954-.015*roll-.009*ridge,.005)*(.35+.65*facet);
   glints+=.47*stitch+.23*lip*bead*band(ridge,.21);
@@ -108,14 +111,14 @@ void main(){
     +mix(blue,violet,.5+.41*sin(3.*a+7.*h-.4*t))*.115*aurora;
   vec3 light=scattered+shade*(tissue+.18*pulse+.046*charge+.25*tide);
   light+=pearl*(rimLight+.37*fresnel+.19*skim*(.28+left+top));
-  light+=vec3(.94,.78,.57)*glints;
+  light+=vec3(.91,.88,.81)*glints*.78;
   light+=(pearl*(key+.23*strip+.26*flash))*(.16+.49*facet)*(.45+.55*facing);
   light+=blue*lip*(.025+.147*band(sin(58.*a+2.*ridge+h*15.),.22)*facet);
   light*=front*mix(vec3(1.),vec3(.65,.71,1.13),uNight);
   light+=front*shade*(.042*uGrow+.074*uNight+.064*charge)*(.28+lip);
   // Shoulder roll-off retains colour in overlapping surfaces and during a tide.
-  vec3 excess=max(light-.48,vec3(0.));
-  light=min(light,.48)+excess/(1.+excess*2.32);
+  vec3 excess=max(light-.395,vec3(0.));
+  light=min(light,.395)+excess/(1.+excess*2.55);
 #ifdef WINDOW
   vec3 ray=refract(vec3(0.,0.,-1.),m,.886);
   vec2 screen=gl_FragCoord.xy*inverseSize;
@@ -125,12 +128,16 @@ void main(){
   behind.r=texture2D(transmitted,screen+delta*(1.+dispersion)).r;
   behind.b=texture2D(transmitted,screen+delta*(1.-dispersion)).b;
   float path=wall/(6.+13.*abs(ray.z));
-  vec3 glass=exp(-vec3(.31,.21,.062)*path);
+  vec3 glass=exp(-vec3(.239,.145,.075)*path);
   float weight=.53+.32*grazing;
   vec3 passing=behind*glass*(1.-.61*fresnel-.38*lip);
-  gl_FragColor=vec4(passing*weight+light,weight);
+  // Preserve local contrast where the luminous tissue and the lip overlap.
+  float glare=max(behind.r,max(behind.g,behind.b));
+  float cover=smoothstep(.35,1.,glare);
+  weight=mix(weight,.91,cover);
+  gl_FragColor=vec4(passing*weight*(1.-.15*cover)+light*(1.-.54*cover),weight);
 #else
-  float strength=mix(.81,.39,inner);
+  float strength=mix(.73,.345,inner);
   float opacity=(.10+.23*lip+.25*grazing)*strength;
   gl_FragColor=vec4(light*strength,opacity);
 #endif
@@ -144,8 +151,8 @@ export function mantle(body,uniforms){
   const uv=new Float32Array(count*2),index=[]
   const profile=[],rays=[]
   for(let j=0;j<=rows;j++){
-    const u=j/rows,lip=smooth(u,.57,1),arc=.0002+1.57*u+.226*smooth(u,.82,1)
-    profile.push({u,lip,r:246*sin(arc),y:12+142*cos(1.68*u),w:smooth(u,.21,.98)})
+    const u=j/rows,lip=smooth(u,.57,1),arc=.0002+1.57*u+.185*smooth(u,.805,1)
+    profile.push({u,lip,r:246*sin(arc),y:-28+RISE*cos(1.68*u)+3.8*sin(PI*u)**2,w:smooth(u,.21,.98)})
     for(let i=0;i<=slices;i++){
       const k=j*stride+i
       uv[2*k]=i/slices;uv[2*k+1]=u
@@ -155,7 +162,7 @@ export function mantle(body,uniforms){
   for(let i=0;i<=slices;i++){
     const a=i*2*PI/slices
     rays.push({a,c:cos(a),s:sin(a),lobe:.015*sin(3*a+.8)+.016*cos(5*a-.5),
-      phase:14*a+.93*sin(5*a)+.34*sin(7*a),small:33*a+.7*sin(12*a)})
+      phase:12*a+.65*sin(5*a)+.28*sin(7*a),small:27*a+.52*sin(12*a)})
   }
   geometry.setAttribute('position',new T.BufferAttribute(p,3).setUsage(T.DynamicDrawUsage))
   geometry.setAttribute('normal',new T.BufferAttribute(n,3).setUsage(T.DynamicDrawUsage))
@@ -198,33 +205,38 @@ export function mantle(body,uniforms){
     body.add(shell)
     return material
   })
-  function shape(time){
+  function shape(time,close=0){
     breath.value=smooth(body.scale.y,1.098,1.222)
+    const settle=7*breath.value+8*smooth(body.scale.y,1.225,1.34)
+    // A close or mature bell turns its lobes under the shoulders.
+    // Only the outer rim bends, leaving the crown and interaction scale intact.
+    const curl=Math.max(close,smooth(uniforms.uGrow.value,.29,1))
     for(let i=0;i<=slices;i++){
       const {a,c,s,lobe,phase,small}=rays[i]
       const roll=phase+.86*sin(time*.87+3*a)
       const crest=sin(roll),ruffle=cos(small+time*.71)
       const beat=sin(3*a+.8*time)+.55*sin(7*a-.73*time)
-      const radial=1.8*sin(47*a+.66*time)
-      const lift=crest*(6.3+2.5*sin(4*a+time*.81))+1.86*ruffle+2.82*beat
+      const radial=.85*sin(39*a+.66*time)
+      const lift=crest*(6.35+1.7*sin(4*a+time*.81))+1.19*ruffle+2.58*beat
       const face=Math.max(s,0),fold=sin(roll+1.34+.27*ruffle)
       const flick=sin(6*a-time*1.2+1.9)
       const vault=sin(2*a+time*.52)+.73*cos(3*a-1.2)
+      const tuck=close*(11-12*c)
       for(let j=0;j<=rows;j++){
         const k=(j*stride+i)*3,{u,r,y,lip,w}=profile[j]
-        const warp=sin(roll+2.6*u)+.48*sin(small-3*u+.56*time)
+        const warp=sin(roll+2.6*u)+.29*sin(small-3*u+.56*time)
         const turn=lip*lip*lip,hem=smooth(u,.896,1)
-        const radius=r*(1+w*lobe)+w*(warp*2.25+beat*2.57)+lip*(3.3*crest+2.65*ruffle)
-          +turn*(3.3*warp+4.8*fold)+hem*(3.2*crest-6.1)
-        const raise=(11-6*face+2.6*sin(3*a+.4))*lip+hem*(7+3.1*fold)
+        const radius=r*(1+w*lobe)+w*(warp*1.75+beat*2.2)+lip*(2.4*crest+1.46*ruffle)
+          +turn*(1.94*warp+3.2*fold)+hem*(1.8*crest-4.2)
+        const raise=(11-6*face+2.6*sin(3*a+.4))*lip+hem*(5.6+2.45*fold)
         // A folded lip curls under the bell. It is part of the picked mesh,
         // so the fringe follows every crest, including while steering.
-        p[k]=c*radius*WIDTH*(1+.041*Math.max(-c,0)-.03*Math.max(c,0))
-          +31*(1-r/246)+4*u*lip*beat+1.6*turn*flick
-        p[k+1]=y+raise+lift*lip+1.96*w*warp+u*beat*1.8+u*(1-u)*11*vault
+        p[k]=c*radius*WIDTH*(1+.019*c-.068*curl*w)
+          +29-18*r/246+3*u*lip*beat+1.2*turn*flick
+        p[k+1]=y-settle+tuck*w+raise+lift*lip+1.4*w*warp+u*beat*1.8+u*(1-u)*11*vault
           +u*(1.36*sin(7*a+5*u+.37*time)+.79*sin(13*a+9*u-.46*time))
-          +lip*lip*2.65*cos(roll+u*12)+lip*(radial+.54*warp)+turn*2.8*flick
-        p[k+2]=s*radius*.943*WIDTH+turn*(6.8*fold+3.2*ruffle)
+          +lip*lip*1.65*cos(roll+u*12)+lip*(radial+.42*warp)+turn*1.94*flick
+        p[k+2]=s*radius*DEPTH+turn*(5.2*fold+2.2*ruffle)
       }
     }
     for(let j=0;j<=rows;j++)for(let i=0;i<=slices;i++){
