@@ -1,0 +1,468 @@
+{
+  "browser": "159.0.8154.108",
+  "dimensions": [
+    1672,
+    941,
+    1.5
+  ],
+  "camera": "off",
+  "routes": [
+    {
+      "source": "synthetic left",
+      "ms": 5126,
+      "before": {
+        "index": 0,
+        "route": null,
+        "stage": "01 / 03",
+        "camera": "off",
+        "sound": true,
+        "left": true,
+        "right": false,
+        "brand": "1",
+        "ui": "1",
+        "inert": false,
+        "zoom": 1,
+        "angle": 0,
+        "plucks": 0,
+        "gl": 0,
+        "textures": 0,
+        "voices": {
+          "osc": 0,
+          "buffer": 0,
+          "ended": 0
+        }
+      },
+      "mid": {
+        "index": 0,
+        "route": {
+          "from": 0,
+          "to": 1,
+          "sea": false,
+          "reverse": false,
+          "elapsed": 0.6612000000000003
+        },
+        "stage": "01 / 03",
+        "camera": "off",
+        "sound": true,
+        "left": true,
+        "right": false,
+        "brand": "1",
+        "ui": "0",
+        "inert": true,
+        "zoom": 1,
+        "angle": 0,
+        "plucks": 0,
+        "gl": 0,
+        "textures": 1,
+        "voices": {
+          "osc": 14,
+          "buffer": 1,
+          "ended": 0
+        }
+      },
+      "after": {
+        "index": 1,
+        "route": null,
+        "stage": "02 / 03",
+        "camera": "off",
+        "sound": true,
+        "left": false,
+        "right": false,
+        "brand": "1",
+        "ui": "1",
+        "inert": false,
+        "zoom": 1,
+        "angle": 0,
+        "gl": 0,
+        "textures": 1,
+        "voices": {
+          "osc": 14,
+          "buffer": 1,
+          "ended": 13
+        }
+      }
+    },
+    {
+      "source": "ArrowRight",
+      "ms": 5138,
+      "before": {
+        "index": 1,
+        "route": null,
+        "stage": "02 / 03",
+        "camera": "off",
+        "sound": true,
+        "left": false,
+        "right": false,
+        "brand": "1",
+        "ui": "1",
+        "inert": false,
+        "zoom": 1,
+        "angle": 0.479794242822037,
+        "gl": 0,
+        "textures": 1,
+        "voices": {
+          "osc": 14,
+          "buffer": 1,
+          "ended": 15
+        }
+      },
+      "mid": {
+        "index": 1,
+        "route": {
+          "from": 1,
+          "to": 2,
+          "sea": true,
+          "reverse": false,
+          "elapsed": 0.6000000000000001
+        },
+        "stage": "02 / 03",
+        "camera": "off",
+        "sound": true,
+        "left": false,
+        "right": false,
+        "brand": "1",
+        "ui": "0",
+        "inert": true,
+        "zoom": 1,
+        "angle": 0.479794242822037,
+        "gl": 0,
+        "textures": 1,
+        "voices": {
+          "osc": 28,
+          "buffer": 2,
+          "ended": 15
+        }
+      },
+      "after": {
+        "index": 2,
+        "route": null,
+        "stage": "03 / 03",
+        "camera": "off",
+        "sound": true,
+        "left": false,
+        "right": true,
+        "brand": "1",
+        "ui": "1",
+        "inert": false,
+        "zoom": 1,
+        "angle": 0,
+        "plucks": 0,
+        "gl": 0,
+        "textures": 1,
+        "voices": {
+          "osc": 28,
+          "buffer": 2,
+          "ended": 30
+        }
+      }
+    },
+    {
+      "source": "synthetic right",
+      "ms": 5010,
+      "before": {
+        "index": 2,
+        "route": null,
+        "stage": "03 / 03",
+        "camera": "off",
+        "sound": false,
+        "left": false,
+        "right": true,
+        "brand": "1",
+        "ui": "1",
+        "inert": false,
+        "zoom": 1,
+        "angle": 0,
+        "plucks": 1,
+        "gl": 0,
+        "textures": 1,
+        "voices": {
+          "osc": 31,
+          "buffer": 2,
+          "ended": 33
+        }
+      },
+      "mid": {
+        "index": 2,
+        "route": {
+          "from": 2,
+          "to": 1,
+          "sea": true,
+          "reverse": true,
+          "elapsed": 0.5833999999999997
+        },
+        "stage": "03 / 03",
+        "camera": "off",
+        "sound": false,
+        "left": false,
+        "right": true,
+        "brand": "1",
+        "ui": "0",
+        "inert": true,
+        "zoom": 1,
+        "angle": 0,
+        "plucks": 1,
+        "gl": 0,
+        "textures": 1,
+        "voices": {
+          "osc": 31,
+          "buffer": 2,
+          "ended": 33
+        }
+      },
+      "after": {
+        "index": 1,
+        "route": null,
+        "stage": "02 / 03",
+        "camera": "off",
+        "sound": false,
+        "left": false,
+        "right": false,
+        "brand": "1",
+        "ui": "1",
+        "inert": false,
+        "zoom": 1,
+        "angle": 0,
+        "gl": 0,
+        "textures": 1,
+        "voices": {
+          "osc": 31,
+          "buffer": 2,
+          "ended": 33
+        }
+      }
+    },
+    {
+      "source": "button left",
+      "ms": 5052,
+      "before": {
+        "index": 1,
+        "route": null,
+        "stage": "02 / 03",
+        "camera": "off",
+        "sound": false,
+        "left": false,
+        "right": false,
+        "brand": "1",
+        "ui": "1",
+        "inert": false,
+        "zoom": 1,
+        "angle": 0.47979428698484083,
+        "gl": 0,
+        "textures": 1,
+        "voices": {
+          "osc": 31,
+          "buffer": 2,
+          "ended": 33
+        }
+      },
+      "mid": {
+        "index": 1,
+        "route": {
+          "from": 1,
+          "to": 0,
+          "sea": false,
+          "reverse": true,
+          "elapsed": 0.5666000000000021
+        },
+        "stage": "02 / 03",
+        "camera": "off",
+        "sound": false,
+        "left": false,
+        "right": false,
+        "brand": "1",
+        "ui": "0",
+        "inert": true,
+        "zoom": 1,
+        "angle": 0.47984940239094964,
+        "gl": 0,
+        "textures": 1,
+        "voices": {
+          "osc": 31,
+          "buffer": 2,
+          "ended": 33
+        }
+      },
+      "after": {
+        "index": 0,
+        "route": null,
+        "stage": "01 / 03",
+        "camera": "off",
+        "sound": false,
+        "left": true,
+        "right": false,
+        "brand": "1",
+        "ui": "1",
+        "inert": false,
+        "zoom": 1,
+        "angle": 0,
+        "plucks": 0,
+        "gl": 0,
+        "textures": 1,
+        "voices": {
+          "osc": 31,
+          "buffer": 2,
+          "ended": 33
+        }
+      }
+    }
+  ],
+  "checks": [
+    {
+      "label": "boundary 01",
+      "result": true
+    },
+    {
+      "label": "help 01 EN ZH",
+      "result": true
+    },
+    {
+      "label": "synthetic left triggered",
+      "result": true
+    },
+    {
+      "label": "interlock 0",
+      "result": true
+    },
+    {
+      "label": "arrive 0 5126ms",
+      "result": true
+    },
+    {
+      "label": "sound graph 0",
+      "result": true
+    },
+    {
+      "label": "help 1 EN ZH",
+      "result": true
+    },
+    {
+      "label": "rotate after 0",
+      "result": true
+    },
+    {
+      "label": "ArrowRight triggered",
+      "result": true
+    },
+    {
+      "label": "interlock 1",
+      "result": true
+    },
+    {
+      "label": "arrive 1 5138ms",
+      "result": true
+    },
+    {
+      "label": "sound graph 1",
+      "result": true
+    },
+    {
+      "label": "help 2 EN ZH",
+      "result": true
+    },
+    {
+      "label": "boundary 03",
+      "result": true
+    },
+    {
+      "label": "pluck after arrival",
+      "result": true
+    },
+    {
+      "label": "mute",
+      "result": true
+    },
+    {
+      "label": "synthetic right triggered",
+      "result": true
+    },
+    {
+      "label": "interlock 2",
+      "result": true
+    },
+    {
+      "label": "arrive 2 5010ms",
+      "result": true
+    },
+    {
+      "label": "sound graph 2",
+      "result": true
+    },
+    {
+      "label": "rotate after 2",
+      "result": true
+    },
+    {
+      "label": "button left triggered",
+      "result": true
+    },
+    {
+      "label": "interlock 3",
+      "result": true
+    },
+    {
+      "label": "arrive 3 5052ms",
+      "result": true
+    },
+    {
+      "label": "sound graph 3",
+      "result": true
+    },
+    {
+      "label": "flower zoom restored",
+      "result": true
+    },
+    {
+      "label": "no audio sources remain",
+      "result": true
+    },
+    {
+      "label": "console",
+      "result": true
+    }
+  ],
+  "errors": [],
+  "start": {
+    "index": 0,
+    "route": null,
+    "stage": "01 / 03",
+    "camera": "off",
+    "sound": false,
+    "left": true,
+    "right": false,
+    "brand": "1",
+    "ui": "1",
+    "inert": false,
+    "zoom": 1,
+    "angle": 0,
+    "plucks": 0,
+    "gl": 0,
+    "textures": 0,
+    "voices": {
+      "osc": 0,
+      "buffer": 0,
+      "ended": 0
+    }
+  },
+  "finish": {
+    "index": 0,
+    "route": null,
+    "stage": "01 / 03",
+    "camera": "off",
+    "sound": false,
+    "left": true,
+    "right": false,
+    "brand": "1",
+    "ui": "1",
+    "inert": false,
+    "zoom": 1.1178032219969964,
+    "angle": 0,
+    "plucks": 0,
+    "gl": 0,
+    "textures": 1,
+    "voices": {
+      "osc": 31,
+      "buffer": 2,
+      "ended": 33
+    }
+  }
+}
