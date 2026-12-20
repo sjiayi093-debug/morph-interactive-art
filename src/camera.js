@@ -169,8 +169,8 @@ export function setupCamera(input) {
       s.lag=s.count?s.lag*.85+lag*.15:lag
       if(gap>0&&gap<1500)s.gap=s.gap?s.gap*.85+gap*.15:gap
       s.count=(s.count||0)+1
-      const stale=Math.min(320,Math.max(150,s.lag*1.6+20))
-      input.setGrace?.(Math.min(420,Math.max(150,(s.gap||0)*2.4)))
+      const stale=Math.min(250,Math.max(150,s.lag*1.6+20))
+      input.setGrace?.(Math.min(250,Math.max(150,(s.gap||0)*2.4)))
       const current=data.epoch===s.epoch && !document.hidden && lag<stale
       if(import.meta.env.DEV && window.__morphPerf && data.inferMs!=null) {
         window.__morphPerf.backend=s.delegate
@@ -194,7 +194,7 @@ export function setupCamera(input) {
           input.expire(performance.now())
           tracked(false)
           overlay.clear()
-        },Math.min(435,Math.max(165,(s.gap||0)*2.4+15)))
+        },Math.min(265,Math.max(165,(s.gap||0)*2.4+15)))
       }
     }
     schedule(s)
