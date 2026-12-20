@@ -2,7 +2,7 @@ import * as T from 'three'
 import {bloom} from './luminaBloom.js'
 import {mantle} from './luminaBell.js'
 import {deepWater,motes,medulla} from './luminaWater.js'
-import {drapery} from './luminaSilk.js'
+import {drapery,follow} from './luminaSilk.js'
 
 const {sin,cos,exp,PI,min,max,abs,hypot}=Math
 const clamp=(x,a,b)=>min(b,max(a,x))
@@ -101,7 +101,7 @@ export function lumina(camera,sound){
     mesh.renderOrder=6
     group.add(mesh)
     strings.push({i,geo,mat,mesh,ph:i*1.3,
-      kx:0,ky:0,px:0,py:1,strum:-1,glow:0,hitT:.5,held:false,pull:0,pullT:.5,rel:0,world:new Float32Array((SEG+1)*2)})
+      kx:0,ky:0,sx:0,sy:0,svx:0,svy:0,px:0,py:1,strum:-1,glow:0,hitT:.5,held:false,pull:0,pullT:.5,rel:0,world:new Float32Array((SEG+1)*2)})
   }
   function stringCenter(s,t,time,out){
     const vib=s.strum>=0?exp(-s.strum*4.4)*(sin(s.strum*44.+t*PI*2.2)*22*sin(PI*min(1,t*1.3))+s.rel*sin(PI*min(1,t*1.3))*cos(s.strum*44.)):0
@@ -116,7 +116,7 @@ export function lumina(camera,sound){
     const k=t**2.8,offset=vib+tent*s.pull
     const {root}=silk
     const carry=(38-root.y+5*sin(time*1.49-.6-t*5))*t
-    return out.set(root.x+x+s.px*offset+s.kx*k,root.y+carry+y+s.py*offset+s.ky*k,
+    return out.set(root.x+x+s.px*offset+(s.kx+s.sx)*k,root.y+carry+y+s.py*offset+(s.ky+s.sy)*k,
       root.z+42+sin(t*4-time*.66+i)*27*t)
   }
   const waveDur=s=>.12+.5*s.hitT
@@ -417,7 +417,7 @@ const FOOD=9,MAX_MEALS=8,GROW_STEP=.045,GATHER_WAIT=.4,bellAt={x:-5,y:62}
     const p=1+.25*combo
     reb=1;beat=max(beat,.5)
     ring(205+combo*14,22)
-    vel.x=clamp(vel.x-45*p,-420,420);vel.y=clamp(vel.y+110*p,-420,420)
+    vel.x=clamp(vel.x-27*p,-250,250);vel.y=clamp(vel.y+66*p,-250,250)
     sound.pluck?.((combo-1)%5,0,.5+.07*combo,0)
     if(combo>=4)sound.crystal?.('pulse',0,true)
     addRes(.03+.01*combo)
@@ -623,7 +623,7 @@ const FOOD=9,MAX_MEALS=8,GROW_STEP=.045,GATHER_WAIT=.4,bellAt={x:-5,y:62}
     silk.reset()
     uniforms.uTide.value=0
     for(const tn of tentacles){tn.kx=tn.ky=0}
-    for(const st of strings){st.kx=st.ky=0}
+    for(const st of strings){st.kx=st.ky=st.sx=st.sy=st.svx=st.svy=0}
     for(const s of strings){s.strum=-1;s.glow=0;s.held=false;s.pull=0;s.rel=0}
     ambOx.fill(0);ambOy.fill(0)
     for(const s of sparks)s.age=-1
@@ -668,9 +668,9 @@ const FOOD=9,MAX_MEALS=8,GROW_STEP=.045,GATHER_WAIT=.4,bellAt={x:-5,y:62}
       const dx=steer?.tx||0,dy=steer?.ty||0,len=hypot(dx,dy)
       const power=clamp((len-7)/104,0,1)
       effort+=(power-effort)*(1-exp(-dt*6))
-      swim+=dt*(1.48+effort*2.4)
+      swim+=dt*(1.2+effort*1.5)
       const stroke=.39+.61*max(0,cos(swim))**2
-      const thrust=effort*stroke*1850/max(1,len)
+      const thrust=effort*stroke*1050/max(1,len)
       const drag=exp(-dt*(steer?3.7:1.91))
       idleAge+=dt
       const drift=clamp((idleAge-.12)*.64,0,1)
@@ -681,18 +681,14 @@ const FOOD=9,MAX_MEALS=8,GROW_STEP=.045,GATHER_WAIT=.4,bellAt={x:-5,y:62}
       const spring=steer ? .19 : 1.03
       vel.x=(vel.x+dt*(dx*thrust+(hx-gx)*spring))*drag
       vel.y=(vel.y+dt*(dy*thrust+(hy-gy)*spring))*drag
-      const limit=min(1,328/max(1,hypot(vel.x,vel.y)))
+      const limit=min(1,190/max(1,hypot(vel.x,vel.y)))
       vel.x*=limit;vel.y*=limit
       group.position.x=clamp(gx+vel.x*dt,430,1010)
       group.position.y=clamp(gy+vel.y*dt,-705,-320)
       turn+=(-vel.x*.00083-turn)*(1-exp(-dt*4.6))
       if(steer)addRes(.014*dt*effort)
-      const sp3=hypot(vel.x,vel.y)
-      if(sp3>8){
-        const kx=-vel.x/ZK*dt*.72,ky=-vel.y/ZK*dt*.72
-        for(const tn of tentacles){tn.kx=clamp(tn.kx+kx,-150,150);tn.ky=clamp(tn.ky+ky,-150,150)}
-        for(const st of strings){st.kx=clamp(st.kx+kx,-120,120);st.ky=clamp(st.ky+ky,-120,120)}
-      }
+      // Strings follow through with the same spring as the filaments (see follow in luminaSilk).
+      for(const [n,st] of strings.entries())follow(st,dt,vel.x/ZK,vel.y/ZK,7+n*1.3)
     }
     // Breath squash and rebound.
     sq+=(sqT-sq)*(1-exp(-dt*14));reb*=exp(-dt*5)
@@ -704,7 +700,7 @@ const FOOD=9,MAX_MEALS=8,GROW_STEP=.045,GATHER_WAIT=.4,bellAt={x:-5,y:62}
       body.position.set(3*sin(t*.54),11+4.2*sin(t*1.49-.62)+3.1*sin(t*.63),0)
       body.rotation.set(-.145+.021*sin(t*.77),.047*sin(t*.42),.231+turn+.018*sin(t*.52))
       bell.shape(t)
-      silk.update(t,dt)
+      silk.update(t,dt,vel.x/ZK,vel.y/ZK)
       bellAt.x=silk.root.x;bellAt.y=silk.root.y+15
     }
     gatherStep(dt)

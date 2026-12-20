@@ -1,6 +1,16 @@
 import * as T from 'three'
 
 const {sin,cos,exp,PI}=Math
+// Swim follow-through: each filament is an under-damped spring chasing the opposite of the
+// animal's velocity, so it trails, overshoots a little and settles back after stopping.
+// K (stiffness) differs per filament, so neighbours lag by different amounts and the fringe bends.
+export function follow(f,dt,vx,vy,K){
+  const C=2*Math.sqrt(K)*.6,lim=150
+  const tx=Math.max(-lim,Math.min(lim,-vx*.55)),ty=Math.max(-lim,Math.min(lim,-vy*.55))
+  const h=Math.min(dt,.033)
+  f.svx+=((tx-f.sx)*K-f.svx*C)*h;f.svy+=((ty-f.sy)*K-f.svy*C)*h
+  f.sx+=f.svx*h;f.sy+=f.svy*h
+}
 // Longitudinal coordinates follow a curved spine. A twisting cross section,
 // scalloped free edges and depth folds give each oral arm a real underside.
 const silkVertex=`
@@ -111,7 +121,7 @@ export function drapery(group,body,bell,uniforms,random){
     tentacles.push({a,offset,ph:random()*6.28,w:fine?.79:1.25,
       x1:(fringe?-47:-108)+173*h,y1:-100-random()*96,x2:(fringe?61:-24)+251*h,y2:-355+121*h,
       x3:length*(101+544*h),y3:length*(-350+482*h)+90*(random()-.5),
-      mx:0,my:0,kx:0,ky:0})
+      mx:0,my:0,kx:0,ky:0,sx:0,sy:0,svx:0,svy:0})
     for(let j=0;j<=steps;j++){
       const k=(i*(steps+1)+j)*2
       data.set([j/steps,-1,strength,j/steps,1,strength],k*3)
@@ -139,13 +149,15 @@ export function drapery(group,body,bell,uniforms,random){
   mesh.frustumCulled=false;mesh.renderOrder=1
   group.add(mesh)
 
-  function update(time,dt){
+  function update(time,dt,vx=0,vy=0){
     root.set(0,24,26).applyMatrix4(body.matrix)
     let dx=0,dy=0,k=0
     const decay=exp(-dt*1.4)
-    for(const f of tentacles){
+    for(const [n,f] of tentacles.entries()){
       f.kx*=decay;f.ky*=decay
-      dx+=f.kx;dy+=f.ky
+      follow(f,dt,vx,vy,6+((n*.37)%1)*8)
+      dx+=f.kx+f.sx;dy+=f.ky+f.sy
+      const amp=Math.min(1,Math.hypot(f.sx,f.sy)/90)
       if(f.a>=0)bell.attach(f.a,anchor)
       else anchor.set(f.offset*132,13+12*sin(f.ph),24*cos(f.ph)).applyMatrix4(body.matrix)
       let lastX=anchor.x,lastY=anchor.y+1
@@ -153,8 +165,8 @@ export function drapery(group,body,bell,uniforms,random){
         const u=j/steps,v=1-u,b=3*v*v*u,c=3*v*u*u,d=u*u*u
         const lag=time*.79+f.ph-u*5.6
         const flex=f.a>=0?0:sin(u*PI)*15*cos(lag+11*u)
-        const x=anchor.x+flex+f.x1*b+f.x2*c+f.x3*d+f.offset*16*b+u*(23*sin(lag)+u*f.kx)+sin(PI*u)*11*sin(2*lag+f.ph)
-        const y=anchor.y+f.y1*b+f.y2*c+f.y3*d+u*(36*cos(lag*1.3)+16*sin(lag-8*u)+u*f.ky)
+        const x=anchor.x+flex+f.x1*b+f.x2*c+f.x3*d+f.offset*16*b+u*(23*sin(lag)+u*(f.kx+f.sx))+sin(PI*u)*11*sin(2*lag+f.ph)+amp*sin(PI*u)*14*sin(lag*1.6+f.ph)
+        const y=anchor.y+f.y1*b+f.y2*c+f.y3*d+u*(36*cos(lag*1.3)+16*sin(lag-8*u)+u*(f.ky+f.sy))+amp*sin(PI*u)*9*cos(lag*1.3)
         const z=anchor.z+u*(39*sin(lag)+14*cos(lag*1.9))
         const tx=x-lastX,ty=y-lastY,w=f.w*(1-u*.46)/Math.sqrt(tx*tx+ty*ty+.00001)
         if(j===38){f.mx=x;f.my=y}
@@ -163,9 +175,9 @@ export function drapery(group,body,bell,uniforms,random){
         lastX=x;lastY=y
       }
     }
-    const ease=1-exp(-dt*5)
+    const ease=1-exp(-dt*3.2)
     drag.x+=(dx/total-drag.x)*ease;drag.y+=(dy/total-drag.y)*ease
     geo.attributes.position.needsUpdate=true
   }
-  return {tentacles,update,root,reset(){drag.set(0,0)}}
+  return {tentacles,update,root,reset(){drag.set(0,0);for(const f of tentacles)f.sx=f.sy=f.svx=f.svy=0}}
 }
