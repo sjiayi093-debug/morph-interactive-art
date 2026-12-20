@@ -45,7 +45,7 @@ export function gaia(camera,sound){
     layers.uniforms.collapse.value=gather
     layers.uniforms.inside.value=inside
     annotations.visible=split<.08
-    space.track.material.opacity=.84*(1-.87*split)
+    if(split>=.28)space.track.visible=false
     space.halo.visible=split<.28
     space.node.visible=split<.28
     core(t,Math.max(inside,split))

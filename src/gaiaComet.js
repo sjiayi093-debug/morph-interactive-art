@@ -1,12 +1,11 @@
 import * as T from 'three'
 
-const radius=565,arc=Math.PI*2*.24
+const radius=565,arc=Math.PI*2*.18
 // The canvas is transparent over the studio background. Premultiply light
 // and let alpha fall with it, including at the edges of the billboard.
 const glow={premultipliedAlpha:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending}
 
-// One depth-tested circle. Each vertex pair spans the same cross-section,
-// combining a silver ridge, a translucent blue shoulder and a faint halo.
+// A temporary pick guide around the same depth-tested 3D path.
 function orbitLine(ring){
   const geometry=new T.BufferGeometry(),points=[],uv=[],indices=[]
   for(let i=0;i<=640;i++){
@@ -23,7 +22,7 @@ function orbitLine(ring){
   geometry.setIndex(indices)
   const material=new T.ShaderMaterial({
     transparent:true,depthWrite:false,side:T.DoubleSide,
-    uniforms:{halfWidth:{value:1.125},fade:{value:.84},fit:{value:1}},
+    uniforms:{halfWidth:{value:.56},fade:{value:0},fit:{value:1}},
     vertexShader:`
       uniform float fit;
       varying float offset,light;
@@ -39,7 +38,7 @@ function orbitLine(ring){
         // dissolve into space. Keep the luminous trail independent.
         float gap=pow(.5+.5*cos(2.*a-1.24),9.);
         light*=.70*(1.18-1.12*gap);
-        offset=uv.y*9.;
+        offset=uv.y*3.;
         c.xy+=normalize(vec2(-tangent.y,tangent.x))*offset*scale/fit;
         gl_Position=projectionMatrix*c;
       }`,
@@ -50,17 +49,13 @@ function orbitLine(ring){
         float d=abs(offset);
         float edge=max(.42,.54*fwidth(offset));
         float ridge=1.-smoothstep(halfWidth-edge,halfWidth+edge,d);
-        float ice=.26*exp(-.23*d*d);
-        float haze=.068*exp(-.051*d*d);
-        float alpha=mix(ice+haze,1.,ridge)*light*fade;
-        vec3 tint=mix(vec3(.35,.72,1.),vec3(.91,.96,1.),ridge);
-        gl_FragColor=vec4(tint,alpha);
+        gl_FragColor=vec4(.72,.87,1.,ridge*light*fade);
       }`
   })
   material.forceSinglePass=true
   const track=new T.Mesh(geometry,material)
   track.renderOrder=6
-  track.onBeforeRender=()=>{material.uniforms.fade.value=material.opacity}
+  track.visible=false
   ring.add(track)
   return track
 }
@@ -211,6 +206,11 @@ export function comet(ring,pivot){
     node.position.set(r*Math.cos(a),r*Math.sin(a),0)
     node.rotation.z=a
     halo.position.copy(node.position).applyQuaternion(ring.quaternion)
+    const guide=track.material.uniforms.fade
+    const target=held ? .85 : over ? .68 : 0
+    guide.value+=(target-guide.value)*(-Math.expm1(-dt*(target ? 16 : 9)))
+    if(!target&&guide.value<.004)guide.value=0
+    track.visible=guide.value>0
     const k=-Math.expm1(-dt*21)
     hint.opacity+=((over&&!held ? .77 : 0)-hint.opacity)*k
     for(const mark of halo.children)mark.visible=hint.opacity>.005
