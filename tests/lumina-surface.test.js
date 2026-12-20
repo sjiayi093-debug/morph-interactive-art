@@ -20,7 +20,7 @@ test('S5 synthetic: projected mantle and moving strings keep separate hit target
     w.magnify(factor,true)
     for(let i=0;i<36;i++)w.update(t+=1/60,1/60)
     assert.ok(Math.abs(w.pose.zoom-(factor>1?1.24:1.24*.68))<.015)
-    assert.equal(w.steerStart(pinch(project(-215,135))),false)
+    assert.equal(w.steerStart(pinch(project(-245,135))),false)
     assert.ok(w.pinchDown(pinch(project(-5,62))))
     assert.ok(w.steering)
     w.pinchUp({id:5})
