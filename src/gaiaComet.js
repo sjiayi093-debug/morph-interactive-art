@@ -35,6 +35,10 @@ function orbitLine(ring){
         float a=uv.x;
         float glint=.5+.5*sin(3.*a+.7*sin(2.*a)+.22);
         light=(.49+.40*smoothstep(-.86,.95,z))*(.76+.24*glint);
+        // Let the arcs above the right and below the left silhouette
+        // dissolve into space. Keep the luminous trail independent.
+        float gap=pow(.5+.5*cos(2.*a-1.24),9.);
+        light*=.70*(1.18-1.12*gap);
         offset=uv.y*9.;
         c.xy+=normalize(vec2(-tangent.y,tangent.x))*offset*scale/fit;
         gl_Position=projectionMatrix*c;
@@ -100,10 +104,10 @@ function plume(){
       varying float light;
       void main(){
         float u=path.x,d=path.y*path.y;
-        float core=exp(-d*50.-u*12.);
-        float stream=exp(-d*12.-u*3.2);
-        float mist=exp(-d*4.)*(.17+.14*sin(u*3.14));
-        vec3 rgb=vec3(.72,.87,1.)*core*.70+vec3(.26,.64,1.)*stream*.54+vec3(.30,.61,.94)*mist;
+        float core=exp(-d*46.-u*9.8);
+        float stream=exp(-d*11.-u*2.55);
+        float mist=exp(-d*4.)*(.19+.16*sin(u*3.14));
+        vec3 rgb=vec3(.79,.93,1.)*core*.78+vec3(.28,.69,1.)*stream*.61+vec3(.30,.61,.94)*mist;
         float fade=(1.-smoothstep(.18,1.,u))*light*(1.-smoothstep(.58,1.,d));
         gl_FragColor=vec4(rgb,rgb.b)*fade;
       }`})
@@ -167,7 +171,7 @@ function nucleus(){
       uniform float power;
       void main(){
         float r=dot(v,v);
-        vec3 ice=vec3(.14,.61,1.)*(.24*exp(-r*29.)+.78*exp(-r*165.));
+        vec3 ice=vec3(.21,.69,1.)*(.28*exp(-r*29.)+.97*exp(-r*165.));
         vec3 white=vec3(.96,.99,1.)*(1.-smoothstep(.028,.056,sqrt(r)));
         gl_FragColor=vec4(ice+white,ice.b+white.b)*power;
       }`})
@@ -196,7 +200,8 @@ export function comet(ring,pivot){
     // Fit the projected ellipse horizontally at home zoom, without scaling
     // the head, the picking radius, or the user's subsequent zoom gesture.
     const extent=Math.hypot(Math.cos(ring.rotation.z),Math.sin(ring.rotation.z)*Math.cos(ring.rotation.x))
-    const r=Math.min(radius,(halfViewport-34)/extent)
+    const priorExtent=Math.hypot(Math.cos(.39),Math.sin(.39)*Math.cos(ring.rotation.x))
+    const r=Math.min(radius,(halfViewport-34)/Math.min(extent,priorExtent),(halfViewport-23)/extent)
     const fit=r/radius
     track.scale.setScalar(fit)
     tail.scale.setScalar(fit)

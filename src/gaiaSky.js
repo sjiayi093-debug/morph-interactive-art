@@ -35,7 +35,8 @@ export function sky(scene,pivot,material){
   const ring=new T.Group()
   pivot.add(ring)
   ring.rotation.order='ZXY'
-  ring.rotation.z=.39
+  const roll=.39-T.MathUtils.degToRad(4)
+  ring.rotation.z=roll
   ring.rotation.x=-1.215
   const {track,node,halo,update:moveComet}=comet(ring,pivot)
   const shards=[],ball=new T.SphereGeometry(1,48,30)
@@ -73,7 +74,7 @@ export function sky(scene,pivot,material){
   }
   function reset(){
     ring.rotation.x=-1.215
-    ring.rotation.z=.39
+    ring.rotation.z=roll
     ringTime=0
     grip=nodeOver=false
     attracted=null
