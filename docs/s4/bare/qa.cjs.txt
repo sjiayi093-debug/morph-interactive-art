@@ -1,0 +1,116 @@
+const {chromium}=require(process.env.HOME+'/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright')
+const fs=require('node:fs')
+;(async()=>{
+const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-gpu','--disable-background-networking']})
+try{
+const page=await browser.newPage({viewport:{width:1440,height:810},deviceScaleFactor:2})
+const errors=[];page.on('pageerror',e=>errors.push(String(e)));page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
+await page.goto('http://127.0.0.1:5173/?inspect');
+await page.waitForFunction(()=>window.__couture);await page.evaluate(()=>__couture.setWorld(1));await page.waitForTimeout(1500)
+
+const assert=require('node:assert/strict')
+await page.screenshot({path:__dirname+'/bare.jpg',quality:95,scale:'css'})
+const data={},out=__dirname+'/qa.json'
+const save=()=>fs.writeFileSync(out,JSON.stringify({browser:browser.version(),...data,errors},null,2))
+await page.evaluate(()=>{
+ window.inspectRing=()=>{
+  const {world:w,camera:c}=__couture
+  const s=w.space,pt=s.halo.position,k=w.pivot.scale.x
+  const x=.5+pt.x*k/(c.right-c.left),y=.5-(pt.y+15/w.pose.zoom)*k/(c.top-c.bottom)
+  return {xy:[x*innerWidth,y*innerHeight],rot:s.ring.rotation.toArray().slice(0,3),node:s.halo.position.toArray(),
+   hint:w.hint,graphics:s.ring.children.length,
+   zoom:w.pose.zoom,quat:w.orbit.quaternion.toArray(),links:w.paths.count,pending:w.paths.pending}
+ }
+})
+const state=()=>page.evaluate(()=>inspectRing())
+const dist=(a,b)=>Math.hypot(...a.map((x,i)=>x-b[i]))
+data.before=await state()
+const [x,y]=data.before.xy
+await page.mouse.move(x,y)
+await page.waitForTimeout(115)
+data.near=await state()
+await page.mouse.down()
+await page.mouse.move(x+105,y-65,{steps:13})
+await page.mouse.wheel(0,-115)
+await page.waitForTimeout(250)
+data.held=await state()
+await page.mouse.up()
+await page.waitForTimeout(380)
+data.release=await state()
+save()
+assert.ok(data.before.hint!=='ring'&&data.near.hint!=='ring'&&data.held.hint==='ring'&&data.release.hint!=='ring')
+assert.equal(data.held.graphics,0)
+assert.ok(dist(data.near.rot,data.held.rot)>.18&&dist(data.held.rot,data.release.rot)<.001)
+assert.equal(data.held.zoom,data.near.zoom)
+assert.ok(dist(data.near.quat,data.held.quat)<.001&&!data.release.pending)
+assert.ok(dist(data.release.node,data.held.node)>3)
+await page.mouse.move(700,420);await page.mouse.down()
+await page.mouse.move(815,299,{steps:16});await page.mouse.up()
+await page.waitForTimeout(420)
+data.rotate=await state()
+await page.mouse.wheel(0,-165);await page.waitForTimeout(490);data.in=await state()
+await page.mouse.wheel(0,165);await page.waitForTimeout(490);data.out=await state()
+save()
+assert.ok(dist(data.rotate.quat,data.held.quat)>.16&&data.in.zoom>1.15&&Math.abs(data.out.zoom-1)<.01)
+assert.ok(dist(data.out.rot,data.held.rot)<1e-6)
+await page.keyboard.press('0');await page.waitForTimeout(350)
+data.synthetic=await page.evaluate(async()=>{
+
+function sample(x=.5,y=.45,amount=1,pinch=false,angle=0) {
+  const p=Array.from({length:21},()=>({x:1-x,y:y+.12,z:0}))
+  for(let j=0;j<4;j++){
+    const m=5+j*4
+    for(let i=0;i<4;i++){
+      const f=i/3
+      p[m+i]={x:1-x+.038*(j-1),y:y-(i===1?.042:i===2?.087*amount:i===3?.2*amount-.058:0),
+        z:-f*(1-amount)*.036}
+    }
+  }
+  p[4]=pinch?{...p[8]}:{x:1-x-(amount<.4 ? .024 : .136),y:y+.015,z:0}
+  p[0].x+=Math.sin(angle)*.12
+  p[0].y=y+.12*Math.cos(angle)
+  return p
+}
+
+function pointing(x,y,angle=0,gap=1){
+ const hand=sample(x-.038,y+.142,0,false,angle)
+ const straight=sample(x-.038,y+.142,1,false,angle)
+ for(let i=5;i<=8;i++)hand[i]=straight[i]
+ hand[4]={...hand[8],x:hand[8].x-.114*gap}
+ return hand
+}
+
+
+ const {world:w,input}=__couture
+ async function feed(...landmarks){
+   input.frame({landmarks},performance.now(),640,480)
+   await new Promise(resolve=>setTimeout(resolve,35))
+ }
+ const tip=()=>{let [x,y]=inspectRing().xy;return [x/innerWidth,y/innerHeight]}
+ for(let i=0;i<6;i++)await feed(pointing(...tip()))
+ const near=inspectRing()
+ const [x,y]=tip()
+ for(let i=0;i<12;i++)await feed(sample(x-.038-.006*i,y+.142+.005*i,1,true))
+ const hold=inspectRing()
+ for(let i=0;i<12;i++)await feed(pointing(x-.073,y+.061))
+ const release=inspectRing()
+ input.resetHands('reset')
+ for(let i=0;i<16;i++)await feed(sample(.38+.015*i,.45+.006*i))
+ const moved=inspectRing()
+ for(let i=0;i<16;i++)await feed(sample(.33-.008*i),sample(.67+.008*i))
+ const larger=inspectRing()
+ for(let i=0;i<16;i++)await feed(sample(.21+.008*i),sample(.79-.008*i))
+ const smaller=inspectRing()
+ input.resetHands('reset')
+ return {near,hold,release,moved,larger,smaller}
+})
+save()
+const {near,hold,release,moved,larger,smaller}=data.synthetic
+assert.ok(near.hint!=='ring'&&hold.hint==='ring'&&release.hint!=='ring')
+assert.ok(dist(near.rot,hold.rot)>.12&&dist(hold.quat,near.quat)<1e-6&&!release.pending)
+assert.ok(dist(moved.quat,data.before.quat)>.16&&larger.zoom>1.2&&Math.abs(smaller.zoom-1)<.1)
+assert.ok(dist(larger.quat,smaller.quat)<1e-6)
+console.log("PASS",near.hint,hold.hint,release.hint);assert.deepEqual(errors,[])
+console.log('errors',errors);if(errors.length)process.exitCode=1
+}finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

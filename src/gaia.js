@@ -45,9 +45,6 @@ export function gaia(camera,sound){
     layers.uniforms.collapse.value=gather
     layers.uniforms.inside.value=inside
     annotations.visible=split<.08
-    if(split>=.28)space.track.visible=false
-    space.halo.visible=split<.28
-    space.node.visible=split<.28
     core(t,Math.max(inside,split))
   }
   const local=new T.Vector3(),inverse=new T.Quaternion()
@@ -94,7 +91,7 @@ export function gaia(camera,sound){
     hoverUntil=now+.24
     if(hovered){
       if(hovered==='gravity'&&previous!==hovered)sound.crystal?.('gravity',d.point.x-.5)
-      signal(hovered,.48)
+      if(hovered!=='ring')signal(hovered,.48)
       return
     }
     const hit=surface(d.point)
@@ -110,7 +107,7 @@ export function gaia(camera,sound){
     freeze()
     const ring=space.nearNode(screen(d.point),radius())
     space.grip=ring
-    if(ring){sound.crystal?.('ring',d.point.x-.5);signal('ring')}
+    if(ring)sound.crystal?.('ring',d.point.x-.5)
     const hit=ring?null:surface(d.point)
     owner={stamp:performance.now(),ring,id:d.id,source:d.source,at:now,start:d.point,last:d.point,hit:hit?.clone(),moved:false}
   }

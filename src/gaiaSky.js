@@ -1,4 +1,3 @@
-import {comet} from './gaiaComet.js'
 import * as T from 'three'
 
 export function beacon(size,color=0x78dfff){
@@ -38,7 +37,15 @@ export function sky(scene,pivot,material){
   const roll=.39-T.MathUtils.degToRad(4)
   ring.rotation.z=roll
   ring.rotation.x=-1.215
-  const {track,node,halo,update:moveComet}=comet(ring,pivot)
+  // A mathematical anchor only. No renderable orbit or pick decoration.
+  const halo={position:new T.Vector3()}
+  function updateAnchor(halfViewport=Infinity){
+    const extent=Math.hypot(Math.cos(ring.rotation.z),Math.sin(ring.rotation.z)*Math.cos(ring.rotation.x))
+    const priorExtent=Math.hypot(Math.cos(.39),Math.sin(.39)*Math.cos(ring.rotation.x))
+    const r=Math.min(565,(halfViewport-34)/Math.min(extent,priorExtent),(halfViewport-23)/extent)
+    const a=-1.126+ringTime*.105
+    halo.position.set(r*Math.cos(a),r*Math.sin(a),0).applyQuaternion(ring.quaternion)
+  }
   const shards=[],ball=new T.SphereGeometry(1,48,30)
   for(const [x,y,z,r] of [[-507,-8,52,18],[418,284,-105,10],[447,-186,93,19],[-480,-55,-42,4.2],[394,-239,26,5.4],[258,17,404,4.5]]){
     const m=new T.Mesh(ball,material)
@@ -83,7 +90,7 @@ export function sky(scene,pivot,material){
   function update(t,dt,halfViewport){
     if(!grip)ringTime+=(t-previous)*(nodeOver?.13:1)
     previous=t
-    moveComet(ringTime,dt,nodeOver,grip,halfViewport)
+    updateAnchor(halfViewport)
     dust.position.set(pivot.position.x,pivot.position.y,0)
     dust.rotation.z=.004*t
     for(const [i,s] of shards.entries()){
@@ -97,6 +104,6 @@ export function sky(scene,pivot,material){
       s.m.rotation.set(.12*Math.cos(a),.24*Math.sin(a*.89),-.69+.19*Math.sin(a))
     }
   }
-  return {ring,shards,halo,node,track,dust,update,aim,tilt,nearNode,reset,
+  return {ring,shards,halo,dust,update,aim,tilt,nearNode,reset,
     set grip(v){if(grip&&!v)nodeOver=false;grip=v},get attracted(){return !!attracted}}
 }
