@@ -6,59 +6,135 @@ const V=()=>new T.Vector3()
 const smooth=(x,a,b)=>T.MathUtils.smoothstep(x,a,b)
 
 // Every sample and endpoint is on the rotating planet, in unit sphere coordinates.
-function aurora(parent){
-  const size=96,points=Array.from({length:size},V),age=new Float32Array(size)
-  const geometry=new T.BufferGeometry(),indices=[]
-  const positions=new T.BufferAttribute(new Float32Array(size*6),3).setUsage(T.DynamicDrawUsage)
-  const aux=new T.BufferAttribute(new Float32Array(size*4),2).setUsage(T.DynamicDrawUsage)
-  geometry.setAttribute('position',positions)
-  geometry.setAttribute('uv',aux)
-  for(let i=2;i<size*2;i+=2)indices.push(i-2,i-1,i,i,i-1,i+1)
-  geometry.setIndex(indices)
+function aurora(parent,localUp){
+  // A bounded pool of upright folds. Each stroke keeps its own local
+  // tangent frame so turning the planet also turns the fading curtain.
+  const size=240,rows=10,layers=3,stride=rows*layers
+  const points=Array.from({length:size},V),up=Array.from({length:size},V)
+  const birth=new Float64Array(size),distance=new Float64Array(size),stroke=new Uint32Array(size)
+  const geometry=new T.BufferGeometry(),indices=new T.BufferAttribute(new Uint16Array((size-1)*(rows-1)*layers*6),1)
+  const attr=(name,n)=>{
+    const a=new T.BufferAttribute(new Float32Array(size*stride*n),n).setUsage(T.DynamicDrawUsage)
+    geometry.setAttribute(name,a)
+    return a
+  }
+  const positions=attr('position',3),lean=attr('lean',3),uv=attr('uv',2),life=attr('life',3)
+  geometry.setIndex(indices.setUsage(T.DynamicDrawUsage))
+  geometry.setDrawRange(0,0)
   const mat=new T.ShaderMaterial({transparent:true,side:T.DoubleSide,depthWrite:false,
-    blending:T.AdditiveBlending,uniforms:{time:{value:0}},
-    vertexShader:`varying vec2 q;void main(){q=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader:`varying vec2 q;uniform float time;
+    uniforms:{time:{value:0}},
+    vertexShader:`
+    attribute vec3 lean,life;
+    uniform float time;
+    varying vec4 coord;
+    varying float fade;
     void main(){
-      float a=q.x,d=q.y+.17*sin(9.*a+time*3.);
-      float veil=exp(-d*d*3.8)*(.32+.24*pow(.5+.5*sin(d*35.+a*18.),3.));
-      float beam=exp(-d*d*91.)+.48*exp(-210.*pow(abs(d-.27*sin(6.*a+time*2.)),2.));
-      gl_FragColor=vec4(mix(vec3(.24,.84,1.),vec3(.65,.4,1.),.5+.5*sin(5.*a-time*2.)),(veil+beam)*(1.-smoothstep(.04,1.45,a)));
+      float s=uv.x,h=uv.y,l=life.z,t=time;
+      float a=max(0.,time-life.x);
+      float twist=sin(s*13.-.69*t+.82*l+1.4*sin(s*5.7+.46*t));
+      float fold=sin(29.*s+.71*t+l+2.*twist);
+      float flow=.60*twist+.24*fold+.16*sin(51.*s-.62*t);
+      float loft=h*(1.+.2*twist+.13*fold+.12*l);
+      vec3 side=cross(position,lean);
+      float wave=flow*(.016+.036*h)+.021*l+.013*sin(t*1.2+s*8.+3.*h);
+      vec3 dir=normalize(position+lean*(loft*.216-.032+.026*l+.019*flow)+side*wave);
+      vec3 v=dir*(383.9+5.*(l+1.)+loft*64.+a*3.);
+      coord=vec4(s,h,l,flow);
+      fade=life.y*(1.-smoothstep(.14,3.1,a));
+      gl_Position=projectionMatrix*modelViewMatrix*vec4(v,1.);
+    }`,
+    fragmentShader:`
+    uniform float time;
+    varying vec4 coord;
+    varying float fade;
+    void main(){
+      float s=coord.x,h=coord.y,l=coord.z,f=coord.w;
+      float drift=2.4*f+.84*sin(s*16.+time*.77+h*2.)-.69*time+.82*l;
+      float billow=.5+.5*sin(19.*s+drift+h*.75);
+      float ray=.5+.5*sin(144.*s+drift*3.+sin(s*63.+time)*1.4+h*1.2);
+      float silk=.5+.5*sin(323.*s+drift*5.+h*.72);
+      float y=h+.052*f+.023*sin(24.*s+time);
+      float edge=smoothstep(.0,.26,y)*smoothstep(.0,.17,h)*(1.-smoothstep(.24+.23*billow,1.,y));
+      float light=(.28+.50*billow+.15*ray+.07*silk)*edge;
+      vec3 ice=mix(vec3(.12,.99,.91),vec3(.31,.72,1.),smoothstep(.12,.43,y+.1*l));
+      vec3 ink=mix(ice,vec3(.73,.52,1.),smoothstep(.32,.77,y+.13*f+.1*l));
+      gl_FragColor=vec4(ink,fade*light*(.56-.23*abs(l)));
     }`})
+  mat.forceSinglePass=true
   const strip=new T.Mesh(geometry,mat)
   strip.frustumCulled=false
+  strip.visible=false
   strip.renderOrder=7
   parent.add(strip)
-  const side=V(),dir=V(),v=V()
-  let count=0,head=0
+  const anchor=V(),direction=V(),along=V(),normal=V()
+  let oriented=false
+  let count=0,head=0,serial=0,dirty=false
+  function end(){serial++}
   function add(p,now){
-    if(count && (now-age[head]>.28||p.distanceTo(points[head])>.33))count=0
-    if(count&&p.distanceToSquared(points[head])<.000025)return
-    head=(head+1)%size
-    age[head]=now
-    points[head].copy(p)
-    count=Math.min(size,count+1)
+    const d=p.distanceTo(points[head])
+    const start=!count||stroke[head]!==serial||now-birth[head]>.29||d>.34
+    if(!start&&d<.006)return
+    if(start){
+      end()
+      oriented=false
+      direction.set(0,1,0)
+    }else if(!oriented){
+      // A vertical stroke also needs breadth when seen head on. Use the
+      // first segment to lift the folds across the stroke in object space.
+      along.subVectors(p,points[head])
+      normal.crossVectors(points[head],along).normalize()
+      if(normal.dot(localUp)<0)normal.negate()
+      direction.copy(normal)
+      up[head].copy(direction)
+      oriented=true
+    }
+    const steps=start?1:Math.ceil(d/.016)
+    anchor.copy(points[head])
+    const from=birth[head],base=start?0:distance[head]
+    for(let i=1;i<=steps;i++){
+      const f=i/steps
+      head=(head+1)%size
+      const v=points[head].lerpVectors(anchor,p,f).normalize()
+      up[head].copy(direction).addScaledVector(v,-direction.dot(v)).normalize()
+      birth[head]=from+(now-from)*f
+      distance[head]=base+(start?0:d*f)
+      stroke[head]=serial
+      count=Math.min(size,count+1)
+    }
+    dirty=true
   }
   function update(now){
-    while(count && now-age[(head-count+1+size)%size]>1.45)count--
+    while(count&&now-birth[(head-count+1+size)%size]>3.1){count--;dirty=true}
     strip.visible=count>1
-    if(!strip.visible)return
     mat.uniforms.time.value=now
+    if(!strip.visible||!dirty)return
+    dirty=false
+    let n=0,start=0,last=0
+    const at=i=>(head-count+1+i+size)%size
     for(let i=0;i<count;i++){
-      const j=(head-i+size)%size,p=points[j],a=now-age[j]
-      dir.subVectors(i===0?p:points[(j+1)%size],i===count-1?p:points[(j+size-1)%size])
-      side.crossVectors(p,dir).normalize()
-      const w=(10+12*sin(a*2.2))*(1-a/1.55)
-      for(let k=0;k<2;k++){
-        v.copy(p).multiplyScalar(386+sin(6*a+2*now)*2).addScaledVector(side,k?w:-w)
-        positions.setXYZ(i*2+k,v.x,v.y,v.z)
-        aux.setXY(i*2+k,a,k?1:-1)
+      const j=at(i),p=points[j],u=up[j]
+      if(i===0||stroke[j]!==stroke[at(i-1)]){
+        start=last=i
+        while(last+1<count&&stroke[at(last+1)]===stroke[j])last++
+      }
+      const fade=smooth(Math.min(distance[j]-distance[at(start)],distance[at(last)]-distance[j]),0,.097)
+      for(let l=0;l<layers;l++)for(let r=0;r<rows;r++){
+        const k=i*stride+l*rows+r
+        positions.setXYZ(k,p.x,p.y,p.z)
+        lean.setXYZ(k,u.x,u.y,u.z)
+        uv.setXY(k,distance[j],r/(rows-1))
+        life.setXYZ(k,birth[j],fade,l-1)
+        if(i>start&&r){
+          const a=k-stride
+          indices.array[n++]=a-1;indices.array[n++]=a;indices.array[n++]=k
+          indices.array[n++]=a-1;indices.array[n++]=k;indices.array[n++]=k-1
+        }
       }
     }
-    geometry.setDrawRange(0,(count-1)*6)
-    positions.needsUpdate=aux.needsUpdate=true
+    geometry.setDrawRange(0,n)
+    indices.needsUpdate=positions.needsUpdate=lean.needsUpdate=uv.needsUpdate=life.needsUpdate=true
   }
-  return {add,update,clear(){count=0;strip.visible=false},get count(){return count}}
+  return {add,update,end,clear(){count=0;strip.visible=false;end()},get count(){return count}}
 }
 
 function linkSlot(parent){
@@ -104,7 +180,7 @@ function linkSlot(parent){
   return {group,place,update,get born(){return born},get endpoints(){return [start.position,end.position]}}
 }
 export function celestial(parent,uniforms,sound){
-  const trail=aurora(parent),anchor=beacon(77),origin=V()
+  const localUp=V(),trail=aurora(parent,localUp),anchor=beacon(77),origin=V()
   const links=Array.from({length:5},()=>linkSlot(parent))
   parent.add(anchor)
   anchor.visible=false
@@ -139,5 +215,5 @@ export function celestial(parent,uniforms,sound){
     if(anchor.visible)anchor.scale.setScalar(.9+.16*sin(now*4))
     for(const l of links)l.update(now)
   }
-  return {trail,links,clear,tap,update,get pending(){return anchor.visible},get count(){return links.filter(l=>l.group.visible).length}}
+  return {trail,links,clear,tap,update,localUp,get pending(){return anchor.visible},get count(){return links.filter(l=>l.group.visible).length}}
 }

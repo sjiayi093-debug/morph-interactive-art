@@ -1,0 +1,90 @@
+const {chromium}=require(process.env.HOME+'/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright')
+const fs=require('node:fs')
+;(async()=>{
+const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-gpu','--disable-background-networking']})
+try{
+const page=await browser.newPage({viewport:{width:1440,height:810},deviceScaleFactor:2})
+const errors=[];page.on('pageerror',e=>errors.push(String(e)));page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
+await page.goto('http://127.0.0.1:5173/?inspect');
+await page.waitForFunction(()=>window.__couture);await page.evaluate(()=>__couture.setWorld(1));await page.waitForTimeout(1500)
+
+const assert=require('node:assert/strict')
+const poses=[],snap=async()=>page.evaluate(()=>__couture.world.orbit.quaternion.toArray())
+const screen=async name=>page.screenshot({path:__dirname+'/'+name+'.jpg',scale:'css',quality:94})
+await page.evaluate(()=>__couture.world.reset())
+const home=await snap()
+for(const [x,y] of [[720,130],[1050,400],[462,655]]){
+  await page.mouse.move(720,400);await page.mouse.down()
+  const before=await snap()
+  await page.mouse.move(x,y,{steps:24})
+  const held=await snap()
+  await page.mouse.up();await page.waitForTimeout(470)
+  const settled=await snap()
+  poses.push({x,y,before,held,settled})
+  assert.ok(Math.hypot(...held.map((v,i)=>v-before[i]))>.12)
+  if(x===720)await screen('polar')
+}
+await screen('diagonal')
+await page.keyboard.press('0')
+await page.waitForTimeout(100)
+const restored=await snap()
+assert.deepEqual(home,restored)
+const result=await page.evaluate(async()=>{
+
+function sample(x=.5,y=.45,amount=1,pinch=false,angle=0) {
+  const p=Array.from({length:21},()=>({x:1-x,y:y+.12,z:0}))
+  for(let j=0;j<4;j++){
+    const m=5+j*4
+    for(let i=0;i<4;i++){
+      const f=i/3
+      p[m+i]={x:1-x+.038*(j-1),y:y-(i===1?.042:i===2?.087*amount:i===3?.2*amount-.058:0),
+        z:-f*(1-amount)*.036}
+    }
+  }
+  p[4]=pinch?{...p[8]}:{x:1-x-(amount<.4 ? .024 : .136),y:y+.015,z:0}
+  p[0].x+=Math.sin(angle)*.12
+  p[0].y=y+.12*Math.cos(angle)
+  return p
+}
+
+function pointing(x,y,angle=0,gap=1){
+ const hand=sample(x-.038,y+.142,0,false,angle)
+ const straight=sample(x-.038,y+.142,1,false,angle)
+ for(let i=5;i<=8;i++)hand[i]=straight[i]
+ hand[4]={...hand[8],x:hand[8].x-.114*gap}
+ return hand
+}
+
+
+ const {input,world:w}=__couture
+ let i=0,start=performance.now(),last=start,sent=0
+ const frames=[]
+ const initial=w.orbit.quaternion.clone()
+ await new Promise(resolve=>{
+  function frame(){
+   const now=performance.now(),t=(now-start)/1000
+   if(now-sent>30){
+    sent=now;i++
+    input.frame({landmarks:[pointing(.5+.06*Math.sin(5.2*t),.49+.22*Math.sin(2.6*t))]},now,640,480)
+   }
+   frames.push(now-last);last=now
+   if(t<6)requestAnimationFrame(frame);else resolve()
+  }
+  requestAnimationFrame(frame)
+ })
+ const drift=initial.angleTo(w.orbit.quaternion)
+ const count=w.paths.trail.count
+ input.frame({landmarks:[]},performance.now(),640,480)
+ const afterLoss=w.paths.trail.count
+ const dt=frames.slice(1).sort((a,b)=>a-b)
+ return {drift,count,afterLoss,updates:i,dt,fps:1000*dt.length/dt.reduce((a,b)=>a+b,0),p95:dt[Math.floor(dt.length*.95)],max:dt.at(-1)}
+})
+await screen('vertical')
+await page.waitForTimeout(3430)
+const end=await page.evaluate(()=>__couture.world.paths.trail.count)
+fs.writeFileSync(__dirname+'/motion.json',JSON.stringify({home,restored,poses,result,end,errors}))
+console.log({...result,dt:undefined,end})
+assert.ok(result.drift<1e-6&&result.afterLoss>0&&end===0)
+console.log('errors',errors);if(errors.length)process.exitCode=1
+}finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

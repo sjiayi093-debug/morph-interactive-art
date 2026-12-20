@@ -167,7 +167,7 @@ if(!gl){
     lastPoint.clear()
     const w=worldList[activeIndex]
     w.reset?.()
-    input.setHandRotation(!!w.handRotation)
+    input.setHandRotation(w.id==='gaia'?'trackball':!!w.handRotation)
     attachWorld(activeIndex)
     refreshWorldUI()
     updateGuide(performance.now())

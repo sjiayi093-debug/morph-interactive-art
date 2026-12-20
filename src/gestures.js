@@ -41,6 +41,7 @@ export class Gestures {
 
   setHandRotation(on) {
     if(!this.form)return
+    this.trackball=on==='trackball'
     this.handRotation=!!on
     this.wrist.clear()
   }
@@ -235,6 +236,14 @@ export class Gestures {
         if(this.form.sample(a,this.emit)){
           this.wave.clear()
           this.mode('BLOOM')
+          return visible
+        }
+        // Gaia consumes the whole palm sample, not the legacy wrist/wave events.
+        // A lightly foreshortened palm may continue, but can't initiate a turn.
+        if(this.trackball){
+          const steady=this.intent==='ROTATING'&&a.form?.amount>.70
+          this.mode((a.form?.spread||steady)&&a.gap>=(steady?.67:.74)?'ROTATING':'AIMING')
+          this.wave.clear()
           return visible
         }
         if(!a.form?.spread || a.gap<.74){

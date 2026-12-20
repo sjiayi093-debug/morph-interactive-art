@@ -1,3 +1,4 @@
+import {trackball} from './gaiaTrackball.js'
 import {nucleus} from './gaiaCrystal.js'
 import {holds} from './gaiaHolds.js'
 import {celestial} from './gaiaPaths.js'
@@ -13,12 +14,13 @@ export function gaia(camera,sound){
   const scene=new T.Scene(),pivot=new T.Group(),orbit=new T.Group()
   scene.add(pivot)
   pivot.add(orbit)
+  const ball=trackball(orbit.quaternion)
   const layers=sphereLayers(orbit)
   const space=sky(scene,pivot,silver(.05,.27,0))
   const annotations=new T.Group()
   orbit.add(annotations)
   const paths=celestial(annotations,layers.uniforms,sound)
-  const core=nucleus(pivot)
+  const core=nucleus(orbit)
   let phase=0,cooldown=0,resolved=false,inside=0
   const ease=(x,a,b)=>T.MathUtils.smoothstep(x,a,b)
   function rebirth(){
@@ -63,6 +65,12 @@ export function gaia(camera,sound){
     const event=gate.sample(hands,time)
     if(event==='night')toggleNight()
     if(event==='rebirth')rebirth()
+    const h=hands[0]
+    if(!busy&&intent==='ROTATING'&&hands.length===1&&!gate.dual&&h.points&&
+       !h.missing&&!h.pinched&&!h.aiming&&!h.count&&h.form?.amount>.70){
+      ball.sample(h,time)
+      pause()
+    }else if(ball.active)ball.stop()
   }
   let now=0,owner=null,hint='',until=0
   function signal(key,hold=1.3){hint=key;until=now+hold}
@@ -80,6 +88,7 @@ export function gaia(camera,sound){
   function point(d){
     if(busy||owner||intent==='ZOOM'||d.source==='touch')return
     if(d.source==='hand'&&(!d.hand?.form?.pointing||d.hand.pinched))return
+    if(d.source==='hand')freeze()
     const previous=hovered
     hovered=space.aim(screen(d.point),radius())
     hoverUntil=now+.24
@@ -91,6 +100,7 @@ export function gaia(camera,sound){
     const hit=surface(d.point)
     if(hit){
       pause()
+      paths.localUp.set(0,1,0).applyQuaternion(inverse)
       paths.trail.add(hit,now)
       signal('aurora',.45)
     }
@@ -102,14 +112,18 @@ export function gaia(camera,sound){
     space.grip=ring
     if(ring){sound.crystal?.('ring',d.point.x-.5);signal('ring')}
     const hit=ring?null:surface(d.point)
-    owner={ring,id:d.id,source:d.source,at:now,start:d.point,last:d.point,hit:hit?.clone(),moved:false}
+    owner={stamp:performance.now(),ring,id:d.id,source:d.source,at:now,start:d.point,last:d.point,hit:hit?.clone(),moved:false}
   }
   function move(d){
     if(!owner||owner.id!==d.id||busy)return
     const p=d.point,o=owner
     if(Math.hypot(p.x-o.start.x,p.y-o.start.y)>(o.source==='hand'?.054:.009))o.moved=true
     if(o.ring)space.tilt(p.x-o.last.x,p.y-o.last.y)
-    else if(o.moved && o.source!=='hand')drag(p.x-o.last.x,p.y-o.last.y)
+    else if(o.moved && o.source!=='hand'){
+      const t=performance.now(),r=377*pivot.scale.x
+      ball.pointer(o.last,p,(camera.right-camera.left)/r,(camera.top-camera.bottom)/r,(t-o.stamp)/1000)
+      o.stamp=t
+    }
     o.last=p
   }
   function release(d){
@@ -117,54 +131,54 @@ export function gaia(camera,sound){
     const o=owner
     owner=null
     space.grip=false
+    if(d.interrupted)freeze()
+    else if(o.moved&&!o.ring&&o.source!=='hand')ball.release()
     if(!busy&&!d.interrupted&&!o.moved&&o.hit&&now-o.at<.46){
       signal(paths.tap(o.hit,now,(o.start.x-.5)*1.5))
     }
   }
-  function cancel(){owner=null;gate.reset();space.grip=false;space.aim(null);hovered='';paths.trail.clear();freeze()}
+  function cancel(){owner=null;gate.reset();space.grip=false;space.aim(null);hovered='';paths.trail.end();freeze()}
   let intent='IDLE',busy=false
-  let angle=0,turn=0,tilt=0,tiltTarget=0,zoom=1,scale=1,handZoom=false
-  let idle=0,quiet=1.5,rate=0,prev=0
+  let zoom=1,scale=1,handZoom=false
+  let quiet=1.5,rate=0,prev=0
   function pause(){quiet=0;rate=0}
   function rotate(d){
     if(busy||owner||gate.dual||intent==='ZOOM'||intent==='AIMING')return false
     pause()
-    turn=angle+clamp(turn-angle+d,-.9,.9)
+    ball.rotate(clamp(d,-.9,.9))
   }
   function drag(dx,dy=0){
     if(busy)return
     pause()
-    turn+=dx*4.4
-    tiltTarget=clamp(tiltTarget+dy*2.0,-1.42,1.42)
+    ball.rotate(dx*4.4,dy*3.4)
   }
   function magnify(r,hand=false){
     if(busy||owner||gate.dual||!Number.isFinite(r)||r<=0)return false
     pause()
     handZoom=hand
     scale=clamp(scale*r,.65,2.8)
-    turn=angle;tiltTarget=tilt
+    ball.stop()
   }
   function reset(){
     busy=false;phase=cooldown=0
     cancel();space.reset();nightTarget=night=0;paths.clear();until=0
-    turn=angle=tilt=tiltTarget=idle=0
+    ball.reset()
     scale=zoom=1
     intent='IDLE'
     pause()
   }
-  function freeze(){turn=angle;scale=zoom;tiltTarget=tilt;pause()}
+  function freeze(){ball.stop();scale=zoom;pause()}
   function setIntent(next){
-    if(next==='AIMING'||next==='ZOOM'||intent==='ZOOM'||intent==='ROTATING')freeze()
+    if(next===intent)return
+    if(intent==='AIMING')paths.trail.end()
+    freeze()
     intent=next
   }
   function pose(dt,elapsed){
     if(owner||intent==='AIMING'||intent==='ZOOM'||intent==='ROTATING'||busy)pause()
     else quiet+=dt
     rate+=((quiet>.9?1:0)-rate)*(1-exp(-dt*2.3))
-    idle+=elapsed*rate*.024
-    const spin=clamp((turn-angle)*(1-exp(-dt*15)),-dt*4.2,dt*4.2)
-    angle+=spin
-    tilt+=(tiltTarget-tilt)*(1-exp(-dt*14))
+    const spin=ball.advance(dt,Math.min(dt,elapsed)*rate*.024)
     if(handZoom){
       const step=Math.log(scale/zoom)*(-Math.expm1(-dt/.042))
       zoom*=Math.exp(clamp(step,-dt*1.65,dt*1.65))
@@ -174,8 +188,7 @@ export function gaia(camera,sound){
     pivot.position.set(camera.position.x+(camera.left+camera.right)/2,
       camera.position.y+(camera.top+camera.bottom)/2+15*fit,0)
     pivot.scale.setScalar(zoom*fit)
-    orbit.rotation.set(.19+tilt,-2.283+angle+idle,0,'XYZ')
-    return spin/(dt||1)
+    return spin
   }
   function update(t,dt){
     if(!busy)now+=dt
@@ -196,7 +209,7 @@ export function gaia(camera,sound){
     get phase(){return phase},get inside(){return inside},get fracture(){return layers.uniforms.fracture.value},get night(){return night},press,point,move,release,cancel,surface,orbit,pivot,
     get hint(){return busy?'rebirth':gate.armed?'unfold':gate.dual?'twoFists':owner?.ring?'ring':gate.single?'holdNight':now<until?hint:paths.pending?'pendingLink':inside>.45?'core':null},rotate,drag,magnify,reset,freeze,setIntent,cancelFlight(){},
     get intent(){return intent},get busy(){return busy},get opening(){return 1},
-    get pose(){return {angle,zoom,bloom:1,tilt}},
+    get pose(){return {angle:ball.angle,zoom,bloom:1,tilt:ball.tilt}},
     hasPull:false,handRotation:true,tips:['gaiaRotate','gaiaZoom'],baseHint:'gaiaDrag'
   }
 }

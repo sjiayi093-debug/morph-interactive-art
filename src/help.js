@@ -10,7 +10,7 @@ const words={
   gravity:['Gravity Field','晶体引力'],ring:['Drag the orbit','拖动星环'],
   aurora:['Aurora Touch','指尖极光'],pulse:['Energy Pulse','能量脉冲'],link:['Celestial Link','星际连线'],
   pendingLink:['Tap another point','再轻捏另一点连线'],
-  gaiaRotate:['Turn Your Wrist','转动手腕旋转'],gaiaZoom:['Spread to Zoom','双掌拉开缩放'],
+  gaiaRotate:['Move an Open Palm · Twist to Tilt','移掌旋转 · 转腕倾斜'],gaiaZoom:['Spread to Zoom','双掌拉开缩放'],
   gaiaDrag:['Drag to Rotate · Scroll to Zoom','拖动旋转 · 滚轮缩放'],
   luminaHover:['Sweep Across the Strings','扫过五根琴弦'],luminaPluck:['String Note','弦音'],
   luminaPoint:['Point Across the Strings','食指扫过琴弦'],luminaZoom:['Spread to Zoom','双手缩放']

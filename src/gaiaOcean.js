@@ -16,7 +16,7 @@ void main(){
   vec3 relief=texture2D(terrain,U).rgb;
   float lift=dot(relief,vec3(2.7,4.8,4.1));
   B=bary;
-  vec3 pt=position+lift*P;
+  vec3 pt=position+(6.+.47*lift)*P;
   if(fracture>0. || collapse>0.){
     float seed=fract(sin(dot(shard,vec3(12.8,78.2,36.3)))*439.42);
     float k=smoothstep(seed*.13,1.,fracture);
@@ -96,8 +96,17 @@ void main(){
   silver+=vec3(.13,.13,.15)*shore+vec3(.22,.27,.35)*pow(1.-abs(m.z),3.);
   silver+=.12*film(18.*r.y+6.*r.z)*band(r.x+.68,.1);
   vec3 base=vec3(.009,.038,.089)+vec3(.024,.074,.135)*(.5+.5*sin(7.*q.y+sin(q.z*5.)));
-  vec3 water=base+ribbons(p*.93+.09*n);
-  vec3 focus=n-vec3(.24,.08,.98);
+  // Material frame aligned to the Pacific. Only the incident light and
+  // the refracted view direction depend on the camera.
+  vec3 basin=vec3(-.653*p.x-.757*p.z,p.y,.757*p.x-.653*p.z);
+  basin.yz=mat2(.982,.189,-.189,.982)*basin.yz;
+  vec3 grain=waves+.31*sin(q*6.4+waves.zxy*1.8);
+  vec3 glassN=normalize(n+normalMatrix*grain*(.038+.053*f));
+  vec3 ray=refract(vec3(0.,0.,-1.),glassN,.724);
+  vec3 offset=transpose(normalMatrix)*ray;
+  vec3 depth=p+.072*normalize(offset)+grain*.008;
+  vec3 water=base+ribbons(depth+.058*basin);
+  vec3 focus=basin-vec3(.24,.08,.968);
   water+=vec3(.06,.17,.31)*band(length(focus),.16);
   water+=vec3(.38,.57,.84)*band(length(focus),.024);
   for(int i=0;i<3;i++){
@@ -107,15 +116,15 @@ void main(){
     float w=.014+abs(x)*.08;
     float threads=.5+.5*cos(227.*d+5.*sin(8.*x+k+t*.25));
     water+=mix(vec3(.15,.38,.68),vec3(.41,.25,.71),k*.46)*
-        (band(d,w)*(.4+.45*threads)+.19*band(d,w*2.5))*band(x,.49);
+        (band(d,w)*(.4+.45*threads)+.19*band(d,w*2.5))*band(x,.49)*band(focus.z,.52);
   }
-  water+=.56*ribbons(1.4*p.zxy-.55*n.yzx);
+  water+=.56*ribbons(1.4*depth.zxy-.55*basin.yzx);
   water*=.8+.21*band(q.x-q.y*.71,1.5);
   water+=vec3(.04,.24,.54)*pow(f,1.6)+vec3(.06,.11,.17)*h.b;
   water*=1.-.47*band(h.g-.33,.19);
   vec3 col=mix(water,silver,land);
   col+=shore*vec3(.24,.26,.31)*smoothstep(.19,.42,h.r);
-  col+=vec3(.035,.16,.37)*band(f-.77,.054);
+
   if(night>.001){
     vec2 grid=U*vec2(330.,165.);
     float seed=fract(sin(dot(floor(grid),vec2(127.1,311.7)))*43758.545);
@@ -137,36 +146,26 @@ void main(){
   float edge=1.-smoothstep(.0,.046,min(B.x,min(B.y,B.z)));
   col+=vec3(.43,.78,1.)*(edge*.78*fracture+.24*collapse);
   col+=fracture*vec3(.08,.12,.19);
+  // The clear coat lives on the relief itself. Surface grain and thin-film
+  // thickness turn with the map, studio highlights follow the reflection ray.
+  vec3 reflected=reflect(vec3(0.,0.,-1.),glassN);
+  float fres=1.-abs(glassN.z);
+  float seam=dot(grain,vec3(.56,-.26,.34));
+  float crest=band(fres-.78-.11*seam,.064)+.58*band(fres-.59+.09*seam,.036);
+  float fibre=.5+.5*sin(14.*q.z+3.*q.x+4.*seam);
+  vec3 coat=lightbox(reflected)*vec3(.73,.88,1.15);
+  coat+=vec3(.02,.09,.18)+film(22.*seam+fres*41.+q.y*3.)*.34*crest;
+  float rim=pow(f,2.45)*(.43+.23*fibre)+crest*(.18+.26*fibre);
+  float shine=.052*band(reflected.y-.67,.13)+.24*band(reflected.y-.56,.064)*band(reflected.x+.6,.32);
+  // Roll off overlapping softbox highlights without bleaching coast detail.
+  vec3 excess=max(col-.68,vec3(0.));
+  col=min(col,vec3(.68))+excess/(1.+excess*2.75);
+  float frost=band(fres-.84-.096*seam,.036)*(.23+.77*fibre);
+  coat+=vec3(.1,.38,.78)*frost+film(14.*seam+q.x*3.)*.27*crest;
+  col=mix(col,vec3(.11,.3,.63),.36*pow(f,3.)*land);
+  col+=coat*(.017+shine*.58+rim)*(1.-.61*land)*(1.-.85*fracture)*(1.-.74*inside);
   float alpha=(.97-.18*f)*(1.-inside*(.96-.51*pow(f,.55)));
   gl_FragColor=vec4(col,alpha);
-}`
-const glassVertex=`
-varying vec3 N,P;
-void main(){
-  P=position;
-  N=normalMatrix*normal;
-  gl_Position=projectionMatrix*modelViewMatrix*vec4(P,1.);
-}`
-const glassFragment=`
-uniform float t,fracture,inside;
-varying vec3 N,P;
-${studio}
-void main(){
-  vec3 n=normalize(N),p=normalize(P);
-  float f=1.-abs(n.z);
-  float a=atan(n.y,n.x);
-  float w=sin(14.*a+f*16.+.25*t)+.43*sin(37.*a-22.*f+.48*t);
-  vec3 r=reflect(vec3(0.,0.,-1.),normalize(n+vec3(.055*w,-.03*w,0.)*f));
-  float streak=band(dot(n.xy,vec2(-.59,.807))-.961-.009*w,.012)*band(a-2.24,.41);
-  float glint=.56+.44*sin(37.*a+5.*w+f*21.+.21*t);
-  float caustic=band(f-.81-.082*w,.035)+.56*band(f-.65-.074*w,.024);
-  caustic*=.41+.68*glint;
-  vec3 col=lightbox(r)*vec3(.49,.7,1.03)+vec3(.013,.09,.26);
-  col+=film(f*62.+a*14.+w*3.)*.74*caustic+vec3(.16,.46,1.)*glint*caustic;
-  col+=vec3(.63,.77,.93)*streak+vec3(.38,.52,.83)*band(f-.96,.041)*(.16+.93*glint);
-  float alpha=.011+(.48+.42*glint)*pow(f,2.5)+.54*caustic+.69*streak;
-  col+=streak*vec3(.36,.31,.29);
-  gl_FragColor=vec4(col,min(alpha,.96)*(1.-smoothstep(.02,.55,fracture))*(1.-.78*inside));
 }`
 export function sphereLayers(parent){
   const terrain=typeof document!=='undefined'?new T.TextureLoader().load('/gaia-relief.png'):new T.Texture()
@@ -177,10 +176,6 @@ export function sphereLayers(parent){
     new T.ShaderMaterial({vertexShader:globeVertex,fragmentShader:globeFragment,uniforms,transparent:true,depthWrite:true}))
   skin.renderOrder=2
   skin.frustumCulled=false
-  const glassMaterial=new T.ShaderMaterial({vertexShader:glassVertex,fragmentShader:glassFragment,
-    uniforms,transparent:true,depthWrite:false})
-  const glass=new T.Mesh(new T.SphereGeometry(384,192,112),glassMaterial)
-  glass.renderOrder=4
-  parent.add(skin,glass)
-  return {skin,glass,uniforms}
+  parent.add(skin)
+  return {skin,uniforms}
 }

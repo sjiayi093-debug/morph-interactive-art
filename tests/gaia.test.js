@@ -16,7 +16,7 @@ function setup(){
 test('Gaia surface trail, local arc, 8s expiry, bounded pool and clearing',()=>{
   const {g,tick,tap,data,sounds}=setup()
   g.point(data(.4));g.point(data(.43));tick()
-  assert.equal(g.paths.trail.count,2)
+  assert.ok(g.paths.trail.count>=2,'points are resampled along the sphere')
   tap(.4);tick(485);tap(.58)
   assert.equal(g.paths.count,0)
   g.rotate(.3);tick(40);tap(.45)

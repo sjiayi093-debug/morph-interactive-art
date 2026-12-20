@@ -1,0 +1,89 @@
+const {chromium}=require(process.env.HOME+'/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright')
+const fs=require('node:fs'),assert=require('node:assert/strict')
+const url="http://127.0.0.1:5173",prefix=__dirname+'/'+process.argv[2]+'-worker',kind='open'
+const out=prefix+'.json', log=prefix+'.txt'
+const lines=[]
+const say=(...a)=>{const s=a.map(x=>typeof x==='string'?x:JSON.stringify(x)).join(' ');lines.push(s);console.log(s)}
+;(async()=>{
+const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-gpu','--use-fake-device-for-media-stream','--disable-background-networking']})
+try{
+const page=await browser.newPage({viewport:{width:1440,height:810},deviceScaleFactor:2})
+const errors=[],blocked=[],requests=new Set()
+page.on('pageerror',e=>errors.push(String(e)))
+page.on('console',m=>{if(m.type()==='error')errors.push(m.text());if(m.text().includes('MORPH blocked'))blocked.push(m.text().slice(0,120))})
+page.context().on('request',r=>{if(!r.url().startsWith('data:'))requests.add(r.url().split('?')[0])})
+await page.addInitScript(()=>{
+  const probe=window.probe={tracks:[],started:0,stopped:0,options:[]}
+  const Native=window.Worker
+  window.Worker=class extends Native{
+    constructor(...args){super(...args);probe.started++}
+    terminate(){probe.stopped++;return super.terminate()}
+  }
+  navigator.mediaDevices.getUserMedia=async opts=>{
+    probe.options.push(opts)
+    if(opts.audio!==false)throw Error('audio requested')
+    const stream=probe.canvas.captureStream(30)
+    probe.tracks.push(...stream.getTracks())
+    return stream
+  }
+})
+await page.goto(url+'/?inspect')
+await page.waitForSelector('#scene')
+await page.waitForFunction(()=>!!window.__couture)
+await page.evaluate(()=>__couture.setWorld(1));say('Chrome',browser.version(),await page.evaluate(()=>{const gl=scene.getContext('webgl2');return [gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL),innerWidth,innerHeight,devicePixelRatio,scene.width,scene.height]}))
+const jpeg=require('node:child_process').execFileSync('curl',['-fsSL','--max-time','20','https://storage.googleapis.com/mediapipe-assets/right_hands.jpg']).toString('base64')
+await page.evaluate(async({data,kind})=>{
+  const im=new Image();im.src='data:image/jpeg;base64,'+data;await im.decode()
+  console.log('model size',im.width,im.height)
+  const canvas=probe.canvas=document.createElement('canvas')
+  canvas.width=640;canvas.height=480
+  const g=canvas.getContext('2d')
+  probe.base=kind==='clean'?242:171;probe.amp=kind==='clean'?86:68;probe.period=5000
+  probe.timer=setInterval(()=>{
+    g.fillStyle='#151515';g.fillRect(0,0,640,480)
+    const t=probe.start===undefined?0:Math.max(0,performance.now()-probe.start)
+    const x=probe.span=320+115*Math.sin(t*.00193)
+    g.save();g.translate(x,230+58*Math.sin(t*.00301));g.rotate(.26*Math.sin(t*.00214))
+    g.drawImage(im,0,0,360,382,-110,-116,220,232);g.restore()
+  },1000/60)
+  probe.module=await import('/src/dev/meter.js')
+},{data:jpeg,kind})
+await page.click('#enable');await page.click('#allow')
+await page.waitForFunction(()=>camera.dataset.state==='open'&&camera.dataset.tracked==='true',null,{timeout:25000})
+await page.waitForTimeout(1000)
+say('live hint',await page.locator('#hint').innerText())
+const r=await page.evaluate(async()=>{
+  const {input,world}=__couture
+  const out=[],samples=[],events=[],hints=[]
+  let changes=0,rotations=0
+  const original=input.frame.bind(input)
+  input.frame=(d,...rest)=>{
+    const hands=original(d,...rest)
+    if(probe.start!==undefined)out.push([performance.now()-probe.start,probe.span,hands.length,hands.filter(h=>h.form?.spread).length,world.intent,world.pose.zoom,changes])
+    return hands
+  }
+  for(const k of ['zoomChange','trackingLost','pinchStart','rotationChange','wave','bloomChange']){
+    input.events.addEventListener(k,e=>{if(k==='zoomChange')changes++;else if(k==='rotationChange')rotations++;else if(probe.start!==undefined)events.push([performance.now()-probe.start,k,k==='trackingLost'?e.detail.remaining:undefined])})
+  }
+  await new Promise(r=>setTimeout(r,5000))
+  const meter=window.__morphPerf=new probe.module.Meter()
+  probe.start=performance.now()
+  meter.start()
+  await new Promise(resolve=>{
+    let prev=world.orbit.quaternion.clone();let lastHint=''
+    const frame=()=>{const t=performance.now()-probe.start
+      samples.push([t,probe.span,world.pose.zoom,world.pose.angle,prev.angleTo(world.orbit.quaternion)]);prev.copy(world.orbit.quaternion)
+      const h=document.querySelector('#hint').textContent
+      if(h!==lastHint){hints.push([Math.round(t),h]);lastHint=h}
+      if(t>20000)resolve();else requestAnimationFrame(frame)}
+    requestAnimationFrame(frame)
+  })
+  const summary=meter.end()
+  window.__morphPerf=null
+  return {out,samples,events,summary,hints,rotations,angle:world.pose.angle}
+})
+fs.writeFileSync(out,JSON.stringify(r))
+say({still:r.samples.filter(a=>a[4]<.00001).length,n:r.samples.length,poses:r.out.reduce((a,b)=>(a[b[4]]=(a[b[4]]||0)+1,a),{}),summary:r.summary,errors});fs.writeFileSync(log,lines.join('\n'))
+console.log('errors',errors);if(errors.length)process.exitCode=1
+}finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

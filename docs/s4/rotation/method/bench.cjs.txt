@@ -1,0 +1,85 @@
+const {chromium}=require(process.env.HOME+'/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright')
+const fs=require('node:fs')
+;(async()=>{
+const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-gpu','--disable-background-networking']})
+try{
+const page=await browser.newPage({viewport:{width:1440,height:810},deviceScaleFactor:2})
+const errors=[];page.on('pageerror',e=>errors.push(String(e)));page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
+await page.goto('http://127.0.0.1:5173/?inspect');
+await page.waitForFunction(()=>window.__couture);await page.evaluate(()=>__couture.setWorld(1));await page.waitForTimeout(1500)
+
+const tag=process.argv[2],file=name=>__dirname+'/'+tag+'-'+name
+const result=await page.evaluate(async()=>{
+
+function sample(x=.5,y=.45,amount=1,pinch=false,angle=0) {
+  const p=Array.from({length:21},()=>({x:1-x,y:y+.12,z:0}))
+  for(let j=0;j<4;j++){
+    const m=5+j*4
+    for(let i=0;i<4;i++){
+      const f=i/3
+      p[m+i]={x:1-x+.038*(j-1),y:y-(i===1?.042:i===2?.087*amount:i===3?.2*amount-.058:0),
+        z:-f*(1-amount)*.036}
+    }
+  }
+  p[4]=pinch?{...p[8]}:{x:1-x-(amount<.4 ? .024 : .136),y:y+.015,z:0}
+  p[0].x+=Math.sin(angle)*.12
+  p[0].y=y+.12*Math.cos(angle)
+  return p
+}
+
+function pointing(x,y,angle=0,gap=1){
+ const hand=sample(x-.038,y+.142,0,false,angle)
+ const straight=sample(x-.038,y+.142,1,false,angle)
+ for(let i=5;i<=8;i++)hand[i]=straight[i]
+ hand[4]={...hand[8],x:hand[8].x-.114*gap}
+ return hand
+}
+
+
+const {input,world:w,renderer}=__couture
+const dt=[],angles=[],samples=[],modes={},events=[],tasks=[]
+const obs=new PerformanceObserver(l=>{for(const e of l.getEntries())tasks.push([e.startTime,e.duration])})
+obs.observe({type:'longtask',buffered:false})
+input.events.addEventListener('rotationChange',e=>events.push(performance.now()))
+const start=performance.now()+5000,prev=w.orbit.quaternion.clone()
+let last=0,index=-1
+await new Promise(resolve=>{
+function frame(){
+const now=performance.now(),t=(now-start)*.001,idx=Math.floor((t+5)*25)
+if(idx!==index){
+ index=idx
+ const a=.26*Math.sin(t*2.14),p=sample(.5+.19*Math.sin(t*1.93),.45+.115*Math.sin(3.01*t),1,false,a)
+ input.frame({landmarks:[p]},now,640,480)
+ if(t>=0){samples.push(now);modes[w.intent]=(modes[w.intent]||0)+1}
+}
+if(t>=0&&last){dt.push(now-last);angles.push(prev.angleTo(w.orbit.quaternion))}
+prev.copy(w.orbit.quaternion);last=now
+if(t>=20)resolve();else requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
+})
+obs.disconnect()
+const pct=(arr,p)=>arr.slice().sort((a,b)=>a-b)[Math.floor(arr.length*p)]
+const gap=samples.slice(1).map((v,i)=>v-samples[i])
+const sum=arr=>arr.reduce((a,b)=>a+b,0)
+const gl=renderer.getContext()
+const summary={gpu:gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL),fps:1000*dt.length/sum(dt),n:dt.length,p50:pct(dt,.5),p95:pct(dt,.95),max:Math.max(...dt),over33:dt.filter(v=>v>33).length,over50:dt.filter(v=>v>50).length,hz:samples.length/20,sampleP95:pct(gap,.95),modes,legacyEvents:events.filter(v=>v>=start).length,still:angles.filter(v=>v<1e-5).length,rad:sum(angles),maxRadSec:Math.max(...angles.map((a,i)=>a*1000/dt[i])),tasks:tasks.filter(e=>e[0]>=start).length}
+input.resetHands('reset');w.reset()
+return {summary,start,dt,angles,samples,events,tasks}
+})
+console.log(browser.version(),result.summary)
+fs.writeFileSync(file('perf.json'),JSON.stringify({...result,browser:browser.version(),errors}))
+await page.waitForTimeout(600)
+async function shot(name){await page.screenshot({path:file(name+'.jpg'),quality:94,scale:'css'})}
+await shot('home')
+await page.evaluate(async()=>{
+const w=__couture.world;w.reset();w.setIntent('AIMING')
+for(let i=0;i<=54;i++){const f=i/54;w.point({source:'hand',hand:{form:{pointing:true}},point:{x:.34+.32*f,y:.52+.09*Math.sin(f*6.28)}});await new Promise(r=>requestAnimationFrame(r))}
+})
+await shot('veil')
+await page.waitForTimeout(900);await shot('lift')
+await page.evaluate(()=>{const w=__couture.world;w.reset();w.rotate(.86)})
+await page.waitForTimeout(700);await shot('turned')
+console.log('errors',errors);if(errors.length)process.exitCode=1
+}finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})
