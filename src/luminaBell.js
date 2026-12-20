@@ -6,7 +6,7 @@ const slices=320, rows=72, stride=slices+1
 // The lining thins into the rolled edge. The cavity is deepest at the crown.
 // Elliptical shoulder and scroll-shaped margin. The bell is oblique in its
 // own coordinates as well as in the swimming frame.
-const WIDTH=.824, DEPTH=.788
+const WIDTH=.824*1.08, DEPTH=.788
 const smooth=T.MathUtils.smoothstep
 const surfaceVertex=`
 uniform float inner;
@@ -170,8 +170,15 @@ export function mantle(body,uniforms){
     // Reserve the last rows for the return of the lip under the exumbrella.
     const hem=smooth(u,.84,1),roll=hem*2.38
     const r=246*sin(arc)+2.45*sin(roll)-6.25*hem*hem
-    const y=39+108*cos(1.674*u)+8.5*hem*hem
-    profile.push({u,lip,r,y,hem,w:smooth(u,.17,.93)})
+    // Leave headroom at the crown. Of the added meridian height, about
+    // two thirds belong to the skirt, eased in below the shoulder.
+    const skirt=smooth(u,.48,1)
+    const y=142-113.5*(1-cos(1.674*u))-11*skirt+8.5*hem*hem
+    // A broad shoulder turns into a rounded, inward-facing side wall.
+    // The final tangent aims under the bell instead of flaring outward.
+    const turn=Math.max(0,(u-.815)/.185)
+    const inset=14*turn*turn-3.4*smooth(u,.59,.856)
+    profile.push({u,lip,r,y,hem,inset,w:smooth(u,.17,.93)})
     for(let i=0;i<=slices;i++){
       const k=j*stride+i
       uv[2*k]=i/slices;uv[2*k+1]=u
@@ -233,23 +240,26 @@ export function mantle(body,uniforms){
       const crest=sin(roll),ruffle=cos(small+time*.71)
       const beat=sin(3*a+.8*time)+.55*sin(7*a-.73*time)
       const fold=cos(roll+.27*ruffle),flute=cos(43*a+.6*time+.8*crest)
-      const lift=crest*(6.35+2.53*sin(5*a+time*.73))+.94*ruffle+2.55*beat
+      // Attenuate only the short creases at the flanks, keeping the
+      // phase, speed and amplitude of the long travelling wave.
+      const flank=c*c,soft=.93-.43*flank
+      const lift=crest*(6.35+2.53*sin(5*a+time*.73))+.94*ruffle*soft+2.55*beat
       const vault=sin(2*a+time*.52)+.73*cos(3*a-1.2)
       const depth=-2.9*s-9.2*Math.max(0,s)-1.97*cos(2*a)+1.27*sin(6*a-time*.7)-3.4
       for(let j=0;j<=rows;j++){
-        const k=(j*stride+i)*3,{u,r,y,lip,w,hem}=profile[j]
+        const k=(j*stride+i)*3,{u,r,y,lip,w,hem,inset}=profile[j]
         const warp=sin(roll+2.65*u)+.37*sin(small-3*u+.56*time)
         const rim=lip*lip, flounce=fold*hem
         const radius=r*(1+w*lobe)+w*(warp*1.62+beat*2.4)
-          +rim*(2.9*crest+1.88*ruffle+1.07*flute)+flounce*4.
+          +rim*(2.9*crest+soft*(1.88*ruffle+1.07*flute))+flounce*4.
         // The everted edge rolls both sideways and up. Keep each fold
         // continuous through the translucent side at the silhouette.
-        const sweep=2.95*rim*fold+hem*(1.5*ruffle+2.17*beat)
-        p[k]=c*radius*WIDTH-s*sweep+6+19*(1-r/246)+2.6*u*lip*beat
-        p[k+1]=y-settle*(1.-.62*lip)+.8*close*w+lip*(lift+depth)+flounce*1.91
+        const sweep=2.95*rim*fold+hem*(1.5*ruffle*soft+2.17*beat)
+        p[k]=c*(radius*WIDTH-flank*inset)-s*sweep+6+19*(1-r/246)+2.6*u*lip*beat
+        p[k+1]=y-settle*(1.-.62*lip)+.8*close*w+lip*(lift+depth-8*flank)+flounce*1.91
           +w*(1.47*warp+1.3*beat)+u*(1-u)*15*vault
           +u*(1.38*sin(7*a+5*u+.37*time)+.86*sin(13*a+9*u-.46*time))
-          +rim*(2.33*cos(roll+u*12)+.88*flute+.45*warp)+hem*1.25*ruffle
+          +rim*(2.33*cos(roll+u*12)+.88*flute*soft+.45*warp)+hem*1.25*ruffle*soft
         p[k+2]=s*radius*DEPTH+c*sweep+rim*(3.7*fold+1.68*ruffle)
       }
     }
