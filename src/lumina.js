@@ -800,8 +800,12 @@ const FOOD=9,MAX_MEALS=8,GROW_STEP=.045,GATHER_WAIT=.4,bellAt={x:-5,y:62}
       // centre. Keep the mantle, tissue and attachment points together.
       const close=clamp((min(1.42,zoom*gmul)-gmul)/.36,0,1)
       const centre=(camera.left+camera.right)*.5
-      const lean=close*(centre-home.x)*clamp(1.3-(gmul-1)*3.3,0,1)/ZK
-      body.position.set(3*sin(t*.54)+lean,11+4.2*sin(t*1.49-.62)+3.1*sin(t*.63)-48*close,0)
+      // The broad right shoulder extends farther than the left one.
+      // Balance this overhang as the animal fills the available width.
+      const mature=clamp((gmul-1)/.36,0,1)
+      const lean=close*(centre-home.x)*clamp(1.3-1.2*mature,0,1)/ZK
+        -24*mature-19*close*(1-mature)
+      body.position.set(3*sin(t*.54)+lean,11+4.2*sin(t*1.49-.62)+3.1*sin(t*.63)-54*close,0)
       body.rotation.set(-.145+.021*sin(t*.77),.11*sin(t*.42),.231+turn+.018*sin(t*.52))
       bell.shape(t,close)
       silk.update(t,dt,vel.x/ZK-180*(1-arrival),vel.y/ZK+100*(1-arrival))

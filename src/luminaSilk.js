@@ -101,19 +101,22 @@ void main(){
   float grain=pow(.5+.5*sin(u*134.+7.*thread+4.3*crease),7.)*pow(glints,3.);
   float shine=strip*(.048+.09*fold)+.143*key+.115*fold*fold;
   float loose=pow(.5+.5*sin(58.*v+8.*u+3.*lines-t),9.);
-  float weight=(.37+.63*farSide)*(.74+.26*body);
+  float weight=(.46+.54*farSide)*(.74+.26*body);
   float thickness=(.92-.5*u)*weight;
   float translucency=(.235+.30*lightPath+.12*cloud+.059*lip)*thickness;
   float threadLight=pow(.5+.5*cos(49.*thread-8.*u+lines*1.17),9.);
   float rimGlint=bell(edge-.954+.012*lines,.009)*(.45+.55*glints);
   float silver=bell(dot(r,vec3(-.33,.79,.514))-.8,.047)*(.55+.45*cloud);
-  vec3 c=veil*(.132+.082*cloud+.103*fold+.048*fine+.025*loose+.032*threadLight);
+  // Let light travel across the face of each fold, leaving its hem sheer.
+  float gleam=bell(r.x-.43*r.y+.24,.27)*(.4+.6*cloud);
+  vec3 c=veil*(.164+.103*cloud+.126*fold+.048*fine+.025*loose+.032*threadLight);
+  c+=pearl*(.087*gleam+.045*key)*(1.-.69*lip);
   c+=pearl*(.135*rimGlint+.122*silver+.085*fold*fold)*(.53+.47*farSide);
   c+=pearl*(shine+lip*.075+hem*.163)*(.35+.65*glints);
   c+=vec3(.78,.88,1.)*grain*(.104+.18*lip+.085*key);
   c*=mix(vec3(.91,.94,1.),vec3(.86,.69,1.16),uNight);
   c*=mix(vec3(.96,.99,1.),vec3(.82,1.02,1.04),smoothstep(.1,.79,u));
-  float end=(1.-smoothstep(.57,.996,u))*(.7+.3*smoothstep(.04,.32,u));
+  float end=(1.-smoothstep(.54,.972,u))*(.76+.24*smoothstep(.04,.32,u));
   float energy=.89+.28*uTide+.11*uNight+.18*uBeat+.1*charge+.07*uGrow;
   gl_FragColor=vec4(c*weight*energy*end,translucency*end);
 }`
@@ -121,9 +124,9 @@ void main(){
 // Three independent ribbons, listed from back to front. Separate the tips
 // along the fan, keeping the first control handles together at the waist.
 const trains=[
-  [-28,-155,-49,  106,-284,-78,  563,-44,-56,   18],
-  [-25,-152,25,   103,-313,34,   576,-190,41,   21],
-  [-20,-153,96,    86,-347,122,  484,-307,109,  18.5]
+  [-28,-155,-49,  106,-260,-78,  563,-29,-56,   18],
+  [-25,-152,25,   103,-279,34,   576,-143,41,   21],
+  [-20,-153,96,    86,-296,122,  484,-232,109,  18.5]
 ]
 
 export function drapery(group,body,bell,uniforms,random){

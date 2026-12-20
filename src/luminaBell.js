@@ -221,7 +221,7 @@ export function mantle(body,uniforms){
       const face=Math.max(s,0),fold=sin(roll+1.34+.27*ruffle)
       const flick=sin(6*a-time*1.2+1.9)
       const vault=sin(2*a+time*.52)+.73*cos(3*a-1.2)
-      const tuck=close*(11-12*c)
+      const tuck=close*(12-12*c)+16*curl*(1-close)*Math.max(0,-c)
       for(let j=0;j<=rows;j++){
         const k=(j*stride+i)*3,{u,r,y,lip,w}=profile[j]
         const warp=sin(roll+2.6*u)+.29*sin(small-3*u+.56*time)
