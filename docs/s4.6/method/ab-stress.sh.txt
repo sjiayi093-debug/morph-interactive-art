@@ -1,0 +1,10 @@
+S=/private/tmp/claude-501/s/930450554045/scratchpad/bench; cd $S
+node stress.cjs 900000 & SP=$!
+sleep 8
+for k in 1 2 3; do
+ for v in old new; do
+  U=http://127.0.0.1:5173; [ $v = old ] && U=http://127.0.0.1:5174
+  URL=$U OUT=$S node switch.cjs st_${v}_$k right_hands.jpg 8000 >/dev/null 2>&1
+ done
+done
+kill $SP 2>/dev/null

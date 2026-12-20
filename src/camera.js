@@ -162,7 +162,16 @@ export function setupCamera(input) {
       s.busy=false
       const {w,h}=s
       const now=performance.now()
-      const current=data.epoch===s.epoch && !document.hidden && now-data.time<150
+      // Track how slow the model currently is. A slow model (a busy GPU or CPU) must
+      // delay the hand a little, not throw every result away and lose tracking.
+      const lag=now-data.time,gap=s.lastResult?now-s.lastResult:0
+      s.lastResult=now
+      s.lag=s.count?s.lag*.85+lag*.15:lag
+      if(gap>0&&gap<1500)s.gap=s.gap?s.gap*.85+gap*.15:gap
+      s.count=(s.count||0)+1
+      const stale=Math.min(320,Math.max(150,s.lag*1.6+20))
+      input.setGrace?.(Math.min(420,Math.max(150,(s.gap||0)*2.4)))
+      const current=data.epoch===s.epoch && !document.hidden && lag<stale
       if(import.meta.env.DEV && window.__morphPerf && data.inferMs!=null) {
         window.__morphPerf.backend=s.delegate
         window.__morphPerf.result(data,current)
@@ -185,7 +194,7 @@ export function setupCamera(input) {
           input.expire(performance.now())
           tracked(false)
           overlay.clear()
-        },165)
+        },Math.min(435,Math.max(165,(s.gap||0)*2.4+15)))
       }
     }
     schedule(s)
@@ -275,5 +284,7 @@ export function setupCamera(input) {
     if(import.meta.env.DEV && window.__morphPerf && input.hands.some(h=>!h.missing)) window.__morphPerf.skeleton++
     overlay.draw(input.hands,session.paintWidth,session.paintHeight)
   }
-  return {view,previewing,draw}
+  // Smoothed capture-to-result delay in ms; 0 until the model has produced enough results.
+  function lag() { return live() && session?.ready && session.count>15 ? session.lag : 0 }
+  return {view,previewing,draw,lag}
 }

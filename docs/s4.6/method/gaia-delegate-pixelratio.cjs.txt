@@ -1,0 +1,83 @@
+// MORPH S4.6 bench: real Worker + real MediaPipe model, fake camera fed by a public
+// MediaPipe sample photo moved on a canvas. Walks 01 -> 02 -> 03 -> 01 via the real
+// arrow button and records detection, gesture routing and frame timing per phase.
+// Usage: node switch.cjs <prefix> [image=pointing_up.jpg] [phaseMs=8000]
+const {chromium}=require(process.env.HOME+'/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright')
+const fs=require('node:fs')
+const url=process.env.URL||'http://127.0.0.1:5173',prefix=process.argv[2]||'run',img=process.argv[3]||'pointing_up.jpg',phaseMs=+(process.argv[4]||8000)
+const outDir=process.env.OUT||__dirname
+;(async()=>{
+const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-gpu','--use-fake-device-for-media-stream','--disable-background-networking']})
+try{
+const page=await browser.newPage({viewport:{width:1440,height:810},deviceScaleFactor:2})
+const errors=[]
+page.on('pageerror',e=>errors.push(String(e)))
+page.on('console',m=>{if(m.type()==='error'||m.type()==='warning')errors.push(m.type()+': '+m.text().slice(0,200))})
+await page.addInitScript(()=>{
+  const probe=window.probe={}
+  navigator.mediaDevices.getUserMedia=async opts=>{
+    if(opts.audio)throw Error('audio requested')
+    return probe.canvas.captureStream(30)
+  }
+})
+const DEL=process.env.DELEGATE||'',PR=process.env.PR||''
+if(DEL)await page.addInitScript(d=>{const P=Worker.prototype.postMessage;Worker.prototype.postMessage=function(m,...r){if(m&&m.type==='init')m={...m,delegate:d};return P.call(this,m,...r)}},DEL)
+await page.goto(url+'/?inspect')
+await page.waitForFunction(()=>!!window.__couture)
+const jpeg=require('node:child_process').execFileSync('curl',['-fsSL','--max-time','20','https://storage.googleapis.com/mediapipe-assets/'+img]).toString('base64')
+await page.evaluate(async data=>{
+  const im=new Image();im.src='data:image/jpeg;base64,'+data;await im.decode()
+  const canvas=probe.canvas=document.createElement('canvas');canvas.width=640;canvas.height=480
+  const g=canvas.getContext('2d'),s=Math.min(300/im.width,340/im.height)
+  probe.t0=performance.now()
+  setInterval(()=>{
+    const t=performance.now()-probe.t0
+    g.fillStyle='#151515';g.fillRect(0,0,640,480)
+    g.save();g.translate(320+110*Math.sin(t*.0011),240+50*Math.sin(t*.0017))
+    g.drawImage(im,-im.width*s/2,-im.height*s/2,im.width*s,im.height*s);g.restore()
+  },1000/60)
+  probe.Meter=(await import('/src/dev/meter.js')).Meter
+},jpeg)
+await page.click('#enable');await page.click('#allow')
+await page.waitForFunction(()=>camera.dataset.state==='open',null,{timeout:30000})
+await page.click('#right');await page.waitForTimeout(500)
+if(PR)await page.evaluate(p=>__couture.renderer.setPixelRatio(+p),PR)
+await page.waitForTimeout(5000)
+const phases=[]
+for(const [label,click] of [['02 gaia',false]]){
+  if(click){await page.click('#right');}
+  const r=await page.evaluate(async ms=>{
+    const {input,hub}=__couture
+    const c={frames:0,withHands:0,aiming:0,pinched:0,spread:0,intents:{},events:{},tracked:0}
+    const original=input.frame
+    input.frame=function(d,...rest){
+      const hands=original.call(this,d,...rest)
+      c.frames++;if(hands.length)c.withHands++
+      for(const h of input.hands){if(h.aiming)c.aiming++;if(h.pinched)c.pinched++;if(h.form?.spread)c.spread++}
+      c.intents[hub.intent]=(c.intents[hub.intent]||0)+1
+      return hands
+    }
+    const names=['pointerMove','pinchStart','handSample','rotationChange','zoomChange','trackingLost','inputReset','handInterrupted','intentChange']
+    const handlers=names.map(n=>{const f=e=>{if(e.detail?.source==='hand'||n==='handSample'||n==='trackingLost'||n==='inputReset'||n==='intentChange')c.events[n]=(c.events[n]||0)+1};input.events.addEventListener(n,f);return [n,f]})
+    const w=hub.world,q0=w.orbit?.quaternion.clone(),p0=w.plucks??0
+    const meter=window.__morphPerf=new probe.Meter();meter.start()
+    const tick=setInterval(()=>{if(camera.dataset.tracked==='true')c.tracked++},100)
+    await new Promise(r=>setTimeout(r,ms))
+    clearInterval(tick)
+    const s=meter.end();window.__morphPerf=null
+    input.frame=original
+    for(const [n,f] of handlers)input.events.removeEventListener(n,f)
+    const inf=s.inference||s.infer
+    return {world:hub.id,counts:c,trackedPct:Math.round(c.tracked/(ms/100)*100),
+      gaiaTurn:q0?+q0.angleTo(w.orbit.quaternion).toFixed(4):null,plucks:(w.plucks??0)-p0,
+      fps:s.fps,dt:s.dt,over33:s.over33,over50:s.over50,longTasks:(s.longTasks||[]).length,
+      camera:s.camera,inference:s.inference,results:s.results,discarded:s.discarded,toRender:s.toRender,pipeline:s.pipeline,backend:s.backend}
+  },phaseMs)
+  r.label=label;phases.push(r)
+  console.log(label,JSON.stringify({world:r.world,frames:r.counts.frames,withHands:r.counts.withHands,aiming:r.counts.aiming,spread:r.counts.spread,intents:r.counts.intents,events:r.counts.events,trackedPct:r.trackedPct,gaiaTurn:r.gaiaTurn,plucks:r.plucks,fps:r.fps,dt:r.dt,over33:r.over33,inference:r.inference,discarded:r.discarded,pipeline:r.pipeline}))
+}
+const load=require('node:os').loadavg()
+fs.writeFileSync(outDir+'/'+prefix+'.json',JSON.stringify({img,phaseMs,load,errors,phases},null,1))
+console.log('load',load,'errors',errors.slice(0,10))
+}finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

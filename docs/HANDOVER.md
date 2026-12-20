@@ -1,3 +1,9 @@
+# S4.6 · 手势卡顿与切换后识别丢失 · 2026-12-20 · 待本人真机验收
+
+打开 http://127.0.0.1:5173/，开摄像头，依次进入 01、02、03 再切回，用对应手势各玩一遍（Gaia 张开手掌移动并转腕，Lumina 食指扫过琴弦）。应不再切到 Gaia 就丢手。摄像头开启时 Gaia 可能比摄像头关闭时略软，这是自动降分辨率的结果，嫌软可调 `src/main.js` 中的 `lag>90` 阈值或最低像素比。修改前版本 `84ea831`，可回退。[证据](s4.6/README.md)，未进入 S5。
+
+---
+
 # S4 Gaia · 极光循环铃声 · 2026-12-20 · 本人试听通过
 
 进入 02 / 03 并开启声音。伸食指或用鼠标划过球面，应听到柔和铃声渐起；停下约 2–3 秒后完全消失。若仍嫌响，调 `src/metalSound.js` 中的 `AURORA_LEVEL`（现为 0.16）。素材为 `public/audio/gaia/aurora_bells.m4a`（CC0，来源见 ATTRIBUTIONS）。被否定的竖琴版采样已留档于 `docs/s4/aurora-sound/harp-v1-retired/`。本人已试听通过，改动已提交本地 Git。[证据](s4/aurora-sound/bells-v2/README.md)，未进入 S5。

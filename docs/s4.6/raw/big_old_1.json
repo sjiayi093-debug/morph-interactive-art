@@ -1,0 +1,278 @@
+{
+ "img": "right_hands.jpg",
+ "phaseMs": 8000,
+ "load": [
+  15.55126953125,
+  30.31689453125,
+  22.703125
+ ],
+ "errors": [],
+ "phases": [
+  {
+   "world": "couture",
+   "counts": {
+    "frames": 187,
+    "withHands": 187,
+    "aiming": 0,
+    "pinched": 0,
+    "spread": 309,
+    "intents": {
+     "AIMING": 37,
+     "ZOOM": 150
+    },
+    "events": {
+     "pointerMove": 374,
+     "handSample": 187,
+     "intentChange": 9,
+     "zoomChange": 5
+    },
+    "tracked": 80
+   },
+   "trackedPct": 100,
+   "gaiaTurn": null,
+   "plucks": 2,
+   "fps": 59.72,
+   "dt": {
+    "n": 476,
+    "p50": 16.6,
+    "p95": 23.6,
+    "max": 49.2
+   },
+   "over33": [
+    7,
+    1.471
+   ],
+   "over50": [
+    0,
+    0
+   ],
+   "longTasks": 0,
+   "camera": [
+    640,
+    480,
+    30,
+    29.359
+   ],
+   "inference": {
+    "n": 186,
+    "p50": 35.3,
+    "p95": 58.8,
+    "max": 83.5
+   },
+   "discarded": 0,
+   "toRender": {
+    "n": 186,
+    "p50": 11.3,
+    "p95": 19.7,
+    "max": 40.2
+   },
+   "pipeline": {
+    "n": 186,
+    "p50": 72.5,
+    "p95": 108.3,
+    "max": 126.2
+   },
+   "label": "01 couture"
+  },
+  {
+   "world": "gaia",
+   "counts": {
+    "frames": 35,
+    "withHands": 35,
+    "aiming": 0,
+    "pinched": 0,
+    "spread": 57,
+    "intents": {
+     "ZOOM": 28,
+     "AIMING": 7
+    },
+    "events": {
+     "pointerMove": 70,
+     "handSample": 35,
+     "intentChange": 20,
+     "trackingLost": 9,
+     "inputReset": 9,
+     "zoomChange": 1
+    },
+    "tracked": 41
+   },
+   "trackedPct": 51,
+   "gaiaTurn": 0.001,
+   "plucks": 0,
+   "fps": 60,
+   "dt": {
+    "n": 479,
+    "p50": 16.7,
+    "p95": 17.6,
+    "max": 19.4
+   },
+   "over33": [
+    0,
+    0
+   ],
+   "over50": [
+    0,
+    0
+   ],
+   "longTasks": 0,
+   "camera": [
+    640,
+    480,
+    30,
+    29.996
+   ],
+   "inference": {
+    "n": 62,
+    "p50": 132.9,
+    "p95": 168,
+    "max": 186
+   },
+   "discarded": 27,
+   "toRender": {
+    "n": 35,
+    "p50": 9.9,
+    "p95": 16.5,
+    "max": 16.6
+   },
+   "pipeline": {
+    "n": 35,
+    "p50": 151.3,
+    "p95": 152.2,
+    "max": 152.3
+   },
+   "label": "02 gaia"
+  },
+  {
+   "world": "lumina",
+   "counts": {
+    "frames": 241,
+    "withHands": 241,
+    "aiming": 0,
+    "pinched": 0,
+    "spread": 381,
+    "intents": {
+     "AIMING": 75,
+     "ZOOM": 166
+    },
+    "events": {
+     "pointerMove": 482,
+     "intentChange": 10,
+     "handSample": 241
+    },
+    "tracked": 80
+   },
+   "trackedPct": 100,
+   "gaiaTurn": null,
+   "plucks": 0,
+   "fps": 60.014,
+   "dt": {
+    "n": 480,
+    "p50": 16.6,
+    "p95": 17.6,
+    "max": 22.1
+   },
+   "over33": [
+    0,
+    0
+   ],
+   "over50": [
+    0,
+    0
+   ],
+   "longTasks": 0,
+   "camera": [
+    640,
+    480,
+    30,
+    30.102
+   ],
+   "inference": {
+    "n": 240,
+    "p50": 26.2,
+    "p95": 33.4,
+    "max": 39.5
+   },
+   "discarded": 0,
+   "toRender": {
+    "n": 240,
+    "p50": 7.8,
+    "p95": 11.5,
+    "max": 16.5
+   },
+   "pipeline": {
+    "n": 240,
+    "p50": 35.3,
+    "p95": 51.8,
+    "max": 68.7
+   },
+   "label": "03 lumina"
+  },
+  {
+   "world": "couture",
+   "counts": {
+    "frames": 208,
+    "withHands": 208,
+    "aiming": 0,
+    "pinched": 0,
+    "spread": 357,
+    "intents": {
+     "AIMING": 37,
+     "ZOOM": 171
+    },
+    "events": {
+     "pointerMove": 416,
+     "intentChange": 8,
+     "handSample": 208,
+     "trackingLost": 1,
+     "inputReset": 1
+    },
+    "tracked": 75
+   },
+   "trackedPct": 94,
+   "gaiaTurn": null,
+   "plucks": 1,
+   "fps": 59.833,
+   "dt": {
+    "n": 477,
+    "p50": 16.7,
+    "p95": 24.3,
+    "max": 39.7
+   },
+   "over33": [
+    2,
+    0.419
+   ],
+   "over50": [
+    0,
+    0
+   ],
+   "longTasks": 0,
+   "camera": [
+    640,
+    480,
+    30,
+    29.746
+   ],
+   "inference": {
+    "n": 209,
+    "p50": 26.1,
+    "p95": 44.3,
+    "max": 282.8
+   },
+   "discarded": 2,
+   "toRender": {
+    "n": 207,
+    "p50": 10.3,
+    "p95": 20,
+    "max": 29.5
+   },
+   "pipeline": {
+    "n": 207,
+    "p50": 37.7,
+    "p95": 73.5,
+    "max": 140.2
+   },
+   "label": "01 again"
+  }
+ ]
+}

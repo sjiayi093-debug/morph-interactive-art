@@ -196,6 +196,38 @@ if(!gl){
       import('./dev/performance.js').then(m=>m.installPanel(locale))
     }
   }
+  // Adaptive resolution. While the camera is on, a heavy world can starve the hand
+  // model (it shares the GPU). Step the render resolution down only while the model
+  // is measurably slow, and back up once it has stayed healthy. No camera: full quality.
+  const full=Math.min(devicePixelRatio,1.5)
+  const steps=[...new Set([full,Math.max(1,full-.25),1])].filter(v=>v<=full+1e-6)
+  const adaptive={level:0,calm:0,hold:0,backoff:8000,lastUp:-1e9}
+  function setLevel(next,now){
+    adaptive.level=next
+    adaptive.hold=now+2500
+    renderer.setPixelRatio(steps[next])
+    renderer.setSize(innerWidth,innerHeight,false)
+  }
+  function adapt(now,dt){
+    if(steps.length<2||now<adaptive.hold)return
+    const lag=monitorView.lag()
+    if(!lag){
+      if(adaptive.level)setLevel(0,now)
+      adaptive.calm=0
+    }else if(lag>90&&adaptive.level<steps.length-1){
+      if(now-adaptive.lastUp<20000)adaptive.backoff=Math.min(64000,adaptive.backoff*2)
+      setLevel(adaptive.level+1,now)
+      adaptive.calm=0
+    }else if(lag<60){
+      adaptive.calm+=dt
+      if(adaptive.level&&adaptive.calm>adaptive.backoff){
+        adaptive.lastUp=now
+        setLevel(adaptive.level-1,now)
+        adaptive.calm=0
+      }
+    }else adaptive.calm=0
+  }
+  if(import.meta.env.DEV)window.__resolution=adaptive
   function resize(){
     const aspect=innerWidth/innerHeight
     const width=aspect<1?Math.max(890,1320*aspect):Math.min(1810,Math.max(1390,941*aspect))
@@ -206,7 +238,7 @@ if(!gl){
     camera.top=-cy+width/(aspect*2)
     camera.bottom=-cy-width/(aspect*2)
     camera.updateProjectionMatrix()
-    renderer.setPixelRatio(Math.min(devicePixelRatio,1.5))
+    renderer.setPixelRatio(steps[adaptive.level])
     renderer.setSize(innerWidth,innerHeight,false)
   }
   resize()
@@ -230,6 +262,7 @@ if(!gl){
     const dt=Math.min(64,Math.max(0,now-previous))
     previous=now
     if(!reduced.matches)t+=dt/1000
+    adapt(now,dt)
     input.advance(dt,monitorView.previewing())
     monitorView.draw()
     const active=worldList[activeIndex]

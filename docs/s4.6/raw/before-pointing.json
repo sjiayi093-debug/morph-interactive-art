@@ -1,0 +1,267 @@
+{
+ "img": "pointing_up.jpg",
+ "phaseMs": 8000,
+ "load": [
+  5.89111328125,
+  6.88525390625,
+  9.68505859375
+ ],
+ "errors": [],
+ "phases": [
+  {
+   "world": "couture",
+   "counts": {
+    "frames": 238,
+    "withHands": 238,
+    "aiming": 238,
+    "pinched": 0,
+    "spread": 0,
+    "intents": {
+     "AIMING": 238
+    },
+    "events": {
+     "pointerMove": 238,
+     "handSample": 238
+    },
+    "tracked": 80
+   },
+   "trackedPct": 100,
+   "gaiaTurn": null,
+   "plucks": 3,
+   "fps": 60.017,
+   "dt": {
+    "n": 480,
+    "p50": 16.6,
+    "p95": 21.5,
+    "max": 26.3
+   },
+   "over33": [
+    0,
+    0
+   ],
+   "over50": [
+    0,
+    0
+   ],
+   "longTasks": 0,
+   "camera": [
+    640,
+    480,
+    30,
+    29.978
+   ],
+   "inference": {
+    "n": 238,
+    "p50": 29.3,
+    "p95": 32.3,
+    "max": 41
+   },
+   "discarded": 0,
+   "toRender": {
+    "n": 238,
+    "p50": 7.3,
+    "p95": 16.4,
+    "max": 22.5
+   },
+   "pipeline": {
+    "n": 238,
+    "p50": 37.5,
+    "p95": 55.4,
+    "max": 70.8
+   },
+   "label": "01 couture"
+  },
+  {
+   "world": "gaia",
+   "counts": {
+    "frames": 228,
+    "withHands": 228,
+    "aiming": 228,
+    "pinched": 0,
+    "spread": 0,
+    "intents": {
+     "AIMING": 228
+    },
+    "events": {
+     "pointerMove": 228,
+     "intentChange": 1,
+     "handSample": 228
+    },
+    "tracked": 80
+   },
+   "trackedPct": 100,
+   "gaiaTurn": 0,
+   "plucks": 0,
+   "fps": 60.148,
+   "dt": {
+    "n": 478,
+    "p50": 16.6,
+    "p95": 17.8,
+    "max": 32
+   },
+   "over33": [
+    0,
+    0
+   ],
+   "over50": [
+    0,
+    0
+   ],
+   "longTasks": 0,
+   "camera": [
+    640,
+    480,
+    30,
+    29.739
+   ],
+   "inference": {
+    "n": 227,
+    "p50": 31.6,
+    "p95": 44.2,
+    "max": 80.8
+   },
+   "discarded": 0,
+   "toRender": {
+    "n": 227,
+    "p50": 3.9,
+    "p95": 15.7,
+    "max": 31.7
+   },
+   "pipeline": {
+    "n": 227,
+    "p50": 51.1,
+    "p95": 68.7,
+    "max": 118.4
+   },
+   "label": "02 gaia"
+  },
+  {
+   "world": "lumina",
+   "counts": {
+    "frames": 238,
+    "withHands": 238,
+    "aiming": 238,
+    "pinched": 0,
+    "spread": 0,
+    "intents": {
+     "AIMING": 238
+    },
+    "events": {
+     "pointerMove": 238,
+     "intentChange": 1,
+     "handSample": 238
+    },
+    "tracked": 80
+   },
+   "trackedPct": 100,
+   "gaiaTurn": null,
+   "plucks": 0,
+   "fps": 60.018,
+   "dt": {
+    "n": 479,
+    "p50": 16.6,
+    "p95": 17.7,
+    "max": 19.1
+   },
+   "over33": [
+    0,
+    0
+   ],
+   "over50": [
+    0,
+    0
+   ],
+   "longTasks": 0,
+   "camera": [
+    640,
+    480,
+    30,
+    30.107
+   ],
+   "inference": {
+    "n": 237,
+    "p50": 29.9,
+    "p95": 34,
+    "max": 75.8
+   },
+   "discarded": 0,
+   "toRender": {
+    "n": 237,
+    "p50": 4.2,
+    "p95": 9.7,
+    "max": 17
+   },
+   "pipeline": {
+    "n": 237,
+    "p50": 35,
+    "p95": 51.9,
+    "max": 85.1
+   },
+   "label": "03 lumina"
+  },
+  {
+   "world": "couture",
+   "counts": {
+    "frames": 227,
+    "withHands": 227,
+    "aiming": 227,
+    "pinched": 0,
+    "spread": 0,
+    "intents": {
+     "AIMING": 227
+    },
+    "events": {
+     "pointerMove": 227,
+     "intentChange": 1,
+     "handSample": 227
+    },
+    "tracked": 80
+   },
+   "trackedPct": 100,
+   "gaiaTurn": null,
+   "plucks": 3,
+   "fps": 60.026,
+   "dt": {
+    "n": 479,
+    "p50": 16.6,
+    "p95": 21.3,
+    "max": 27.2
+   },
+   "over33": [
+    0,
+    0
+   ],
+   "over50": [
+    0,
+    0
+   ],
+   "longTasks": 0,
+   "camera": [
+    640,
+    480,
+    30,
+    29.971
+   ],
+   "inference": {
+    "n": 226,
+    "p50": 29.8,
+    "p95": 42.4,
+    "max": 79.4
+   },
+   "discarded": 0,
+   "toRender": {
+    "n": 226,
+    "p50": 7.8,
+    "p95": 19.5,
+    "max": 22.2
+   },
+   "pipeline": {
+    "n": 226,
+    "p50": 39.4,
+    "p95": 74.3,
+    "max": 127.3
+   },
+   "label": "01 again"
+  }
+ ]
+}

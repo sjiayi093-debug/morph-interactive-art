@@ -136,6 +136,7 @@ export function controls(canvas,{pullOnly=false,expressive=false,handRotation=tr
   }
   return {pose,shown,advance,events,resetHands,
     setHandRotation(on){gestures.setHandRotation(on)},
+    setGrace(ms){gestures.config.grace=ms},
     dualTouch(enabled){if(!active.size)twoPetals=enabled},
     get touching(){return !!active.size},
     get hands() { return gestures.hands },

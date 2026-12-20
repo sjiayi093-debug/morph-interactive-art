@@ -1,0 +1,272 @@
+{
+ "img": "right_hands.jpg",
+ "phaseMs": 8000,
+ "load": [
+  10.31396484375,
+  27.13671875,
+  21.8876953125
+ ],
+ "errors": [],
+ "phases": [
+  {
+   "world": "couture",
+   "counts": {
+    "frames": 214,
+    "withHands": 214,
+    "aiming": 0,
+    "pinched": 0,
+    "spread": 372,
+    "intents": {
+     "AIMING": 25,
+     "ZOOM": 189
+    },
+    "events": {
+     "pointerMove": 428,
+     "intentChange": 4,
+     "handSample": 214
+    },
+    "tracked": 80
+   },
+   "trackedPct": 100,
+   "gaiaTurn": null,
+   "plucks": 2,
+   "fps": 59.882,
+   "dt": {
+    "n": 478,
+    "p50": 16.7,
+    "p95": 21,
+    "max": 43.5
+   },
+   "over33": [
+    3,
+    0.628
+   ],
+   "over50": [
+    0,
+    0
+   ],
+   "longTasks": 0,
+   "camera": [
+    640,
+    480,
+    30,
+    29.869
+   ],
+   "inference": {
+    "n": 213,
+    "p50": 31.6,
+    "p95": 45.3,
+    "max": 82.2
+   },
+   "discarded": 0,
+   "toRender": {
+    "n": 213,
+    "p50": 9.9,
+    "p95": 17.6,
+    "max": 42.2
+   },
+   "pipeline": {
+    "n": 213,
+    "p50": 55.7,
+    "p95": 89.7,
+    "max": 142.4
+   },
+   "label": "01 couture"
+  },
+  {
+   "world": "gaia",
+   "counts": {
+    "frames": 173,
+    "withHands": 173,
+    "aiming": 0,
+    "pinched": 0,
+    "spread": 285,
+    "intents": {
+     "ZOOM": 146,
+     "AIMING": 27
+    },
+    "events": {
+     "pointerMove": 346,
+     "handSample": 173,
+     "intentChange": 10
+    },
+    "tracked": 80
+   },
+   "trackedPct": 100,
+   "gaiaTurn": 0,
+   "plucks": 0,
+   "fps": 59.873,
+   "dt": {
+    "n": 478,
+    "p50": 16.7,
+    "p95": 17.7,
+    "max": 63.5
+   },
+   "over33": [
+    1,
+    0.209
+   ],
+   "over50": [
+    1,
+    0.209
+   ],
+   "longTasks": 0,
+   "camera": [
+    640,
+    480,
+    30,
+    29.745
+   ],
+   "inference": {
+    "n": 172,
+    "p50": 34,
+    "p95": 112.7,
+    "max": 168.5
+   },
+   "discarded": 0,
+   "toRender": {
+    "n": 172,
+    "p50": 6.2,
+    "p95": 15.7,
+    "max": 53.9
+   },
+   "pipeline": {
+    "n": 172,
+    "p50": 51.4,
+    "p95": 134.4,
+    "max": 231.4
+   },
+   "label": "02 gaia"
+  },
+  {
+   "world": "lumina",
+   "counts": {
+    "frames": 241,
+    "withHands": 241,
+    "aiming": 0,
+    "pinched": 0,
+    "spread": 388,
+    "intents": {
+     "AIMING": 66,
+     "ZOOM": 175
+    },
+    "events": {
+     "pointerMove": 482,
+     "intentChange": 8,
+     "handSample": 241
+    },
+    "tracked": 80
+   },
+   "trackedPct": 100,
+   "gaiaTurn": null,
+   "plucks": 0,
+   "fps": 60.007,
+   "dt": {
+    "n": 479,
+    "p50": 16.6,
+    "p95": 17.7,
+    "max": 23.4
+   },
+   "over33": [
+    0,
+    0
+   ],
+   "over50": [
+    0,
+    0
+   ],
+   "longTasks": 0,
+   "camera": [
+    640,
+    480,
+    30,
+    29.967
+   ],
+   "inference": {
+    "n": 240,
+    "p50": 25.7,
+    "p95": 33.4,
+    "max": 46.1
+   },
+   "discarded": 0,
+   "toRender": {
+    "n": 240,
+    "p50": 8.7,
+    "p95": 12.8,
+    "max": 14.4
+   },
+   "pipeline": {
+    "n": 240,
+    "p50": 35.2,
+    "p95": 68,
+    "max": 85.2
+   },
+   "label": "03 lumina"
+  },
+  {
+   "world": "couture",
+   "counts": {
+    "frames": 240,
+    "withHands": 240,
+    "aiming": 0,
+    "pinched": 0,
+    "spread": 398,
+    "intents": {
+     "AIMING": 59,
+     "ZOOM": 181
+    },
+    "events": {
+     "pointerMove": 480,
+     "intentChange": 5,
+     "handSample": 240
+    },
+    "tracked": 80
+   },
+   "trackedPct": 100,
+   "gaiaTurn": null,
+   "plucks": 1,
+   "fps": 60.096,
+   "dt": {
+    "n": 479,
+    "p50": 16.6,
+    "p95": 19.7,
+    "max": 26.8
+   },
+   "over33": [
+    0,
+    0
+   ],
+   "over50": [
+    0,
+    0
+   ],
+   "longTasks": 0,
+   "camera": [
+    640,
+    480,
+    30,
+    29.976
+   ],
+   "inference": {
+    "n": 239,
+    "p50": 25,
+    "p95": 27.6,
+    "max": 55.5
+   },
+   "discarded": 0,
+   "toRender": {
+    "n": 238,
+    "p50": 11.6,
+    "p95": 17.6,
+    "max": 23.3
+   },
+   "pipeline": {
+    "n": 238,
+    "p50": 37.9,
+    "p95": 54.6,
+    "max": 97.3
+   },
+   "label": "01 again"
+  }
+ ]
+}
