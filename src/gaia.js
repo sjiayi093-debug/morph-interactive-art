@@ -200,7 +200,7 @@ export function gaia(camera,sound){
     night+=(nightTarget-night)*(1-exp(-dt*3.1))
     layers.uniforms.night.value=night
     if(hovered&&now>hoverUntil&&!owner){space.aim(null);hovered=''}
-    space.update(t,dt)
+    space.update(t,dt,(camera.right-camera.left)*zoom/(2*pivot.scale.x))
     evolve(t,dt)
     sound.space?.(t,zoom,spin)
   }

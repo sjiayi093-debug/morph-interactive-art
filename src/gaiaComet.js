@@ -1,38 +1,64 @@
 import * as T from 'three'
 
-const radius=459,arc=Math.PI*2*.20
+const radius=565,arc=Math.PI*2*.24
 // The canvas is transparent over the studio background. Premultiply light
 // and let alpha fall with it, including at the edges of the billboard.
 const glow={premultipliedAlpha:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending}
 
-// Retain the original ring plane. Its local y determines camera depth after
-// the X tilt. Rotation about the view axis doesn't affect the falloff.
+// One depth-tested circle. Each vertex pair spans the same cross-section,
+// combining a silver ridge, a translucent blue shoulder and a faint halo.
 function orbitLine(ring){
-  const geometry=new T.TorusGeometry(radius,.75,8,512)
-  const {position,uv}=geometry.attributes
-  const tint=new T.BufferAttribute(new Float32Array(position.count*4),4)
-  geometry.setAttribute('color',tint)
-  const track=new T.Mesh(geometry,new T.MeshBasicMaterial({
-    vertexColors:true,transparent:true,opacity:.84,depthWrite:false
-  }))
-  track.renderOrder=6
-  ring.add(track)
-  let tilt
-  function shade(){
-    if(tilt===ring.rotation.x)return
-    tilt=ring.rotation.x
-    const slope=Math.sin(tilt)/radius
-    for(let i=0;i<position.count;i++){
-      const a=uv.getX(i)*Math.PI*2
-      const near=T.MathUtils.smoothstep(position.getY(i)*slope,-.88,.93)
-      const light=.52+.48*Math.sin(3*a+.7*Math.sin(2*a)+.22)
-      const strength=(.16+.63*near)*(.32+.68*light)
-      tint.setXYZW(i,.48+.16*near,.76+.08*near,1,strength)
+  const geometry=new T.BufferGeometry(),points=[],uv=[],indices=[]
+  for(let i=0;i<=640;i++){
+    const a=i*Math.PI*2/640
+    for(const edge of [-1,1]){
+      points.push(radius*Math.cos(a),radius*Math.sin(a),0)
+      uv.push(a,edge)
     }
-    tint.needsUpdate=true
+    const k=2*i
+    if(i)indices.push(k-2,k-1,k,k,k-1,k+1)
   }
-  shade()
-  return {track,shade}
+  geometry.setAttribute('position',new T.Float32BufferAttribute(points,3))
+  geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+  geometry.setIndex(indices)
+  const material=new T.ShaderMaterial({
+    transparent:true,depthWrite:false,side:T.DoubleSide,
+    uniforms:{halfWidth:{value:1.125},fade:{value:.84},fit:{value:1}},
+    vertexShader:`
+      uniform float fit;
+      varying float offset,light;
+      void main(){
+        vec4 c=modelViewMatrix*vec4(position,1.);
+        vec3 tangent=mat3(modelViewMatrix)*vec3(-position.y,position.x,0.);
+        float scale=length(modelViewMatrix[0].xyz);
+        float z=(c.z-modelViewMatrix[3].z)/(scale*length(position));
+        float a=uv.x;
+        float glint=.5+.5*sin(3.*a+.7*sin(2.*a)+.22);
+        light=(.49+.40*smoothstep(-.86,.95,z))*(.76+.24*glint);
+        offset=uv.y*9.;
+        c.xy+=normalize(vec2(-tangent.y,tangent.x))*offset*scale/fit;
+        gl_Position=projectionMatrix*c;
+      }`,
+    fragmentShader:`
+      uniform float halfWidth,fade;
+      varying float offset,light;
+      void main(){
+        float d=abs(offset);
+        float edge=max(.42,.54*fwidth(offset));
+        float ridge=1.-smoothstep(halfWidth-edge,halfWidth+edge,d);
+        float ice=.26*exp(-.23*d*d);
+        float haze=.068*exp(-.051*d*d);
+        float alpha=mix(ice+haze,1.,ridge)*light*fade;
+        vec3 tint=mix(vec3(.35,.72,1.),vec3(.91,.96,1.),ridge);
+        gl_FragColor=vec4(tint,alpha);
+      }`
+  })
+  material.forceSinglePass=true
+  const track=new T.Mesh(geometry,material)
+  track.renderOrder=6
+  track.onBeforeRender=()=>{material.uniforms.fade.value=material.opacity}
+  ring.add(track)
+  return track
 }
 
 // Camera-facing cross sections along a circular 3D arc. The head is at
@@ -53,9 +79,9 @@ function plume(){
   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
   g.setIndex(indices)
   const m=new T.ShaderMaterial({...glow,side:T.DoubleSide,
-    uniforms:{radius:{value:radius}},
+    uniforms:{radius:{value:radius},fit:{value:1}},
     vertexShader:`
-      uniform float radius;
+      uniform float radius,fit;
       varying vec2 path;
       varying float light;
       void main(){
@@ -66,7 +92,7 @@ function plume(){
         float scale=length(modelViewMatrix[0].xyz);
         float z=(center.z-modelViewMatrix[3].z+modelViewMatrix[0].z*radius)/(scale*radius);
         light=.42+.58*smoothstep(-.85,.8,z);
-        center.xy+=normalize(vec2(-tangent.y,tangent.x))*uv.y*scale*(8.+14.*uv.x);
+        center.xy+=normalize(vec2(-tangent.y,tangent.x))*uv.y*scale/fit*(8.+14.*uv.x);
         gl_Position=projectionMatrix*center;
       }`,
     fragmentShader:`
@@ -111,7 +137,7 @@ function stardust(){
       }`}))
   points.renderOrder=8
   points.frustumCulled=false
-  function drift(time){
+  function drift(time,radius){
     for(let i=0;i<count;i++){
       const seed=i*2.39996
       const u=(i/count+time*(.066+.015*Math.sin(seed)))%1
@@ -151,9 +177,9 @@ function nucleus(){
 }
 
 export function comet(ring,pivot){
-  const {track,shade}=orbitLine(ring)
+  const track=orbitLine(ring),tail=plume()
   const node=new T.Group(),star=nucleus(),dust=stardust()
-  node.add(plume(),dust.points,star)
+  node.add(tail,dust.points,star)
   ring.add(node)
   // Keep the picking anchor independent from the two transient accents.
   const halo=new T.Group()
@@ -166,10 +192,18 @@ export function comet(ring,pivot){
     halo.add(mark)
   }
   pivot.add(halo)
-  function update(time,dt,over,held){
-    shade()
+  function update(time,dt,over,held,halfViewport=Infinity){
+    // Fit the projected ellipse horizontally at home zoom, without scaling
+    // the head, the picking radius, or the user's subsequent zoom gesture.
+    const extent=Math.hypot(Math.cos(ring.rotation.z),Math.sin(ring.rotation.z)*Math.cos(ring.rotation.x))
+    const r=Math.min(radius,(halfViewport-34)/extent)
+    const fit=r/radius
+    track.scale.setScalar(fit)
+    tail.scale.setScalar(fit)
+    track.material.uniforms.fit.value=fit
+    tail.material.uniforms.fit.value=fit
     const a=-1.126+time*.105
-    node.position.set(radius*Math.cos(a),radius*Math.sin(a),0)
+    node.position.set(r*Math.cos(a),r*Math.sin(a),0)
     node.rotation.z=a
     halo.position.copy(node.position).applyQuaternion(ring.quaternion)
     const k=-Math.expm1(-dt*21)
@@ -177,7 +211,7 @@ export function comet(ring,pivot){
     for(const mark of halo.children)mark.visible=hint.opacity>.005
     const power=star.material.uniforms.power
     power.value+=((held?1.38:over?1.12:1)-power.value)*k
-    dust.drift(time)
+    dust.drift(time,r)
   }
   return {track,node,halo,update}
 }

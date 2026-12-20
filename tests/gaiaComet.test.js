@@ -11,11 +11,11 @@ function fixture(){
   return s
 }
 
-test('the comet follows one 20% circular arc at all tilts and remains depth-tested',()=>{
+test('the comet follows one 24% circular arc at all tilts and remains depth-tested',()=>{
   const s=fixture(),{node,track,ring}=s
   const tail=node.children[0],dust=node.children[1],path=tail.geometry.attributes.position
-  assert.equal(track.geometry.parameters.tube,.75)
-  assert.equal(track.geometry.parameters.radius,459)
+  assert.equal(track.material.uniforms.halfWidth.value,1.125)
+  assert.equal(track.geometry.attributes.position.getX(0),565)
   assert.equal(dust.geometry.attributes.position.count,15)
   assert.ok(node.children.every(m=>m.material.depthTest&&!m.material.depthWrite))
   const a=new T.Vector3(),b=new T.Vector3()
@@ -27,9 +27,9 @@ test('the comet follows one 20% circular arc at all tilts and remains depth-test
     assert.ok(a.distanceTo(node.position)<.001)
     for(let i=0;i<path.count;i+=2){
       b.fromBufferAttribute(path,i).applyMatrix4(node.matrix)
-      assert.ok(Math.abs(b.length()-459)<.001&&Math.abs(b.z)<.001)
+      assert.ok(Math.abs(b.length()-565)<.001&&Math.abs(b.z)<.001)
     }
-    assert.ok(Math.abs(a.angleTo(b)/Math.PI/2-.20)<1e-6)
+    assert.ok(Math.abs(a.angleTo(b)/Math.PI/2-.24)<1e-6)
     assert.ok(a.applyQuaternion(ring.quaternion).distanceTo(s.halo.position)<.001)
   }
 })
