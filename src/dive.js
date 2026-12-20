@@ -1,5 +1,23 @@
 import * as T from 'three'
 
+// Lumina -> Gaia return. f runs 1 -> 0 over the shared 5 s journey (t = 5*(1-f)).
+// All timings and easing for the return live here; the forward dive is unchanged.
+export const RETURN={
+  sinkFrom:.99,        // t~0.05 s: the jellyfish starts to sink out of frame
+  sinkTo:.54,          // t~2.3 s: fully out, just before the surface crossing
+  sinkDepth:2.7,       // distance travelled, in screen heights
+  riseFrom:.80,        // t~1.0 s: blue light and ripples start rising from the bottom
+  riseTo:.55,          // t~2.25 s: they fill the frame and meet the surface
+  riseColor:[.11,.36,.6],
+  riseStrength:.5,     // kept below the surface light so the breach still reads brightest
+  rippleDensity:24,    // ripple glints across the frame
+  rippleSpeed:1.3      // how fast the glints drift upward
+}
+// Slow, steady easing: gentle start, even middle, gentle landing.
+export const sink=x=>.5-.5*Math.cos(Math.PI*Math.min(1,Math.max(0,x)))
+export function sinkAmount(f){return sink((RETURN.sinkFrom-f)/(RETURN.sinkFrom-RETURN.sinkTo))}
+function riseAmount(f){return sink((RETURN.riseFrom-f)/(RETURN.riseFrom-RETURN.riseTo))}
+
 // The water is a world-space surface, seen from both sides by a moving eye.
 // Grid rows are dense near the lens. Wave phases stay in ocean coordinates,
 // so successive crests pass the viewer instead of sliding with the camera.
@@ -37,7 +55,8 @@ void main(){
 
 const optics=`
 uniform sampler2D above,below;
-uniform float f;
+uniform float f,rise,riseStrength,rippleDensity,rippleSpeed;
+uniform vec3 riseColor;
 uniform vec2 size;
 const vec3 sun=vec3(-.411,.239,-.879);
 float sat(float x){return clamp(x,0.,1.);}
@@ -63,7 +82,15 @@ vec3 deep(vec3 d,vec2 uv){
   volume+=vec3(.11,.34,.43)*shaft;
   // The living scene sits behind a veil of water that thins with travel.
   vec3 life=texture2D(below,uv).rgb;
-  return life*(1.-k*vec3(.73,.57,.46))+k*volume;
+  vec3 water=life*(1.-k*vec3(.73,.57,.46))+k*volume;
+  // Return only: blue light and drifting ripple glints rise from the bottom of the frame.
+  float front=rise*1.3-uv.y;
+  float cover=smoothstep(-.18,.14,front);
+  float tt=f*5.*rippleSpeed;
+  vec2 q=uv*vec2(rippleDensity*size.x/size.y,rippleDensity);
+  float glint=pow(.5+.5*sin(q.x+1.4*sin(q.y*.62-tt)+tt*.6),6.)*pow(.5+.5*sin(q.y*.83-1.2*sin(q.x*.5+tt*.7)-tt),4.);
+  vec3 add=riseColor*riseStrength*cover*(.55+.45*uv.y+1.1*glint)+riseColor*.35*riseStrength*band(front,.06)*step(.001,rise);
+  return water+add*smoothstep(.47,.56,f);
 }
 `
 
@@ -183,7 +210,9 @@ const mix=T.MathUtils.lerp
 export function dive(earth,jelly){
   const above=new T.WebGLRenderTarget(1,1),below=new T.WebGLRenderTarget(1,1)
   const size=new T.Vector2()
-  const uniforms={f:{value:0},size:{value:size},above:{value:null},below:{value:null}}
+  const uniforms={f:{value:0},size:{value:size},above:{value:null},below:{value:null},
+    rise:{value:0},riseStrength:{value:RETURN.riseStrength},rippleDensity:{value:RETURN.rippleDensity},
+    rippleSpeed:{value:RETURN.rippleSpeed},riseColor:{value:new T.Color(...RETURN.riseColor)}}
   const sky=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
     vertexShader:skyVertex,fragmentShader:skyFragment,uniforms,depthWrite:false,depthTest:false}))
   const waves=new T.Mesh(new T.PlaneGeometry(1,1,256,236),new T.ShaderMaterial({
@@ -237,7 +266,7 @@ export function dive(earth,jelly){
   // Return shot (Lumina to Gaia): the eye rises towards the surface at full scale, so the animal drifts
   // out through the bottom of the frame on its own momentum and is hidden only once fully out of shot.
   function ascent(renderer,camera,f){
-    const exit=1-ease(f,.62,.99)
+    const exit=sinkAmount(f)
     if(exit<=.0005)return renderer.render(jelly.scene,camera)
     const g=jelly.group
     const focal=frame(camera,1.-ease(f,.7,.985))
@@ -246,7 +275,7 @@ export function dive(earth,jelly){
     const span=camera.right-camera.left,height=camera.top-camera.bottom
     lens.position.z=focal
     g.position.x=home.x+exit*.05*span
-    g.position.y=home.y-exit*2.7*height
+    g.position.y=home.y-exit*RETURN.sinkDepth*height
     g.scale.y*=1+.09*Math.sin(exit*Math.PI)
     g.rotation.z-=.16*exit
     g.visible=exit<.999
@@ -279,6 +308,7 @@ export function dive(earth,jelly){
     if(f>=.846)return subsurface(renderer,camera,f,reverse)
     renderer.getDrawingBufferSize(size)
     uniforms.f.value=f
+    uniforms.rise.value=reverse?riseAmount(f):0
     const factor=Math.min(1,1920/size.x,1360/size.y)
     const w=Math.round(size.x*factor),h=Math.round(size.y*factor)
     const previous=renderer.getRenderTarget()

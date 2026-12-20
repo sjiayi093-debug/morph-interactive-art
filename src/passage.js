@@ -1,5 +1,5 @@
 import {MathUtils} from 'three'
-import {dive} from './dive.js'
+import {dive,sinkAmount} from './dive.js'
 import {silverPassage} from './silverPassage.js'
 
 // One reversible clock per adjacent pair, owned by the existing render loop.
@@ -17,7 +17,7 @@ export function passage(renderer,camera,[flower,earth,jelly]){
     const f=r.reverse?1-r.elapsed/5:r.elapsed/5
     if(r.sea){
       if(f<.405)earth.update(t,dt,MathUtils.smoothstep(f,0,.28))
-      if(f>.295)jelly.update(t,dt,r.reverse?1:MathUtils.smoothstep(f,.49,.88),r.reverse?1-MathUtils.smoothstep(f,.62,.99):0)
+      if(f>.295)jelly.update(t,dt,r.reverse?1:MathUtils.smoothstep(f,.49,.88),r.reverse?sinkAmount(f):0)
       water.draw(renderer,camera,f,r.reverse)
     }else{
       if(f<.96)flower.update(t,dt)
