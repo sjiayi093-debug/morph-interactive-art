@@ -130,7 +130,7 @@ void main(){
   col+=vec3(.42,.5,1.)*thin*.09;
   // Soft aurora: slow cyan-to-violet light drifting down the meridians, like the glow running along the arms.
   float aur=smoothstep(.2,1.,.5+.5*sin(9.*a+5.*h-.55*t+2.*roll))*smoothstep(.12,.55,h)*(1.-.5*smoothstep(.9,1.,h));
-  col+=mix(vec3(.3,.78,1.),vec3(.62,.46,1.),.5+.5*sin(3.*a+7.*h-.4*t))*aur*.075*surface;
+  col+=mix(vec3(.3,.78,1.),vec3(.62,.46,1.),.5+.5*sin(3.*a+7.*h-.4*t))*aur*.115*surface;
   col*=.88+.12*thin;
   // Stronger, smooth colour gradient: violet toward the crown, cooler blue toward the rim.
   col*=mix(vec3(1.07,.95,1.1),vec3(.93,1.02,1.09),smoothstep(.1,.95,h));
