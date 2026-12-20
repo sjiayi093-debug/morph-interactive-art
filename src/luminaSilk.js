@@ -80,6 +80,7 @@ void main(){
   c*=mix(vec3(.84,.89,1.),vec3(.93,.69,1.12),uNight)*.92;
   c*=(.72+.43*uTide+.15*uNight+.22*uBeat+.12*charge+.04*uGrow)*(1.-smoothstep(.61,1.,u));
   // Shaded under the bell but with a soft, gentle bloom right at the junction so bell and arms read as joined.
+  c*=mix(vec3(1.1,.92,1.12),vec3(.88,1.04,1.1),smoothstep(.1,.9,u)); // violet at the root, bluer toward the tips
   c*=(.58+.42*smoothstep(0.,.55,u))*(1.+.3*exp(-pow(u/.11,2.)));
   gl_FragColor=vec4(c,1.);
 }`
@@ -148,6 +149,7 @@ export function drapery(group,body,bell,uniforms,random){
         float l=.7+.3*sin(v.x*19.-uTime+v.z*107.);
         float a=smoothstep(0.,.046,v.x)*(1.-smoothstep(.52,1.,v.x))*v.z;
         vec3 c=mix(vec3(.39,.65,1.),vec3(.68,.48,1.),l);
+        c=mix(c,vec3(.5,.72,1.),smoothstep(.3,1.,v.x)*.35); // root violet to tip blue
         // Far strands (behind) are dimmer, near ones brighter; everything sinks into the deep toward the bottom.
         float near=.62+.38*smoothstep(-70.,70.,depth.x);
         float fog=.5+.5*smoothstep(-480.,-80.,depth.y);

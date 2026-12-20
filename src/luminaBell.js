@@ -128,6 +128,8 @@ void main(){
   float thin=smoothstep(.15,1.,f);
   col+=vec3(.42,.5,1.)*thin*.09;
   col*=.88+.12*thin;
+  // Stronger, smooth colour gradient: violet toward the crown, cooler blue toward the rim.
+  col*=mix(vec3(1.07,.95,1.1),vec3(.93,1.02,1.09),smoothstep(.1,.95,h));
   col*=surface;
   if(inner>.5)col=(col*.5+blue*hem*.21+lilac*.059*lace)*(.3+.61*h);
   float pulse=band(h-uWave,.119)*uBeat;
