@@ -140,7 +140,8 @@ test('S5 synthetic: Lumina stir, pulse, steer, feeding, night, resonance and lig
     step(50)
   }
   assert.ok(w.eaten>=6,`eaten ${w.eaten}`)
-  assert.equal(w.stage,1)
+  assert.equal(w.stage,Math.min(8,w.eaten))
+  assert.ok(w.growth>1)
   // Deep-sea night: a fist held about 0.8 s toggles once and waits for the hand to open again.
   const fist={missing:false,pinched:false,form:{curled:true,amount:.1}}
   for(let k=0;k<10;k++)w.sample([fist],20000+k*100)

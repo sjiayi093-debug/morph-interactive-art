@@ -220,17 +220,21 @@ export function lumina(camera,sound){
   function gatherStep(dt){
     if(!focus)return
     toLocal(focus.point,pl)
-    if(!gather&&time-focus.since>.32){
+    if(!gather&&time-focus.since>GATHER_WAIT){
+      // A still fingertip on any empty spot calls every free light;
+      // the bell itself stays free for steering and pulses.
+      const anywhere=focus.source==='hand'
+      if(anywhere&&bell.contains(pl.x,pl.y))return
       let count=0
-      for(const f of food)if(!f.state&&hypot(pl.x-f.x,pl.y-f.y)<96){
+      for(const f of food)if(!f.state&&(anywhere||hypot(pl.x-f.x,pl.y-f.y)<96)){
         f.follow=true;count++
       }
       if(!count)return
       gather={x:pl.x,y:pl.y,at:time}
-      sound.crystal?.('gravity')
+      sound.crystal?.('gravity',0,true)
     }
     if(!gather)return
-    const e=1-exp(-dt*13)
+    const e=1-exp(-dt*21)
     gather.x+=(pl.x-gather.x)*e;gather.y+=(pl.y-gather.y)*e
     for(const f of food){
       if(f.state)continue
@@ -271,7 +275,8 @@ export function lumina(camera,sound){
   plankton.frustumCulled=false;plankton.visible=false
   group.add(plankton)
   // Glowing plankton drifts in from the right; touching it feeds the jellyfish and makes it grow.
-  const FOOD=9,STAGES=[6,16,30],bellAt={x:-5,y:62}
+  // Each meal grows the animal a little; growth stops at MAX_MEALS (about 136%).
+const FOOD=9,MAX_MEALS=8,GROW_STEP=.045,GATHER_WAIT=.4,bellAt={x:-5,y:62}
   const foodPos=new Float32Array(FOOD*3),foodAlpha=new Float32Array(FOOD),foodSize=new Float32Array(FOOD)
   const foodGeo=new T.BufferGeometry()
   foodGeo.setAttribute('position',new T.BufferAttribute(foodPos,3).setUsage(T.DynamicDrawUsage))
@@ -307,11 +312,9 @@ export function lumina(camera,sound){
     emit(bellAt.x,bellAt.y,70,5)
     addRes(.04)
     respawn(f,false)
-    const next=STAGES.filter(n=>eaten>=n).length
-    if(next>stage){
-      stage=next;growthWave=0;beat=1;say('luminaGrow',2.4)
-      sound.crystal?.('pulse')
-      ring(230,28)
+    if(stage<MAX_MEALS){
+      stage++;growthWave=0;beat=max(beat,.8);say('luminaGrow',1.4)
+      ring(200+stage*5,18)
     }
   }
   // Light wave: leaves the plucked point, runs up the string, then lights the bell.
@@ -388,7 +391,7 @@ export function lumina(camera,sound){
     if(grab||steer||tideT>=0||time<nightCool)return false
     nightCool=time+1.2;nightAt=time
     nightTarget=1-nightTarget;nights++;depthNote=.65
-    sound.crystal?.(nightTarget?'night':'day')
+    sound.crystal?.(nightTarget?'night':'day',0,true)
     say(nightTarget?'luminaDeep':'luminaDay',2)
     addRes(.12)
     return true
@@ -397,7 +400,7 @@ export function lumina(camera,sound){
   function tide(){
     if(res<1||tideT>=0||steer||grab)return false
     dropFocus();tideT=0;res=0;chain=0;lastAt=-9;tides++;beat=1
-    sound.crystal?.('resolve')
+    sound.crystal?.('resolve',0,true)
     const base=phrase.length>=2?phrase.slice(-5).map(n=>n.i):[0,1,2,3,4]
     echoQ=base.map((i,k)=>({i,crossT:.5,at:time+.05+k*.11,strength:.8}))
     ring(215,30)
@@ -416,7 +419,7 @@ export function lumina(camera,sound){
     ring(205+combo*14,22)
     vel.x=clamp(vel.x-45*p,-420,420);vel.y=clamp(vel.y+110*p,-420,420)
     sound.pluck?.((combo-1)%5,0,.5+.07*combo,0)
-    if(combo>=4)sound.crystal?.('pulse')
+    if(combo>=4)sound.crystal?.('pulse',0,true)
     addRes(.03+.01*combo)
     return true
   }
@@ -727,11 +730,11 @@ export function lumina(camera,sound){
     foodGeo.attributes.position.needsUpdate=true;foodGeo.attributes.alpha.needsUpdate=true;foodGeo.attributes.size.needsUpdate=true
     // Track growth with the framing pivot so the projected edge does not
     // outrun the slow return-to-home spring as the animal matures.
-    const sizeStep=(1+.10*stage-gmul)*(1-exp(-dt*1.2))
+    const sizeStep=(1+GROW_STEP*stage-gmul)*(1-exp(-dt*1.6))
     group.position.x+=sizeStep*((camera.left+camera.right)*.5-home.x)/.3
     group.position.y-=sizeStep*385
     gmul+=sizeStep
-    growAnim+=(stage/3-growAnim)*(1-exp(-dt*1.2))
+    growAnim+=(stage/MAX_MEALS-growAnim)*(1-exp(-dt*1.6))
     uniforms.uGrow.value=growAnim
     zoom+=(scale-zoom)*(1-exp(-dt*(handZoom?10:12)))
     beat*=exp(-dt*2.8)

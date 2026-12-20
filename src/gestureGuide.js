@@ -62,13 +62,47 @@ const WORLDS=[[
   E(1,'sweep','Pluck a strand','拨触须','Sweep a finger across the five bright strands; the light runs back into the bell.','食指扫过五根亮触须，每根一个音，光波传回伞体。','Sweep across · Keys 1–5','鼠标或触屏划过 · 数字键 1–5'),
   E(1,'pinchpull','Pull a string','拉弦','Pinch a strand, pull sideways and release; further means higher.','捏住一根触须向侧面拉开再松手，拉得越远音越高。','Press a bright strand and pull sideways','鼠标或触屏按住亮弦侧拉'),
   E(1,'stir','Stir the water','水流','Sweep an open palm through the water to bend the tentacles.','张开手掌划过水面，触须被带动，留下发光水痕。','Mouse: move through the water','鼠标：在水中移动'),
-  E(1,'feed','Feed on plankton','喂食成长','Brush green lights to feed. Grow at 6, 16 and 30.','扫过绿光直接喂食，累计 6、16、30 颗时长到 110%、120%、130%。','Sweep the lights with mouse or touch','鼠标或触屏扫过光点'),
-  E(1,'feed','Gather spirits','指尖聚灵','Pause near a green light, then guide the cluster to the luminous heart.','食指在绿光附近停留约 0.3 秒，聚拢后引到伞心。','Hover or hold near a light · G to gather, G again to feed','鼠标悬停或触屏长按后移动 · G 聚灵，再按 G 喂食'),
+  E(1,'feed','Feed on plankton','喂食成长','Brush green lights to feed. Every meal makes the jellyfish a little bigger, up to about 136%.','扫过绿光直接喂食，每吃一次身体就明显长大一点，最大约 136%。','Sweep the lights with mouse or touch','鼠标或触屏扫过光点'),
+  E(1,'feed','Gather spirits','指尖聚灵','Hold a still fingertip on any empty spot for about 0.4 s; the lights rush in, then guide them to the luminous heart.','食指停在任意空白处约 0.4 秒，绿光迅速聚拢，再引到伞心喂食。','Hover or hold near a light · G to gather, G again to feed','鼠标悬停或触屏长按后移动 · G 聚灵，再按 G 喂食'),
   E(1,'sweep','Living resonance','生物共鸣','Play different strands in sequence to build resonance faster.','连续拨动不同亮弦，光波回传，交替演奏能更快蓄满共鸣。','Sweep across strands · Keys 1–5','鼠标或触屏连续划弦 · 数字键 1–5'),
   E(1,'breath','Breathing pulse','呼吸脉冲','Open and close your hand like a bell to jet forward; keep the rhythm for combos.','手掌快速一张一合，伞盖收缩喷出水波向前游；节奏连上有连击。','Key: B','键盘：B'),
   E(2,'hold','Deep-sea night','深海夜','Hold one fist for about a second; do it again to return.','单手握拳约 1 秒进入深海夜，再握一次回到浅海。','Key: F','键盘：F'),
   E(2,'tide','Light tide','光潮','At full resonance stop zooming and hold both palms open.','满共鸣后停止缩放，保持双掌张开释放光潮。','Key: W','键盘：W')
 ]]
+// Mouse & keyboard help: only what each world really supports without a camera.
+const KB=(keys,en,zh)=>({keys,t:T(en,zh)})
+const KM=[[
+  KB(['Drag'],'Pull a petal; release to let it spring back','拖动花瓣拉伸，松开回弹'),
+  KB(['Hover'],'Sweep across the stamen tips to play the harp','悬停扫过花蕊尖拨弦'),
+  KB(['Click ×2'],'Two empty spots draw a silver ribbon','连点两处空白，拉出银丝桥'),
+  KB(['Scroll'],'Zoom in or out','缩放'),
+  KB(['←','→'],'Turn the flower','旋转花朵'),
+  KB(['+','−'],'Zoom','缩放'),
+  KB(['F','B'],'Close into a mercury orb · bloom','收拢成银珠 · 绽放'),
+  KB(['W'],'Scatter and reform','散开重组'),
+  KB(['0'],'Reset view','重置视角')
+],[
+  KB(['Drag'],'Turn the globe; up and down tilts it','转动地球，上下拖动调整倾斜'),
+  KB(['Hover'],'Leave an aurora; move near a crystal to attract it','划过留下极光，靠近晶体会被吸引'),
+  KB(['Click'],'Send an energy pulse; two clicks link two points','轻点发出脉冲，连点两处连线'),
+  KB(['Scroll'],'Zoom; past 1.8× you enter the core','缩放，超过 1.8 倍进入内核'),
+  KB(['←','→'],'Turn the globe','旋转地球'),
+  KB(['+','−'],'Zoom','缩放'),
+  KB(['0'],'Reset view','重置视角')
+],[
+  KB(['Hold bell'],'Hold the bell and move to steer; release to glide','按住伞盖移动引导游动，松开滑行'),
+  KB(['Sweep'],'Cross the bright strands to play; press one and pull sideways for a higher note','划过亮触须弹奏，按住侧拉音更高'),
+  KB(['Hover'],'Move through the water to stir; rest beside a light to gather it','在水中移动带出水流，停在绿光旁聚灵'),
+  KB(['Scroll'],'Zoom','缩放'),
+  KB(['1','–','5'],'Play the five strands','弹奏五根触须'),
+  KB(['G'],'Gather lights · press again to feed','聚灵，再按一次喂食'),
+  KB(['B'],'Breathing pulse','呼吸脉冲'),
+  KB(['F'],'Deep-sea night / shallow day','深海夜 / 浅海'),
+  KB(['W'],'Light tide at full resonance','满共鸣时释放光潮'),
+  KB(['+','−'],'Zoom','缩放'),
+  KB(['0'],'Reset view','重置视角')
+]]
+const KEYZH={Drag:'拖动',Hover:'悬停',Click:'点击','Click ×2':'连点两下',Scroll:'滚轮','Hold bell':'按住伞盖',Sweep:'划过'}
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')
 export function renderGuide(el,world,zh){
   if(!el)return
@@ -77,6 +111,14 @@ export function renderGuide(el,world,zh){
     const rows=list.filter(e=>e.g===gi)
     if(!rows.length)return ''
     return `<h3>${esc(g[zh?'zh':'en'])}</h3>`+rows.map(e=>`<div class="gi"><svg viewBox="0 0 64 56" aria-hidden="true">${ICON[e.icon]()}</svg><div><b>${esc(e.name[zh?'zh':'en'])}</b><span>${esc(e.desc[zh?'zh':'en'])}</span>${e.alt?`<small>${esc(e.alt[zh?'zh':'en'])}</small>`:''}</div></div>`).join('')
-  }).join('')
+  }).join('')+keyboard(world,zh)
   void i
+}
+function keyboard(world,zh){
+  const rows=KM[world]||[]
+  if(!rows.length)return ''
+  const L=zh?'zh':'en'
+  const key=k=>k==='–'?'<i>–</i>':`<kbd>${esc(zh&&KEYZH[k]||k)}</kbd>`
+  return `<section class="km"><h3 class="km-h">${zh?'鼠标与键盘帮助':'Mouse &amp; Keyboard'}</h3><dl>`+
+    rows.map(r=>`<dt>${r.keys.map(key).join('')}</dt><dd>${esc(r.t[L])}</dd>`).join('')+'</dl></section>'
 }

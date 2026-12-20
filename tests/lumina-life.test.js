@@ -34,11 +34,12 @@ test('S5.5 synthetic: hover gathers, moving through strings delivers without plu
   assert.equal(w.plucks,0)
 })
 
-test('S5.5 synthetic: growth stops at 130 percent',()=>{
+test('S5.6 synthetic: every meal grows the jellyfish, capped at 8 meals (136%)',()=>{
   const {w,step,at}=rig()
   assert.equal(w.growth,1)
-  for(const [count,scale] of [[6,1.1],[16,1.2],[30,1.3],[34,1.3]]){
-    for(let attempt=0;w.eaten<count&&attempt<4;attempt++){
+  let last=1
+  for(const count of [1,2,3,8,11]){
+    for(let attempt=0;w.eaten<count&&attempt<6;attempt++){
       for(let i=0;i<w.food.length;i++){
         w.food[i].x=i<count-w.eaten?-150:240
         w.food[i].y=-170
@@ -47,8 +48,30 @@ test('S5.5 synthetic: growth stops at 130 percent',()=>{
       step(17)
     }
     step(90)
-    assert.ok(Math.abs(w.growth-scale)<.002)
+    const want=1+.045*Math.min(8,w.eaten)
+    assert.ok(Math.abs(w.growth-want)<.003,`after ${w.eaten} meals growth ${w.growth}, want ${want}`)
+    if(w.eaten<=8)assert.ok(w.growth>last,`grew after meal ${w.eaten}`)
+    last=w.growth
   }
+  assert.ok(Math.abs(w.growth-1.36)<.003)
+})
+
+test('S5.6 synthetic: a still fingertip anywhere empty gathers within 0.3-0.5 s, never on the bell',()=>{
+  const {w,step,at}=rig()
+  const far=at(380,-230)
+  for(const f of w.food)assert.ok(Math.hypot(f.x-380,f.y+230)>96||f.state)
+  w.pointerMove(far,null,1,'hand')
+  step(7) // 0.28 s
+  assert.equal(w.gathering,false)
+  step(4) // 0.44 s
+  assert.ok(w.gathering,'gathers from an empty spot')
+  w.pointerMove(at(-5,62),far,1,'hand')
+  step(30)
+  assert.ok(w.eaten>0,'delivered to the bell')
+  const b=rig()
+  b.w.pointerMove(b.at(-5,60),null,1,'hand')
+  b.step(20)
+  assert.equal(b.w.gathering,false,'resting on the bell does not gather')
 })
 
 test('S5.5 synthetic: varied notes accelerate charge, active zoom prevents tide',()=>{

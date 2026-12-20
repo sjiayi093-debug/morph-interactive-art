@@ -2,6 +2,8 @@ import * as T from 'three'
 
 const {sin,cos,PI}=Math
 const slices=320, rows=72, stride=slices+1
+// Dome height above the lip; 1.3 = 30% fuller than the original flat mantle.
+const HEIGHT=1.3, ARC_END=1.92, LIP_Y=102*(Math.cos(ARC_END)+.244)
 const smooth=T.MathUtils.smoothstep
 const surfaceVertex=`
 uniform float inner;
@@ -126,7 +128,7 @@ export function mantle(body,uniforms){
   const profile=[],rays=[]
   for(let j=0;j<=rows;j++){
     const u=j/rows,arc=.0002+1.73*u+.19*smooth(u,.82,1),lip=smooth(u,.61,1)
-    profile.push({u,lip,r:248*sin(arc),y:102*(cos(arc)+.244),w:smooth(u,.27,1)})
+    profile.push({u,lip,r:248*sin(arc),y:LIP_Y+(102*(cos(arc)+.244)-LIP_Y)*HEIGHT,w:smooth(u,.27,1)})
     for(let i=0;i<=slices;i++){
       const k=j*stride+i
       uv[2*k]=i/slices;uv[2*k+1]=u

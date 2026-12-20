@@ -304,8 +304,9 @@ export function metalSound(createContext=()=>new AudioContext()) {
   function depth(night){
     for(const v of swells)if(!voices.has(v))swells.delete(v)
     if(!live()||voices.size>14)return
-    for(const [i,hz] of [146.83,220,440,659.25].entries()){
-      const gain=(i<2?night:1-night)*(i<2?.041:.019)
+    // Deep-sea swells sit an octave up: no low hum is left once the harp stops.
+    for(const [i,hz] of [293.66,440,440,659.25].entries()){
+      const gain=(i<2?night:1-night)*(i<2?.024:.019)
       if(gain<.002)continue
       const at=now()+.23*i,v=tone(hz,(i%2?1:-1)*.42,actions,at)
       v.g.setValueAtTime(0,at)
@@ -319,12 +320,14 @@ export function metalSound(createContext=()=>new AudioContext()) {
   // Gaia resonances share the opt-in limiter, panner and room of the existing graph.
   const chords={pulse:[2,5,7],link:[5,9],night:[6,4,1],day:[2,5,7],
     gatherCore:[4,2,1,0],resolve:[0,2,4,7,9],gravity:[7,10]}
-  function crystal(kind,pan=0){
+  // high=true lifts any note under 290 Hz an octave (Lumina: no low hum after the harp).
+  function crystal(kind,pan=0,high=false){
     if(!live()||!chords[kind])return
     for(const [i,n] of chords[kind].entries()){
       if(voices.size>=18)break
       const at=now()+i*(kind==='link'?.19:kind==='pulse'?.035:.11)
-      const v=tone(notes[n],Math.max(-.85,Math.min(.85,pan*(i?-1:1))),actions,at)
+      const hz=high&&notes[n]<290?notes[n]*2:notes[n]
+      const v=tone(hz,Math.max(-.85,Math.min(.85,pan*(i?-1:1))),actions,at)
       v.g.setValueAtTime(0,at)
       v.g.linearRampToValueAtTime((kind==='gravity'?.038:.101)/(1+.35*i),at+.042)
       v.g.setTargetAtTime(0,at+.05,.34)

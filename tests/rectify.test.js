@@ -224,7 +224,12 @@ test('S3.4: first-world UI strings no longer advertise gesture rotation',async()
     const html=render(w,zh)
     assert.equal((html.match(/<h3>/g)||[]).length,3)
     assert.ok(html.includes('<svg'))
+    // S5.6: every world adds its own mouse & keyboard section after the gesture groups.
+    assert.ok(html.includes(zh?'鼠标与键盘帮助':'Mouse &amp; Keyboard'))
+    assert.ok((html.match(/<kbd>/g)||[]).length>=6)
   }
+  assert.ok(render(2,false).includes('<kbd>G</kbd>'))
+  assert.ok(!render(1,false).includes('<kbd>W</kbd>'))
   const help=fs.readFileSync(new URL('../src/help.js',import.meta.url),'utf8')
   assert.ok(!/rotate:\s*\[/.test(help))
   const main=fs.readFileSync(new URL('../src/main.js',import.meta.url),'utf8')
