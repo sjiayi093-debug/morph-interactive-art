@@ -97,6 +97,13 @@ function toggle(open){
   $('#menu').setAttribute('aria-expanded',String(open))
 }
 $('#menu').onclick=()=>toggle(panel.hidden)
+// Click outside the open menu closes it. In the capture phase, a press on the scene
+// is swallowed so the closing click never starts a gesture or play action.
+window.addEventListener('pointerdown',e=>{
+  if(panel.hidden||panel.contains(e.target)||$('#menu').contains(e.target))return
+  toggle(false)
+  if(!e.target.closest?.('button,a,input,label'))e.stopPropagation()
+},true)
 window.onkeydown=e=>{if(e.key==='Escape')toggle(false)}
 $('#full').hidden=!document.fullscreenEnabled
 $('#full').onclick=async()=>{
