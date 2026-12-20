@@ -1,0 +1,10 @@
+✔ S5 synthetic: projected mantle and moving strings keep separate hit targets after zoom (1059.798084ms)
+✔ S5 synthetic: crossing each of the five Lumina strings plucks its pentatonic voice (1573.518375ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1673.896458
