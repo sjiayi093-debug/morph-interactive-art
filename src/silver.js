@@ -12,10 +12,7 @@ void main(){
  vN=normalMatrix*normal;
  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
 }`
-const fragmentShader=`
-varying vec3 vN;
-varying vec3 vP;
-varying vec2 vUv;
+export const silverLighting=`
 uniform float satin;
 uniform float phase;
 uniform float drift;
@@ -63,7 +60,7 @@ vec3 studio(vec3 r,float blur){
  col+=vec3(.01,.02,.035)*soft(b-.55,.19);
  return col;
 }
-void main(){
+vec3 silverLight(vec3 vN,vec3 vP,vec2 vUv){
  vec3 n=normalize(vN);
  if(n.z<0.) n=-n;
  float u=vUv.x,v=vUv.y;
@@ -129,7 +126,15 @@ void main(){
   col+=echo*(.95*ring+.16*wake)*vec3(.94,.97,1.);
  }
  col=clamp(col,.025,.997);
- gl_FragColor=vec4(col,opacity);
+ return col;
+}`
+const fragmentShader=`
+varying vec3 vN;
+varying vec3 vP;
+varying vec2 vUv;
+${silverLighting}
+void main(){
+ gl_FragColor=vec4(silverLight(vN,vP,vUv),opacity);
 }`
 export function silver(satin=0,phase=0,detail=1) {
   return new T.ShaderMaterial({uniforms:{preview:{value:new T.Vector3()},drift:{value:0},satin:{value:satin},phase:{value:phase},detail:{value:detail},

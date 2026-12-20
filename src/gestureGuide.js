@@ -38,16 +38,16 @@ const T=(en,zh)=>({en,zh})
 const G=[T('View','视角控制'),T('Interactions','交互效果'),T('Special triggers','特殊触发')]
 const E=(g,icon,en,zh,den,dzh,aen,azh)=>({g,icon,name:T(en,zh),desc:T(den,dzh),alt:aen?T(aen,azh):null})
 const WORLDS=[[
-  E(0,'circle2','Circle to rotate','双手画圈旋转','Trace same-direction circles with both index fingers; the flower turns, then eases back when you stop.','双手食指同向画圈，花朵随之转动，停下后缓缓回正。','Mouse / touch: ↶ ↷ buttons · Keys: ← →','鼠标 / 触屏：↶ ↷ 按钮 · 键盘：← →'),
+  E(0,'circle2','Circle to rotate','双手画圈旋转','Trace same-direction circles with both index fingers; the flower turns, then eases back when you stop.','双手食指同向画圈，花朵随之转动，停下后缓缓回正。','Mouse / touch: ↶ ↷ buttons · Keys: J / L','鼠标 / 触屏：↶ ↷ 按钮 · 键盘：J / L'),
   E(0,'spread','Spread to zoom','双手缩放','Pull two open hands apart or together.','双手张开拉开或合拢。','Scroll or pinch the screen · Keys: + −','滚轮或双指捏合 · 键盘：+ −'),
   E(1,'pinchpull','Pinch & pull','捏合拉伸','Point at a petal to highlight it, pinch, pull, then let go.','伸食指瞄准花瓣，捏住拉伸再松手。','Mouse: drag a petal · Touch: press and pull','鼠标：拖动花瓣 · 触屏：按住拉伸'),
   E(1,'pair','Pull two petals','双手各拉一瓣','Pinch a different petal with each hand and pull together.','两只手各捏一片花瓣，同时拉伸。','Touch: turn on Two-finger pull','触屏：打开「双指独立拉伸」'),
   E(1,'sweep','Stamen harp','花蕊拨弦','Sweep a fingertip across the five stamen tips like a harp.','食指扫过五根花蕊，像拨竖琴。','Mouse: hover across them','鼠标：悬停扫过'),
   E(1,'twotap','Liquid ribbon','掌心银丝桥','Two empty pinches draw a silver ribbon between them.','两次空捏，在两点间拉出银丝桥。','Mouse / touch: tap two empty spots','鼠标 / 触屏：连点两处空白'),
   E(2,'fistopen','Mercury burst','银珠绽放','Make a fist to condense a mercury orb, then open slowly to bloom.','握拳收拢成银珠，再慢慢张开让花绽放。','Keys: F close · B bloom · Bloom slider','键盘：F 收拢 · B 绽放 · 开合滑块'),
-  E(2,'wave','Wave to scatter','挥掌散开','Sweep an open palm sideways to scatter; at full resonance it becomes a supernova.','张开手掌横向挥过，花瓣散开后重组；共鸣满时变成超新星。','Key: W · Scatter button','键盘：W · 散开重组按钮')
+  E(2,'wave','Wave to scatter','挥掌散开','Make a short sideways sweep to scatter. At full resonance it becomes a supernova.','短距离横挥单掌，花瓣散开后重组；共鸣满时变成超新星。','Key: W · Scatter button','键盘：W · 散开重组按钮')
 ],[
-  E(0,'slide','Move an open palm','移掌旋转','Move one open palm in any direction to turn the globe.','张开单掌向任意方向移动，地球随之转动。','Mouse / touch: drag · Keys: ← →','鼠标 / 触屏：拖动 · 键盘：← →'),
+  E(0,'slide','Move an open palm','移掌旋转','Move one open palm in any direction to turn the globe.','张开单掌向任意方向移动，地球随之转动。','Mouse / touch: drag · Keys: J / L','鼠标 / 触屏：拖动 · 键盘：J / L'),
   E(0,'twist','Twist to tilt','转腕倾斜','Twist your wrist to tilt the globe.','转动手腕，调整地球倾斜。','Mouse: drag up or down','鼠标：上下拖动'),
   E(0,'spread','Spread to zoom','双掌缩放','Spread two hands to zoom in. Past 1.8× you can enter the core.','双掌拉开放大，放大到 1.8 倍以上可进入内核。','Scroll or pinch · Keys: + − · Core / Surface button','滚轮或双指 · 键盘：+ − · 「内核 / 表层」按钮'),
   E(1,'aurora','Aurora touch','指尖极光','Trace the surface with one finger to leave an aurora.','伸食指在球面划过，留下极光。','Mouse: hover across the globe','鼠标：在球面上移动'),
@@ -91,13 +91,13 @@ const MS=[[
   KB(['Buttons'],'Breathing pulse · Change depth · Light tide','呼吸脉冲 · 切换深浅海 · 光潮')
 ]]
 const KS=[[
-  KB(['←','→'],'Turn the flower','旋转花朵'),
+  KB(['J','L'],'Turn the flower','旋转花朵'),
   KB(['+','−'],'Zoom','缩放'),
   KB(['F','B'],'Close into a mercury orb · bloom','收拢成银珠 · 绽放'),
   KB(['W'],'Scatter and reform','散开重组'),
   KB(['0'],'Reset view','重置视角')
 ],[
-  KB(['←','→'],'Turn the globe','旋转地球'),
+  KB(['J','L'],'Turn the globe','旋转地球'),
   KB(['+','−'],'Zoom','缩放'),
   KB(['0'],'Reset view','重置视角')
 ],[
@@ -109,6 +109,16 @@ const KS=[[
   KB(['+','−'],'Zoom','缩放'),
   KB(['0'],'Reset view','重置视角')
 ]]
+for(const [i,rows] of WORLDS.entries()){
+  const keys=i===0?['→']:i===2?['←']:['←','→']
+  const en=['Next world','Previous / next world','Previous world'][i]
+  const zh=['下一世界','上一世界 / 下一世界','上一世界'][i]
+  rows.push(E(0,'wave',en,zh,
+    ['Sweep one open palm quickly left across half the view.','Sweep one open palm quickly across half the view. Left advances, right returns.','Sweep one open palm quickly right across half the view.'][i],
+    ['单手张开，快速向左横挥约半个画面。','单手张开，快速横挥约半个画面。左挥前进，右挥返回。','单手张开，快速向右横挥约半个画面。'][i]))
+  MS[i].push(KB(keys,en+' · bottom right',zh+' · 右下角'))
+  KS[i].push(KB(keys,en,zh))
+}
 const KEYZH={Drag:'拖动',Hover:'悬停',Click:'点击','Click ×2':'连点两下',Scroll:'滚轮','Hold bell':'按住伞盖',Sweep:'划过',Buttons:'按钮'}
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')
 export function renderGuide(el,world,zh){

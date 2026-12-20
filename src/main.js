@@ -1,3 +1,5 @@
+import {passage} from './passage.js'
+import {WorldSwipe} from './worldSwipe.js'
 import {guide} from './help.js'
 import * as T from 'three'
 import {couture} from './couture.js'
@@ -73,6 +75,8 @@ function translate(zh){
 function refreshWorldUI(){
   const zh=document.documentElement.lang!=='en'
   document.body.dataset.world=String(activeIndex)
+  $('#left').disabled=activeIndex===0
+  $('#right').disabled=activeIndex===worldMeta.length-1
   $('#stage').textContent=String(activeIndex+1).padStart(2,'0')+' / 03'
   const title=$('#worldTitle'),current=worldMeta[activeIndex]
   title.dataset.en=current.en;title.dataset.zh=current.zh
@@ -136,7 +140,16 @@ if(!gl){
     if(index===0)activePull=bindPull(input.events,worldList[0],audio,import.meta.env.DEV?()=>window.__morphPerf:null,()=>input.hands)
   }
   attachWorld(0)
+  const journey=passage(renderer,camera,worldList),swipe=new WorldSwipe()
+  let scatterTimer=0
   const hub={
+    get travelling(){return !!journey.current},
+    deferScatter(run){
+      // A full crossing passes the old 31% scatter threshold on its way out.
+      // Wait for that last part of the motion before committing a short wave.
+      clearTimeout(scatterTimer)
+      scatterTimer=setTimeout(()=>{if(activeIndex===0&&!journey.current)run()},225)
+    },
     get world(){return worldList[activeIndex]},
     get id(){return ['couture','gaia','lumina'][activeIndex]},
     get index(){return activeIndex},
@@ -147,7 +160,7 @@ if(!gl){
     get baseHint(){return this.world.baseHint},
     get pluckWord(){return this.world.pluckWord},
     get intent(){return this.world.intent??'IDLE'},
-    get busy(){return this.world.busy??false},
+    get busy(){return this.travelling||!!this.world.busy},
     get superbusy(){return this.world.superbusy??false},
     get ribbonActive(){return this.world.ribbonActive??false},
     get circling(){return this.world.circling??false},
@@ -166,7 +179,24 @@ if(!gl){
     cancelFlight(){this.world.cancelFlight?.()},
     setIntent(mode){this.world.setIntent?.(mode)}
   }
-  input.events.addEventListener('handSample',({detail:d})=>{if(activeIndex===1)hub.world.sample(d.hands,d.time);else if(activeIndex===2)hub.world.sample?.(d.hands,d.time)})
+  input.events.addEventListener('handSample',({detail:d})=>{
+    if(hub.busy||pull.held||hub.circling||hub.ribbonActive||hub.intent==='BLOOM'||!panel.hidden){
+      swipe.clear()
+    }else{
+      const dir=swipe.sample(d.hands,d.time)
+      if(dir){
+        clearTimeout(scatterTimer)
+        if(setWorld(activeIndex+dir))return
+      }
+      if(swipe.candidate&&activeIndex===1){hub.world.freeze();return}
+      if(swipe.candidate&&activeIndex===2){hub.world.sample([],d.time);return}
+    }
+    if(activeIndex!==0)hub.world.sample?.(d.hands,d.time)
+  })
+  input.events.addEventListener('inputReset',({detail:d})=>{
+    swipe.clear()
+    if(d.reason!=='lost')clearTimeout(scatterTimer)
+  })
   input.events.addEventListener('intentChange',e=>hub.setIntent(e.detail.mode))
   // Mouse, touch and pointing-hand paths for Gaia drag and Lumina string crossing.
   const lastPoint=new Map()
@@ -221,21 +251,39 @@ if(!gl){
   })
   // Keep the legacy dev handle available for existing local diagnostics.
   if(import.meta.env.DEV && new URLSearchParams(location.search).has('inspect')){
-    window.__couture={get world(){return worldList[activeIndex]},worlds:worldList,hub,pull,renderer,input,camera,audio,setWorld}
+    window.__couture={get world(){return worldList[activeIndex]},worlds:worldList,hub,pull,renderer,input,camera,audio,setWorld,get passage(){return journey.current}}
   }
   function setWorld(next){
-    next=(next+worldList.length)%worldList.length
-    if(next===activeIndex)return
+    if(hub.busy||hub.world.tideActive||pull.held||input.touching||input.hands.some(h=>h.pinched))return false
+    if(!journey.begin(activeIndex,next))return false
+    clearTimeout(scatterTimer)
+    toggle(false)
+    const route=journey.current
+    document.body.classList.add('travelling')
+    document.body.dataset.target=String(next)
+    for(const node of inactive)node.inert=true
     if(activeIndex===2)audio.endDepth()
     activePull?.reset?.()
-    input.resetHands('reset')
+    input.resetHands('transition')
+    input.lock(true)
+    if(activeIndex===0)hub.world.unfold()
     if(activePull){activePull.dispose();activePull=null}
+    worldList[next].reset()
+    const play=()=>{if(journey.current===route)audio.journey(route.sea,route.reverse,route.elapsed)}
+    if(autoStart)autoStart.then(play)
+    else play()
+    return true
+  }
+  const inactive=document.querySelectorAll('#camera,nav,aside,footer,#scene')
+  function arrive(next){
     activeIndex=next
-    lastPoint.clear()
-    const w=worldList[activeIndex]
-    w.reset?.()
+    input.lock(false)
+    const w=hub.world
     input.setHandRotation(w.id==='gaia'?'trackball':!!w.handRotation)
     attachWorld(activeIndex)
+    for(const node of inactive)node.inert=false
+    document.body.classList.remove('travelling')
+    delete document.body.dataset.target
     refreshWorldUI()
     updateGuide(performance.now())
   }
@@ -244,7 +292,13 @@ if(!gl){
   $('#gaiaNight').onclick=()=>{if(activeIndex===1)hub.world.toggleNight()}
   $('#clearLinks').onclick=()=>{if(activeIndex===1&&!hub.busy)hub.world.paths.clear()}
   window.addEventListener('keydown',e=>{
-    if(activeIndex!==2||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.target.matches('input,textarea'))return
+    if(journey.current||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.target.matches('input,textarea'))return
+    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+      e.preventDefault()
+      setWorld(activeIndex+(e.key==='ArrowRight'?1:-1))
+      return
+    }
+    if(activeIndex!==2)return
     hub.world.playKey(e.key.toLowerCase())
   })
   $('#left').onclick=()=>setWorld(activeIndex-1)
@@ -341,6 +395,11 @@ if(!gl){
     adapt(now,dt)
     input.advance(dt,monitorView.previewing())
     monitorView.draw()
+    if(journey.current){
+      const next=journey.frame(t,dt/1000)
+      if(next!==null)arrive(next)
+      return
+    }
     const active=worldList[activeIndex]
     active.update(t,dt/1000)
     updateGuide(now)

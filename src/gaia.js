@@ -31,7 +31,7 @@ export function gaia(camera,sound){
     sound.crystal?.('gatherCore')
     return true
   }
-  function evolve(t,dt){
+  function evolve(t,dt,travel){
     cooldown=Math.max(0,cooldown-dt)
     if(busy){
       phase+=dt
@@ -40,7 +40,7 @@ export function gaia(camera,sound){
     }
     const split=ease(phase,.62,2.16)-ease(phase,2.56,4.62)
     const gather=ease(phase,0,.53)-ease(phase,.53,1.36)
-    inside=ease(zoom,1.8,2.39)*(1-ease(phase,0,.64)+ease(phase,4.06,4.65))
+    inside=(1-travel)*ease(zoom,1.8,2.39)*(1-ease(phase,0,.64)+ease(phase,4.06,4.65))
     layers.uniforms.fracture.value=split
     layers.uniforms.collapse.value=gather
     layers.uniforms.inside.value=inside
@@ -207,7 +207,7 @@ export function gaia(camera,sound){
     pivot.scale.setScalar(zoom*fit)
     return spin
   }
-  function update(t,dt){
+  function update(t,dt,travel=0){
     if(!busy)now+=dt
     if(auroraSound&&performance.now()/1000-auroraSound.t>.16)stopAuroraSound()
     layers.uniforms.clock.value=now
@@ -219,11 +219,11 @@ export function gaia(camera,sound){
     layers.uniforms.night.value=night
     if(hovered&&now>hoverUntil&&!owner){space.aim(null);hovered=''}
     space.update(t,dt)
-    evolve(t,dt)
+    evolve(t,dt,travel)
     sound.space?.(t,zoom,spin)
   }
   return {
-    id:'gaia',scene,update,paths,space,gate,sample,toggleNight,rebirth,
+    id:'gaia',scene,layers,update,paths,space,gate,sample,toggleNight,rebirth,
     get phase(){return phase},get inside(){return inside},get fracture(){return layers.uniforms.fracture.value},get night(){return night},press,point,move,release,cancel,surface,orbit,pivot,
     get hint(){return busy?'rebirth':gate.armed?'unfold':gate.dual?'twoFists':gate.single?'holdNight':now<until?hint:paths.pending?'pendingLink':inside>.45?'core':null},rotate,drag,magnify,reset,freeze,setIntent,cancelFlight(){},
     get intent(){return intent},get busy(){return busy},get opening(){return 1},

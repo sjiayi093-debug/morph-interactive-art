@@ -6,7 +6,7 @@ import {Gestures} from './gestures.js'
 export function controls(canvas,{pullOnly=false,expressive=false,handRotation=true}={}) {
   const pose={x:0,y:0,roll:0,scale:1}
   const shown={...pose}
-  let mode=0
+  let mode=0,locked=false
   function rebase(next) {
     if(next===mode) return
     if(mode===1) pose.roll=shown.roll
@@ -28,6 +28,7 @@ export function controls(canvas,{pullOnly=false,expressive=false,handRotation=tr
   const dots=[document.querySelector('#tip1'),document.querySelector('#tip2')]
   const lastDots=dots.map(()=>({}))
   function emit(name,data) {
+    if(locked)return
     events.dispatchEvent(new CustomEvent(name,{detail:data}))
   }
   const gestures=new Gestures(emit,{expressive,handRotation})
@@ -79,7 +80,7 @@ export function controls(canvas,{pullOnly=false,expressive=false,handRotation=tr
     if(!active.size)emit('zoomChange',{source:'wheel',scale:Math.exp(-Math.max(-90,Math.min(90,e.deltaY))*.0024)})
   }
   canvas.onpointerdown=e=>{
-    if(e.button!==0 || active.size>=(pullOnly&&!expressive?1:2)) return
+    if(locked||e.button!==0 || active.size>=(pullOnly&&!expressive?1:2)) return
     if(!active.size) resetHands('pointer')
     else if(!twoPetals)emit('pinchEnd',{...pointerData(active.values().next().value),interrupted:true})
     canvas.setPointerCapture(e.pointerId)
@@ -135,6 +136,7 @@ export function controls(canvas,{pullOnly=false,expressive=false,handRotation=tr
     Object.assign(pose,{x:0,y:0,roll:0,scale:1})
   }
   return {pose,shown,advance,events,resetHands,
+    lock(on){locked=on},
     setHandRotation(on){gestures.setHandRotation(on)},
     setGrace(ms){gestures.config.grace=ms},
     dualTouch(enabled){if(!active.size)twoPetals=enabled},
@@ -142,7 +144,7 @@ export function controls(canvas,{pullOnly=false,expressive=false,handRotation=tr
     get hands() { return gestures.hands },
     expire(now) { gestures.expire(now);rebase(0);display() },
     frame(result,time,w,h) {
-      if(active.size) return []
+      if(locked||active.size) return []
       const hands=gestures.frame(result,time,w,h)
       if(expressive)emit('handSample',{hands:gestures.hands,time})
       if(pullOnly && hands.length!==gestures.hands.length) {

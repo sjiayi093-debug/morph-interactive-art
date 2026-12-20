@@ -506,6 +506,7 @@ const FOOD=9,MAX_MEALS=8,GROW_STEP=.045,GATHER_WAIT=.4,bellAt={x:-5,y:62}
   }
   const pal={x:0,y:0},pl={x:0,y:0}
   function sample(hands,ms){
+    if(!hands.length)palmPrev.clear()
     // Two open hands while resonance is full release the tide.
     if(focus?.source==='hand'&&(hands.length!==1||!hands[0].aiming||hands[0].missing))dropFocus()
     if(hands.length===2){
@@ -712,7 +713,7 @@ const FOOD=9,MAX_MEALS=8,GROW_STEP=.045,GATHER_WAIT=.4,bellAt={x:-5,y:62}
   }
   function freeze(){scale=zoom}
   function setIntent(next){intent=next}
-  function update(t,dt){
+  function update(t,dt,arrival=1){
     time=t
     dustLive=t<cursor.until
     flowOn=t<flow.until
@@ -791,12 +792,12 @@ const FOOD=9,MAX_MEALS=8,GROW_STEP=.045,GATHER_WAIT=.4,bellAt={x:-5,y:62}
     {
       const c=sq*.14-reb*.06*cos(t*18),v=sq*.12-reb*.05*cos(t*18)
       const lift=sin(swim)*(1+effort*.95)+.25*sin(t*2.76+.6)
-      const spread=1-c-.033*lift
+      const spread=(1-c-.033*lift)*(1-.32*(1-arrival))
       body.scale.set(1.22*spread,1.16*(1+v+.043*lift),1.17*spread)
       body.position.set(3*sin(t*.54),11+4.2*sin(t*1.49-.62)+3.1*sin(t*.63),0)
       body.rotation.set(-.145+.021*sin(t*.77),.11*sin(t*.42),.231+turn+.018*sin(t*.52))
       bell.shape(t)
-      silk.update(t,dt,vel.x/ZK,vel.y/ZK)
+      silk.update(t,dt,vel.x/ZK-180*(1-arrival),vel.y/ZK+100*(1-arrival))
       bellAt.x=silk.root.x;bellAt.y=silk.root.y+15
     }
     gatherStep(dt)
@@ -842,7 +843,7 @@ const FOOD=9,MAX_MEALS=8,GROW_STEP=.045,GATHER_WAIT=.4,bellAt={x:-5,y:62}
     if(depthNote<=0)depthNote=4.1
     group.scale.setScalar(ZK)
     uniforms.uTime.value=t
-    uniforms.uBeat.value=beat
+    uniforms.uBeat.value=beat+.56*Math.sin(Math.PI*arrival)**2
     uniforms.uWave.value=waveT
     updateStrings(t,dt)
     for(let i=0;i<AMBIENT;i++){
@@ -881,7 +882,7 @@ const FOOD=9,MAX_MEALS=8,GROW_STEP=.045,GATHER_WAIT=.4,bellAt={x:-5,y:62}
   function powFade(x){return x*x*Math.sqrt(Math.max(0,x))}
   reset()
   return {
-    id:'lumina',scene,update,pointerMove,magnify,reset,freeze,setIntent,cancelFlight(){},
+    id:'lumina',scene,group,update,pointerMove,magnify,reset,freeze,setIntent,cancelFlight(){},
     playKey(key){
       if(grab||steer||tideT>=0)return
       if(/^[1-5]$/.test(key)){
@@ -904,7 +905,7 @@ const FOOD=9,MAX_MEALS=8,GROW_STEP=.045,GATHER_WAIT=.4,bellAt={x:-5,y:62}
     sample,pinchDown,pinchMove,pinchUp,steerStart,steerMove,steerEnd,tide,toggleNight,pulse,
     blossom(v){return v<.13?toggleNight():v>.9?pulse():false},scatter(reduced,full){return full?tide():false},
     rotate(){return false},
-    get intent(){return intent},get busy(){return false},get opening(){return 1},
+    get intent(){return intent},get busy(){return false},get tideActive(){return tideT>=0},get opening(){return 1},
     get pose(){return {angle:0,zoom,bloom:1}},
     toWorld(lx,ly){return {x:group.position.x+lx*ZK,y:group.position.y+ly*ZK}},
     get plucks(){return plucks},get echoes(){return echoes},get pulls(){return pulls},get stirs(){return stirs},get tides(){return tides},get nights(){return nights},get night(){return night},

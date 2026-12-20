@@ -215,3 +215,14 @@ aside>button{width:100%;text-align:left}
 @keyframes gFeed{0%{transform:translate(0,0) scale(1);opacity:.9}80%,100%{transform:translate(var(--dx,0),var(--dy,0)) scale(.3);opacity:0}}
 .gi .food.f1{--dx:18px;--dy:20px}.gi .food.f2{--dx:-18px;--dy:18px}.gi .food.f3{--dx:-16px;--dy:-8px}
 @media(prefers-reduced-motion:reduce){.gi *{animation:none!important}.gi .ring{stroke-dashoffset:0}}
+
+/* Only the wordmark remains in the shot. The disabled end arrows keep their
+   space so the controls don't shift between worlds. */
+.steps button:disabled{opacity:.28;cursor:default}
+#camera,header nav,footer,#hint{transition:opacity .42s ease}
+.travelling :is(#camera,header nav,footer,#hint,.tip){opacity:0;pointer-events:none}
+.travelling:before{content:'';position:fixed;inset:0;pointer-events:none;z-index:-1;animation:waterColor 5s ease both}
+body[data-target="0"]:before{background:radial-gradient(ellipse at 42% 48%,#292b32 0,#0f1015 33%,#030305 58%,#010102 80%)}
+body[data-target="1"]:before{background:radial-gradient(ellipse at 50% 46%,#0a1a32 0,#04101f 33%,#01050a 58%,#000 81%)}
+body[data-target="2"]:before{background:radial-gradient(ellipse at 40% 38%,#0e1a3a55 0,transparent 60%),linear-gradient(#0a1a2e,#050d1a 48%,#02050c)}
+@keyframes waterColor{0%,20%{opacity:0}76%,100%{opacity:1}}

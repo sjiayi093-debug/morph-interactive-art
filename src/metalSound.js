@@ -336,6 +336,51 @@ export function metalSound(createContext=()=>new AudioContext()) {
       v.osc.stop(at+2.2)
     }
   }
+  // Finite gestures on the existing high-pass / limiter bus. Schedule the score
+  // against the passage clock, including when the first action unlocks audio.
+  function journey(sea,reverse,elapsed=0){
+    if(!live()||elapsed>=4.8)return
+    const start=now(),direction=reverse?-1:1
+    const pad=sea?[293.66,440,659.25]:[293.66,369.99,554.37]
+    const harp=sea?[880,659.25,493.88,587.33]:[554.37,739.99,880,1108.73]
+    if(reverse)harp.reverse()
+    function note(time,hz,level,attack,decay,pan){
+      if(voices.size>=23||time<elapsed-.18)return
+      const at=start+Math.max(0,time-elapsed)
+      const v=tone(hz,pan*direction,actions,at)
+      v.g.setValueAtTime(0,at)
+      v.g.linearRampToValueAtTime(level,at+attack)
+      v.g.setTargetAtTime(0,at+attack,decay)
+      v.osc.stop(at+attack+6*decay)
+    }
+    pad.forEach((hz,i)=>{
+      const onset=.14+i*.18
+      note(onset,hz,.038-i*.005,1.44,.60,(i-1)*.34)
+      note(onset,hz*2.003,.009,1.54,.50,(1-i)*.46)
+    })
+    harp.forEach((hz,i)=>{
+      const at=(reverse?.47:2.67)+[0,.23,.51,.91][i]
+      note(at,hz,.048-i*.005,.035,.33,(i-1.5)*.32)
+      note(at+.016,hz*2.01,.009,.024,.15,(i-1.5)*.22)
+    })
+    if(elapsed>1.8||voices.size>=24)return
+    const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),amp=ctx.createGain()
+    const at=start+(sea?2.45:reverse?3:2)-elapsed
+    src.buffer=noise(4.8,false)
+    filter.type='bandpass';filter.Q.value=sea?.72:1.18
+    filter.frequency.setValueAtTime(reverse?390:965,start)
+    filter.frequency.exponentialRampToValueAtTime(sea?610:1310,at)
+    filter.frequency.exponentialRampToValueAtTime(reverse?965:320,at+1.45)
+    amp.gain.setValueAtTime(0,start)
+    amp.gain.linearRampToValueAtTime(.035,at-.15)
+    amp.gain.linearRampToValueAtTime(sea?.135:.072,at)
+    amp.gain.setTargetAtTime(0,at+.04,sea?.42:.33)
+    src.connect(filter).connect(amp).connect(actions)
+    const v={osc:src,g:amp.gain}
+    voices.add(v)
+    src.onended=()=>{voices.delete(v);src.disconnect();filter.disconnect();amp.disconnect()}
+    src.start(start)
+  }
   function silence(){
     if(!ctx)return
     quiet()
@@ -346,5 +391,5 @@ export function metalSound(createContext=()=>new AudioContext()) {
     paused=false
     if(enabled)soften(master.gain,.31,.17)
   }
-  return {endDepth,depth,toggle,aurora,crystal,strike,release,tension,space,cue,pluck,burst,tier,silence,resume,get enabled(){return enabled}}
+  return {journey,endDepth,depth,toggle,aurora,crystal,strike,release,tension,space,cue,pluck,burst,tier,silence,resume,get enabled(){return enabled}}
 }

@@ -25,7 +25,7 @@ export function guide(input,world,pull,reduced){
     }
   })
   hear('bloomChange',d=>apply('bloom',d.value))
-  hear('wave',()=>{if(world.id!=='lumina')apply('wave')})
+  hear('wave',()=>{if(world.id==='couture')world.deferScatter(()=>apply('wave'))})
   hear('inputReset',d=>{
     if(d.reason==='reset')world.reset()
     else if(['suspended','blur'].includes(d.reason)&&!pull.held){world.cancelFlight?.();world.freeze?.()}
@@ -46,10 +46,10 @@ export function guide(input,world,pull,reduced){
   }
   slider.oninput=()=>apply('bloom',slider.valueAsNumber/100)
   for(const b of guide.querySelectorAll('[data-action]'))b.onclick=()=>apply(b.dataset.action,+b.dataset.step)
-  const keys={ArrowLeft:['rotate',-.48],ArrowRight:['rotate',.48],'=':['zoom',1.12],
+  const keys={j:['rotate',-.48],l:['rotate',.48],'=':['zoom',1.12],
     '+':['zoom',1.12],'-':['zoom',.89],f:['bloom',0],b:['bloom',1],w:['wave']}
   window.addEventListener('keydown',e=>{
-    if(e.metaKey||e.ctrlKey||e.altKey||e.target.matches('input'))return
+    if(world.travelling||e.metaKey||e.ctrlKey||e.altKey||e.target.matches('input'))return
     const key=e.key.toLowerCase()
     if(key==='0'){$('#reset').click();return}
     if(Object.hasOwn(keys,key)){e.preventDefault();apply(...keys[key])}
