@@ -60,7 +60,9 @@ void main(){
   float key=band(dot(r,vec3(-.55,.80,.21))-.927,.043);
   float strip=band(dot(r,vec3(-.72,.61,-.32))-.89,.022);
   float sparkle=band(dot(r,vec3(.53,.46,.71))-.92,.037);
-  float light=(left*.19+key*.59+strip*.61+.25*sparkle)*(.25+.75*scatter);
+  // Smooth, low-frequency modulation instead of fine speckle: big calm reflections.
+  float calm=.5+.5*sin(3.*a+4.*h+.2*roll);
+  float light=(left*.22+key*.59+strip*.61+.06*sparkle)*(.55+.45*calm);
   float lip=band(h-.965-.009*roll,.023);
   float curl=band(h-.895+.023*ripple,.041)*(.46+.46*sin(39.*a+roll));
   float hem=(.15*edge+.25*lip+.34*curl)*(.45+.55*scatter);
@@ -87,14 +89,14 @@ void main(){
   float topKey=band(a-1.87,.77);
   float shoulder=h-(.68-.17*sin(a)+.019*roll+.008*ripple);
   float spectrum=band(shoulder,.054)*.33+band(shoulder+.027,.012)*.61;
-  float skim=band(n.z-.22+.037*ripple,.107)*(.51+.49*scatter);
+  float skim=band(n.z-.22+.037*ripple,.107)*(.62+.38*calm);
   float crestLight=band(n.z-.042+.025*ripple,.036);
   float soft=sideKey*(spectrum+skim)*(.24+.76*gleam)+topKey*skim*.76;
-  float flash=pow(.5+.5*sin(29.*a+38.*h+4.*ripple),3.);
+  float flash=pow(.5+.5*sin(5.*a+11.*h+1.5*ripple),2.);
   float gloss=(.09+.91*flash)*band(h-.867-.028*roll,.092)*(.4+.6*gleam);
-  float cap=band(h-.32-.068*roll,.034)*topKey*pow(scatter,4.);
+  float cap=band(h-.32-.068*roll,.034)*topKey*pow(scatter,4.)*.4;
   vec3 sun=mix(vec3(.74,.83,1.),vec3(1.,.93,.82),.36+.3*roll);
-  col+=sun*(soft*.66+.27*cap+.43*crestLight*(sideKey+topKey)*(.16+.84*scatter));
+  col+=sun*(soft*.66+.27*cap+.43*crestLight*(sideKey+topKey)*(.4+.6*calm));
   col+=mix(blue,sun,flash)*gloss*.49+film*.09*(gloss+soft);
   // Thin caustics break into points as the lower membrane turns away.
   float grooves=band(sin(72.*phi+2.*ripple+.66*sin(h*17.)),.135);
@@ -105,6 +107,11 @@ void main(){
   col+=vec3(.38,.69,1.)*grooves*(.34*edge+.033)*tint;
   col+=vec3(1.,.77,.56)*(pearls*.87+lip*.075*gleam);
   col+=vec3(.35,.54,.98)*pow(scatter,5.)*.24*rim;
+  // Large soft window reflection plus one sharp thin highlight line, like wet glass.
+  col+=vec3(.8,.88,1.)*band(dot(n,normalize(vec3(-.5,.65,.55)))-.95,.07)*.2;
+  col+=vec3(.9,.96,1.)*band(dot(n,normalize(vec3(-.62,.55,.56)))-.985,.011)*.55;
+  // Very faint thin-film colour at the silhouette (pearly glass).
+  col+=mix(vec3(.4,.7,1.),vec3(.8,.5,1.),film.r)*pow(f,2.2)*.1;
   col*=1.-.43*edge*(.57+.43*sin(27.*a+roll*2.+h*26.));
   // Fine radial ribs from crown to rim, a violet core with branching veins, and a cool rim light.
   float ribs=filament(q.x*104.+.012*ripple,.022);

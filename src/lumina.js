@@ -794,7 +794,7 @@ const FOOD=9,MAX_MEALS=8,GROW_STEP=.045,GATHER_WAIT=.4,bellAt={x:-5,y:62}
       const spread=1-c-.033*lift
       body.scale.set(1.22*spread,1.16*(1+v+.043*lift),1.17*spread)
       body.position.set(3*sin(t*.54),11+4.2*sin(t*1.49-.62)+3.1*sin(t*.63),0)
-      body.rotation.set(-.145+.021*sin(t*.77),.047*sin(t*.42),.231+turn+.018*sin(t*.52))
+      body.rotation.set(-.145+.021*sin(t*.77),.11*sin(t*.42),.231+turn+.018*sin(t*.52))
       bell.shape(t)
       silk.update(t,dt,vel.x/ZK,vel.y/ZK)
       bellAt.x=silk.root.x;bellAt.y=silk.root.y+15
