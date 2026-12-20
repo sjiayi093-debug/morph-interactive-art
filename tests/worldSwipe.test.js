@@ -1,42 +1,53 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {WorldSwipe} from '../src/worldSwipe.js'
-import {Wave} from '../src/wave.js'
+import {WorldSwipe,BACK} from '../src/worldSwipe.js'
 
-const palm=x=>({center:{x,y:.52},id:1,angle:0,gap:1,form:{spread:true}})
-// World switching uses a V sign; an open palm no longer switches.
-const vee=x=>({center:{x,y:.52},id:1,angle:0,gap:1,form:{victory:true}})
-function run(distance=.52,dt=33,change=()=>{}){
+// Camera image (not mirrored), y down. Wrist at (.5,.8); index knuckle (5) and little-finger knuckle (17).
+// A real RIGHT hand with the palm to the camera has the thumb side (index knuckle) on image-right.
+function hand(real,backward,over={}){
+  const palmRight=real==='Right'
+  const indexRight=backward?!palmRight:palmRight   // back of hand flips which side the index knuckle is on
+  const p=Array.from({length:21},()=>({x:.5,y:.5,z:0}))
+  p[0]={x:.5,y:.8,z:0}
+  p[5]={x:indexRight?.58:.42,y:.58,z:0}
+  p[17]={x:indexRight?.42:.58,y:.6,z:0}
+  // the tracker label is the opposite of the real hand (raw, non-mirrored frame)
+  const side=BACK.labelMirrored?(real==='Right'?'Left':'Right'):real
+  return {id:1,side,points:p,angle:0,form:{spread:true},count:0,...over}
+}
+function run(real,backward,{ms=700,step=33,over={},hands=1}={}){
   const swipe=new WorldSwipe(),hits=[]
-  for(let i=0;i<=10;i++){
-    const hands=[vee(.5+distance*(i/10-.5))]
-    change(hands,i)
-    const hit=swipe.sample(hands,dt*i)
+  for(let t=0;t<=ms;t+=step){
+    const list=[hand(real,backward,over)]
+    if(hands>1)list.push(hand('Left',true,{id:2}))
+    const hit=swipe.sample(list,t)
     if(hit)hits.push(hit)
   }
   return hits
 }
 
-test('V sign synthetic: viewer-right sweep = next, viewer-left = previous, one crossing per fast horizontal sweep',()=>{
-  // Camera X increasing is the viewer's left (mirrored display), so it returns -1 (previous).
-  assert.deepEqual(run(),[-1])
-  assert.deepEqual(run(-.52),[1])
-  assert.deepEqual(run(.57,45),[-1])
-  assert.deepEqual(run(.52,70),[])
-  assert.deepEqual(run(.55,33,([h],i)=>{h.center.y+=i*.041}),[])
-  assert.deepEqual(run(.54,33,([h],i)=>{h.angle=i*.118}),[])
+test('back of hand synthetic: right hand back = next world, left hand back = previous world',()=>{
+  assert.deepEqual(run('Right',true),[1])
+  assert.deepEqual(run('Left',true),[-1])
 })
 
-test('S5.5 synthetic: short waves still belong to the flower',()=>{
-  const wave=new Wave()
-  assert.ok(Array.from({length:9},(_,i)=>wave.sample(palm(.2+i*.045),i*32)).some(Boolean))
-  assert.deepEqual(run(.36,25),[])
+test('back of hand synthetic: palm to the camera never switches',()=>{
+  assert.deepEqual(run('Right',false),[])
+  assert.deepEqual(run('Left',false),[])
 })
 
-test('S5.5 synthetic: reject lost/reassigned hands, pointing, pinches, two hands and jumps',()=>{
-  for(const patch of [{missing:true},{id:2},{form:{victory:false}},{form:{spread:true}},{aiming:true},{pinched:true},{count:1}]){
-    assert.deepEqual(run(.52,33,([h],i)=>{if(i===5)Object.assign(h,patch)}),[])
+test('back of hand synthetic: needs a stable hold, then cools down',()=>{
+  assert.deepEqual(run('Right',true,{ms:300}),[])
+  assert.deepEqual(run('Right',true,{ms:1200}),[1])
+  const swipe=new WorldSwipe(),hits=[]
+  for(let t=0;t<=2400;t+=33){const hit=swipe.sample([hand('Right',true)],t);if(hit)hits.push(t)}
+  assert.equal(hits.length,1+(hits.length>1?1:0))
+  assert.ok(hits.length<2||hits[1]-hits[0]>=BACK.cooldown)
+})
+
+test('back of hand synthetic: rejects closed/pointing/pinching, tilted, lost and two-hand cases',()=>{
+  for(const over of [{form:{spread:false}},{aiming:true},{pinched:true},{count:1},{missing:true},{angle:1.2}]){
+    assert.deepEqual(run('Right',true,{over}),[])
   }
-  assert.deepEqual(run(.52,33,(hands,i)=>{if(i===5)hands.push(vee(.4))}),[])
-  assert.deepEqual(run(.52,33,([h],i)=>{if(i===5)h.center.x=1}),[])
+  assert.deepEqual(run('Right',true,{hands:2}),[])
 })

@@ -1,33 +1,42 @@
-// World switch: one hand in a V sign (index + middle up) sweeps sideways.
-// The tracker exposes the raw camera centre; only the display is mirrored, so increasing
-// camera X is a sweep to the viewer's left. Viewer right = next world, viewer left = previous.
+// World switch by showing the BACK of an open hand to the camera.
+//   left hand back  -> previous world (-1)
+//   right hand back -> next world (+1)
+// Safeguards so ordinary gestures (turning the wrist, pointing, pinching) do not switch worlds:
+// only one hand in view, open hand, back clearly facing the camera, roughly upright, held HOLD ms,
+// then a COOLDOWN before the next switch.
+export const BACK={
+  hold:400,          // ms the open back of the hand must stay visible
+  cooldown:1500,     // ms before another switch can happen
+  facing:.35,        // |sin| of the angle between index and little-finger knuckle directions (0 = edge-on)
+  upright:.5,        // max in-plane tilt of the hand, radians (turning the wrist for Gaia is excluded)
+  // The tracker gets the raw (non-mirrored) camera frame, while MediaPipe assumes a mirrored selfie
+  // image, so its Left/Right label is the opposite of the user's real hand. Set false if reversed.
+  labelMirrored:true
+}
 export class WorldSwipe {
-  constructor(){this.path=[];this.clear()}
-  clear(){this.path.length=0;this.candidate=false}
+  constructor(){this.clear();this.lastFire=-1e9}
+  clear(){this.since=-1;this.key='';this.candidate=false}
+  // Returns -1 (previous), +1 (next) or 0.
   sample(hands,time){
-    const h=hands[0],path=this.path
-    if(hands.length!==1||!h.form?.victory||h.missing||h.aiming||h.pinched||h.count){
-      this.clear()
-      return 0
+    const h=hands[0]
+    if(hands.length!==1||!h||h.missing||h.aiming||h.pinched||h.count||!h.form?.spread||!h.points||!h.side){
+      this.clear();return 0
     }
-    const {x,y}=h.center,last=path.at(-1)
-    if(last&&(last.id!==h.id||time-last.time>110||time<=last.time||Math.abs(x-last.x)>.19))this.clear()
-    path.push({x,y,time,id:h.id,angle:h.angle})
-    while(time-path[0].time>440)path.shift()
-    // A run-up may begin after any number of still frames or a slow rotation.
-    this.candidate=false
-    let travel=0
-    for(let i=path.length-2;i>=0;i--){
-      const a=path[i],ms=time-a.time,dx=x-a.x,da=h.angle-a.angle
-      travel+=Math.abs(path[i+1].x-a.x)
-      if(Math.abs(y-a.y)>.135||Math.abs(Math.atan2(Math.sin(da),Math.cos(da)))>.50)break
-      if(Math.abs(dx)<travel*.91||Math.abs(dx)*1000<ms*1.14)continue
-      if(ms>=60&&Math.abs(dx)>.165&&Math.abs(y-a.y)<Math.abs(dx)*.33)this.candidate=true
-      if(ms>=145&&path.length-i>=5&&Math.abs(dx)>=.46){
-        this.clear()
-        return -Math.sign(dx)
-      }
-    }
-    return 0
+    const p=h.points,w=p[0],a=p[5],b=p[17]
+    const ax=a.x-w.x,ay=a.y-w.y,bx=b.x-w.x,by=b.y-w.y
+    const cross=ax*by-ay*bx,len=Math.hypot(ax,ay)*Math.hypot(bx,by)
+    if(len<1e-9||Math.abs(cross)/len<BACK.facing||Math.abs(h.angle??0)>BACK.upright){this.clear();return 0}
+    // Image-space cross product: for a real RIGHT hand the palm gives cross<0, the back cross>0 (left hand reversed).
+    const label=h.side==='Right'?'Right':'Left'
+    const real=BACK.labelMirrored?(label==='Right'?'Left':'Right'):label
+    const back=real==='Right'?cross>0:cross<0
+    if(!back){this.clear();return 0}
+    const key=h.id+real
+    if(key!==this.key){this.key=key;this.since=time}
+    this.candidate=time-this.since>=120
+    if(time-this.since<BACK.hold||time-this.lastFire<BACK.cooldown)return 0
+    this.lastFire=time
+    this.clear()
+    return real==='Right'?1:-1
   }
 }

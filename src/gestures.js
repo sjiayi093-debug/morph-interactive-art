@@ -184,8 +184,7 @@ export class Gestures {
       h.gap=gap
       if(this.form){
         h.form=handForm(h)
-        // A V sign is the world-switch gesture: its raised index finger must not count as aiming.
-        h.aiming=!h.form?.victory && (h.form?.pointing || (!h.form?.curled && !this.form.active && gap<.66))
+        h.aiming=h.form?.pointing || (!h.form?.curled && !this.form.active && gap<.66)
       }
       const data={id:h.id,point:h.index,thumb:h.thumb,hand:h}
       this.emit('pointerMove',data)

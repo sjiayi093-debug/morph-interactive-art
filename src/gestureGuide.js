@@ -4,8 +4,6 @@ const GL={
   fist:`<path d="M13 27.5a2.75 2.75 0 0 1 5.5 0 2.75 2.75 0 0 1 5.5 0 2.75 2.75 0 0 1 5.5 0 2.75 2.75 0 0 1 5.5 0V35c0 6-4 10-10 10h-1.5c-5.5 0-9-4-9-9.5zM13 35c-3 0-4.5-3-2.5-5l3-2"/>`,
   point:`<path d="M13 28V11.2a2.2 2.2 0 0 1 4.4 0V28M17.4 28a2.4 2.4 0 0 1 4.8 0 2.4 2.4 0 0 1 4.8 0 2.4 2.4 0 0 1 4.8 0M13 28v8c0 5 4 9 9 9h3c5 0 6.8-4 6.8-8V28M13 34c-3 0-4.5-3-2.5-5l2.5-1.5"/>`,
   pinch:`<path d="M15 43C10.5 33 13 21 25 17.5M34 43c2.5-9-.5-19-9-22.5M23 43c-1.5-5-1-8 1-10"/><circle cx="25" cy="18.8" r="1.7"/>`,
-  // V sign: index and middle raised, ring and little finger folded.
-  vee:`<path d="M15 28V10.2a2.2 2.2 0 0 1 4.4 0V28M21 28V8.2a2.2 2.2 0 0 1 4.4 0V28M25.4 28a2.4 2.4 0 0 1 4.8 0 2.4 2.4 0 0 1 4.8 0M15 28v8c0 5 4 9 9 9h3c5 0 7.8-4 7.8-8V28M15 34c-3 0-4.5-3-2.5-5l2.5-1.5"/>`
 }
 const K=1.28
 const at=(c,s,p)=>c-24*s*K+p*s*K
@@ -28,7 +26,8 @@ const ICON={
   fistopen:()=>H('fist',32,30,.8,'m-a')+H('palm',32,30,.8,'m-b')+rip(32,28,6,.6),
   breath:()=>H('fist',32,30,.8,'m-a')+H('palm',32,30,.8,'m-b')+rip(32,28,8,1.2)+rip(32,28,8,2),
   wave:()=>H('palm',32,29,.82,'m-slide fast')+dash('M12 51q10-5 20 0t20 0'),
-  vsweep:()=>H('vee',32,29,.82,'m-sweep')+dash('M10 51H54')+dash('M48 46l6 5-6 5')+dash('M16 46l-6 5 6 5'),
+  // Back of the hand: palm outline plus knuckle dots. Left hand goes back (<-), right hand goes forward (->).
+  backhand:()=>H('palm',17,29,.5,'m-nod','<circle cx="16" cy="18" r="1.3"/><circle cx="22" cy="16" r="1.3"/><circle cx="28" cy="15" r="1.3"/><circle cx="33" cy="18" r="1.3"/>')+H('palm',47,29,.5,'m-nod','<circle cx="16" cy="18" r="1.3"/><circle cx="22" cy="16" r="1.3"/><circle cx="28" cy="15" r="1.3"/><circle cx="33" cy="18" r="1.3"/>')+dash('M8 6 3 10l5 4')+dash('M56 6l5 4-5 4'),
   twofists:()=>H('fist',17,31,.5,'m-a')+H('fist',47,31,.5,'m-a')+H('palm',17,31,.5,'m-b')+H('palm',47,31,.5,'m-b')+`<circle class="ring" cx="32" cy="29" r="22"/>`,
   drag:()=>`<g class="m m-drag"><ellipse class="faint" cx="30" cy="27" rx="16" ry="9"/>${H('pinch',30,35,.62)}</g>`,
   stir:()=>H('palm',32,28,.78,'m-slide')+dash('M8 50q6-5 12 0t12 0 12 0 12 0','flow'),
@@ -116,13 +115,15 @@ for(const [i,rows] of WORLDS.entries()){
   const keys=i===0?['→']:i===2?['←']:['←','→']
   const en=['Next world','Previous / next world','Previous world'][i]
   const zh=['下一世界','上一世界 / 下一世界','上一世界'][i]
-  rows.push(E(0,'vsweep',i===0?'Switch world · V sign → next':i===1?'Switch world · V sign ← →':'Switch world · V sign ← previous',i===0?'切换世界 · 比耶向右滑 → 下一世界':i===1?'切换世界 · 比耶左右滑':'切换世界 · 比耶向左滑 ← 上一世界',
-    ['Make a V sign (index + middle finger) with one hand and sweep it quickly to the right across half the view.',
-     'Make a V sign (index + middle finger) and sweep quickly across half the view: right goes to the next world, left to the previous one.',
-     'Make a V sign (index + middle finger) with one hand and sweep it quickly to the left across half the view.'][i],
-    ['单手比耶（食指、中指伸直），快速向右滑约半个画面，进入下一世界。',
-     '单手比耶（食指、中指伸直），快速横滑约半个画面：向右进入下一世界，向左回到上一世界。',
-     '单手比耶（食指、中指伸直），快速向左滑约半个画面，回到上一世界。'][i]))
+  rows.push(E(0,'backhand',
+    ['Switch world · right-hand back → next','Switch world · left / right hand back','Switch world · left-hand back → previous'][i],
+    ['切换世界 · 右手露手背 → 下一世界','切换世界 · 左手 / 右手露手背','切换世界 · 左手露手背 ← 上一世界'][i],
+    ['Show the back of one open right hand to the camera and hold it for a moment to go to the next world.',
+     'Show the back of one open hand and hold it for a moment: right hand goes to the next world, left hand to the previous one.',
+     'Show the back of one open left hand to the camera and hold it for a moment to go back to the previous world.'][i],
+    ['单手五指张开，把右手手背对着镜头，稳住片刻，进入下一世界。',
+     '单手五指张开，手背对着镜头，稳住片刻：右手进入下一世界，左手回到上一世界。',
+     '单手五指张开，把左手手背对着镜头，稳住片刻，回到上一世界。'][i]))
   MS[i].push(KB(keys,en+' · bottom right',zh+' · 右下角'))
   KS[i].push(KB(keys,en,zh))
 }
