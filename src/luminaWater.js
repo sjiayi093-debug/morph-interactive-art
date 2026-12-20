@@ -123,7 +123,7 @@ export function medulla(body,uniforms,random){
       varying vec3 v;
       void main(){
         float wave=pow(.5+.5*sin(v.z*.12+v.y-2.1*uTime),3.);
-        float a=pow(max(0.,1.-abs(v.x)),1.63)*(.32+.42*wave+.29*uBeat+.15*charge+.09*uGrow);
+        float a=pow(max(0.,1.-abs(v.x)),1.63)*(.32+.42*wave+.2*uBeat+.1*charge+.03*uGrow);
         a*=smoothstep(5.,37.,v.z)*(1.-smoothstep(78.,114.,v.z));
         gl_FragColor=vec4(.77,.53,1.,1.)*a;
       }`
@@ -145,7 +145,7 @@ export function medulla(body,uniforms,random){
       float a=dot(p,p);
       float pool=.29*exp(-a*15.)+.42*exp(-a*65.)+.29*exp(-a*276.);
       pool*=1.-smoothstep(.32,.5,max(abs(q.x),abs(q.y)));
-      pool*=.74+.12*sin(uTime*1.13)+.38*uBeat+.16*uGrow+.12*uNight+.18*charge;
+      pool*=.74+.12*sin(uTime*1.13)+.26*uBeat+.05*uGrow+.12*uNight+.12*charge;
       gl_FragColor=vec4(.78,.54,1.,1.)*pool;
     }`
   }))

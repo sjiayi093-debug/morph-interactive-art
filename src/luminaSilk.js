@@ -78,7 +78,7 @@ void main(){
   c+=vec3(.53,.6,1.)*lace*(.019+.15*lip+.038*fold);
   c+=vec3(.87,.73,.76)*pow(lip,4.)*(.2+.24*light)*glints;
   c*=mix(vec3(.84,.89,1.),vec3(.93,.69,1.12),uNight)*.92;
-  c*=(.72+.43*uTide+.15*uNight+.22*uBeat+.16*charge+.1*uGrow)*(1.-smoothstep(.61,1.,u));
+  c*=(.72+.43*uTide+.15*uNight+.22*uBeat+.12*charge+.04*uGrow)*(1.-smoothstep(.61,1.,u));
   c*=.55+.45*smoothstep(0.,.5,u); // shaded just under the bell, brighter toward the tips
   gl_FragColor=vec4(c,1.);
 }`

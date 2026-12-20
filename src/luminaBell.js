@@ -132,11 +132,12 @@ void main(){
   if(inner>.5)col=(col*.38+blue*hem*.21+lilac*.059*lace)*(.24+.61*h);
   float pulse=band(h-uWave,.119)*uBeat;
   float tide=band(length(P.xz)/232.-uTideR,.18)*uTide;
-  col+=(lilac*(.23*pulse+.058*charge*rim)+blue*(.33*tide+.033*uBeat))*surface;
-  col*=vec3(.93,.96,1.)+uGrow*vec3(.21,.139,.063)+charge*vec3(.08,.117,.105);
+  col+=(lilac*(.15*pulse+.04*charge*rim)+blue*(.33*tide+.025*uBeat))*surface;
+  col*=vec3(.93,.96,1.)+uGrow*vec3(.05,.045,.07)+charge*vec3(.05,.07,.09);
   col=mix(col,col.bgr*vec3(.55,.64,1.12)+vec3(.035,.01,.13)*surface+vessel*lilac*.28,uNight*.67);
-  col+=rim*surface*vec3(.05,.058,.098)*(uNight+uGrow+charge);
-  col=col/(1.+.33*max(col-.43,vec3(0.)));
+  col+=rim*surface*vec3(.05,.058,.098)*(uNight+.35*uGrow+.6*charge);
+  // Feeding must not blow out to white: compress highlights harder as the animal grows or charges.
+  col=col/(1.+(.33+.55*uGrow+.4*charge)*max(col-.4,vec3(0.)));
   col=mix(vec3(dot(col,vec3(.3,.59,.11))),col,.82);
   {vec3 a=col*(2.51*col+.03)/(col*(2.43*col+.59)+.14);col=mix(col,clamp(a,0.,1.),.4);}
   float coverage=min(.76,max(max(col.r,col.g),col.b)*.59)*(.84+.16*thin);
