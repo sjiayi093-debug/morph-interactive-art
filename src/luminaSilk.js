@@ -13,135 +13,159 @@ export function follow(f,dt,vx,vy,K){
   f.svx+=((tx-f.sx)*K-f.svx*C)*h;f.svy+=((ty-f.sy)*K-f.svy*C)*h
   f.sx+=f.svx*h;f.sy+=f.svy*h
 }
-// Longitudinal coordinates follow a curved spine. A twisting cross section,
-// scalloped free edges and depth folds give each oral arm a real underside.
+// Suspended oral tissue. The free edges of the short lobes hang across the
+// current; longer lamellae run beneath them. Coordinates are in animal space.
 const silkVertex=`
-uniform float uTime,phase,width,lane;
+uniform float uTime,phase,width,lobe;
 uniform vec3 root,c1,c2,tip;
 uniform vec2 drag;
 varying vec2 q;
 varying vec3 normalEye;
-varying float height,body;
-vec3 veil(float u,float v){
-  float p=phase,s=1.-u,time=uTime*.68;
-  float lag=time-5.55*u;
-  vec3 spine=3.*u*s*s*c1+3.*s*u*u*c2+tip*u*u*u;
+varying float depth,strain;
+
+vec3 sheet(float u,float v){
+  float t=uTime*.72,p=phase,s=1.-u;
+  float train=1.-lobe;
+  float travel=t-u*mix(6.2,2.65,lobe);
+  float flutter=sin(travel+p)+.4*sin(2.12*travel+p*.71);
+  float swell=smoothstep(.04,.77,u);
+  float bow=smoothstep(.025,.42,u);
+  vec3 spine=3.*u*s*s*c1+3.*s*u*u*c2+u*u*u*tip;
   vec3 axis=normalize(c1*s*s+2.*(c2-c1)*s*u+(tip-c2)*u*u);
   vec3 side=normalize(vec3(-axis.y,axis.x,0.));
-  vec3 down=cross(axis,side);
-  // The three veils enter a common current, then spread out in depth.
-  // Their centre lines share a slow S-bend, so the waist stays open in motion.
-  float neck=smoothstep(.012,.205,u);
-  float fan=smoothstep(.35,.82,u);
-  float drift=sin(6.7*u-lag+.28*lane);
-  float billow=drift+.28*sin(12.3*u-.78*lag+p*.57);
-  float bend=12.*sin(11.*u-1.63)+10.*drift+fan*13.*sin(lag*1.16+p);
-  float gap=mix(8.,36.,neck)*(1.-.54*fan);
-  spine+=side*(bend*neck+lane*gap);
-  spine.xy+=drag*u*u;
-  spine.z+=u*25.*sin(p+lag);
-  float turn=.72*sin(5.1*u-lag*.73+p)+.38*cos(3.*u-lag+p*.6)+.27*sin(u*14.-time+p);
-  float ripple=sin(21.*u+v*2.1-lag+p)+.32*sin(39.*u-v*3.-lag)
-    +.13*sin(73.*u+3.*v-lag+p);
+  vec3 across=cross(axis,side);
+
+  // Wakes follow the moving root with phase delays. Nearby frills keep
+  // their shared attachment while the long arms drift into deeper water.
+  float swellPhase=(11.6+2.6*train)*u-travel+.51*p;
+  float wake=sin(swellPhase)+.39*cos(1.69*swellPhase+p);
+  spine+=side*bow*((4.5+9.8*train)*wake+flutter*(4.+6.4*train));
+  spine.z+=u*(15.+24.*train)*sin(p+travel);
+  spine.xy+=drag*u*u*(.14+.86*train);
+  vec3 tether=root+vec3(4.,40.,-1.);
+  vec3 origin=mix(tether,vec3(-4.,69.,25.),train*smoothstep(.06,.75,u));
+  origin.y+=train*u*4.*sin(1.49*uTime-.6-5.*u);
+
+  // A fan of rounded pleats spreads from a narrow throat. Extra cloth
+  // length at the wavy distal hem curls back in depth, away from the eye.
   float edge=v*v;
-  float flared=.35+.65*neck+.34*fan;
-  float taper=1.-.81*smoothstep(.53,1.,u);
-  float w=width*flared*taper*(.97+.087*billow+.058*ripple*edge);
-  float pleat=sin(v*4.8+.96*billow+p+lag*.48)+.28*sin(v*10.5+1.5*billow+p-5.*u);
-  float lip=v*edge*edge;
-  float furrow=.176*pleat+edge*(.111*ripple+.26*sin(9.*u-lag+v+p))
-    +.023*cos(16.*v+1.6*pleat+11.*u+lag);
-  float twist=turn+.26*v*ripple+.52*lip*sin(12.*u+p-lag);
-  float x=v-.096*lip*(1.+cos(26.*u-lag+v))+.034*lip*sin(58.*u+p+v-lag);
-  float c=cos(twist),b=sin(twist);
-  vec3 crossSection=side*(x*c-furrow*b)+down*(x*b+furrow*c);
-  crossSection+=axis*edge*(.081*ripple+.023*sin(53.*u+p+v-lag));
-  vec3 gather=vec3(0.,13.+3.*cos(p),11.*sin(p))*(1.-smoothstep(0.,.31,u));
-  vec3 origin=mix(root,vec3(-6.,38.,24.),smoothstep(.04,.83,u));
-  origin.y+=5.*sin(1.49*uTime-.6-5.*u)*u;
-  return origin+gather+spine+crossSection*w;
+  float frill=lobe*swell+train*edge;
+  float turn=.48*sin(6.5*u-travel+p)+.44*cos(5.2*u-travel*.62+p*.6);
+  turn*=.39+.68*train;
+  float roll=(.26+.39*lobe+.45*swell)*v+.12*sin(p+travel);
+  float flutes=v*(5.8+2.55*u)+p+.65*sin(7.*u-travel+.8*v);
+  float fold=sin(flutes)+.37*sin(2.12*flutes+p+2.4*u);
+  float fine=sin(4.2*flutes+3.*u-travel+fold);
+  float wave=sin(29.*u+3.*v-travel+p)+.38*sin(61.*u-3.*v+travel*.7);
+  float fringe=frill*(.106*fold+.022*fine+.011*sin(66.*v+7.*u+p));
+  float flare=mix(.155+.845*smoothstep(.01,.31,u),.125+.89*pow(u,.97),lobe);
+  float w=width*flare*(1.-train*.68*smoothstep(.38,1.,u))*(1.+.1*flutter+.065*wave);
+  float theta=turn+roll+.14*fold+.19*frill*wave;
+  float x=v*(1.+.074*wave*edge)-.064*v*edge*cos(flutes);
+  float z=.196*fold+.022*fine+.17*wave*edge+fringe;
+  float b=sin(theta),c=cos(theta);
+  vec3 P=side*(x*c-z*b)+across*(x*b+z*c);
+  float scallop=sin(v*5.3+travel*.78+p)+.4*sin(v*11.6+1.8*travel+fold);
+  float rollBack=smoothstep(.76,1.,u)*lobe;
+  P+=axis*(fringe+rollBack*(.28*scallop-.29*edge)+train*edge*(.085*wave+.031*fine));
+  P+=across*rollBack*(.32+.24*scallop);
+  return origin+spine+P*w;
 }
 void main(){
   q=uv;
   float u=q.x,v=q.y*2.-1.;
-  vec3 P=veil(u,v);
-  vec3 N=normalize(cross(veil(u+.00045,v)-P,veil(u,v+.002)-P));
-  normalEye=normalMatrix*N;
-  height=P.z;
-  body=width/22.;
+  vec3 P=sheet(u,v);
+  vec3 a=sheet(u+.00048,v)-P,b=sheet(u,v+.0018)-P;
+  normalEye=normalMatrix*normalize(cross(a,b));
+  depth=P.z;
+  strain=clamp(length(b)/(.0018*width),0.,2.);
   gl_Position=projectionMatrix*modelViewMatrix*vec4(P,1.);
 }`
 const silkFragment=`
-uniform float uTime,phase,uTide,uBeat,uNight,charge,uGrow;
+uniform float phase,uTime,lobe,uTide,uBeat,uNight,charge,uGrow;
 varying vec2 q;
 varying vec3 normalEye;
-varying float height,body;
-float bell(float x,float w){return exp2(-x*x/(w*w));}
+varying float depth,strain;
+float band(float x,float w){return exp2(-x*x/(w*w));}
 void main(){
-  float u=q.x,v=q.y,edge=abs(2.*v-1.),p=phase,t=uTime*.57;
+  float u=q.x,v=q.y,p=phase,t=uTime*.69;
+  float edge=abs(v*2.-1.);
   vec3 n=normalize(normalEye);
-  if(n.z<0.)n=-n;
-  float lightPath=1.-clamp(n.z,0.,1.);
-  float farSide=smoothstep(-89.,123.,height);
-  float lines=sin(7.*v+u*6.+p-t)+.28*sin(19.*v-12.*u+1.4*t);
-  float thread=v+.018*lines+.008*sin(36.*u+lines+p-t);
-  float crease=sin(37.*thread+7.*u+p)+.5*sin(58.*thread-5.*u+lines);
-  vec3 m=normalize(n+vec3(.037*crease,.032*sin(24.*u+4.*lines-t),0.));
+  if(n.z<0.) n=-n;
+  float nearSide=smoothstep(-72.,119.,depth);
+  float path=1.-clamp(n.z,0.,1.);
+  // The weave bends with the macroscopic folds. Anti-alias the fine veins
+  // on receding folds so they do not sparkle as the animal swims.
+  float grain=sin(9.*v+u*11.+p-t)+.34*sin(21.*v-13.*u+1.7*t);
+  float thread=v+.022*grain+.007*sin(29.*u+grain+p-t);
+  float pleat=sin(55.*thread+8.*u+p)+.51*sin(87.*thread-8.*u+grain);
+  float hair=pow(.5+.5*cos(138.*thread+p),10.)*(1.-smoothstep(.009,.041,fwidth(thread)));
+  vec3 m=normalize(n+vec3(.046*pleat,.037*sin(23.*u+4.*grain-t),0.));
   vec3 r=reflect(vec3(0.,0.,-1.),m);
-  float glints=.5+.5*sin(53.*u-13.*v+lines*5.-t);
-  float fine=pow(.5+.5*cos(91.*thread+p),9.)*(1.-smoothstep(.015,.046,fwidth(thread)));
-  float lip=smoothstep(.92,1.,edge);
-  float hem=bell(edge-.98,.022);
-  float fold=lightPath*lightPath;
   float key=pow(max(0.,dot(m,normalize(vec3(-.57,.67,.54)))),19.);
-  float strip=bell(r.y+.41*r.x-.42,.087);
-  float cloud=.5+.5*sin(4.*v+p+u*12.+lines);
-  vec3 veil=mix(vec3(.32,.63,.89),vec3(.68,.59,.93),.12+.55*cloud);
-  vec3 pearl=mix(vec3(.53,.78,1.),vec3(.98,.96,1.),.19+.47*glints);
-  float grain=pow(.5+.5*sin(u*134.+7.*thread+4.3*crease),7.)*pow(glints,3.);
-  float shine=strip*(.048+.09*fold)+.143*key+.115*fold*fold;
-  float loose=pow(.5+.5*sin(58.*v+8.*u+3.*lines-t),9.);
-  float weight=(.46+.54*farSide)*(.74+.26*body);
-  float thickness=(.92-.5*u)*weight;
-  float translucency=(.235+.30*lightPath+.12*cloud+.059*lip)*thickness;
-  float threadLight=pow(.5+.5*cos(49.*thread-8.*u+lines*1.17),9.);
-  float rimGlint=bell(edge-.954+.012*lines,.009)*(.45+.55*glints);
-  float silver=bell(dot(r,vec3(-.33,.79,.514))-.8,.047)*(.55+.45*cloud);
-  // Let light travel across the face of each fold, leaving its hem sheer.
-  float gleam=bell(r.x-.43*r.y+.24,.27)*(.4+.6*cloud);
-  vec3 c=veil*(.164+.103*cloud+.126*fold+.048*fine+.025*loose+.032*threadLight);
-  c+=pearl*(.087*gleam+.045*key)*(1.-.69*lip);
-  c+=pearl*(.135*rimGlint+.122*silver+.085*fold*fold)*(.53+.47*farSide);
-  c+=pearl*(shine+lip*.075+hem*.163)*(.35+.65*glints);
-  c+=vec3(.78,.88,1.)*grain*(.104+.18*lip+.085*key);
-  c*=mix(vec3(.91,.94,1.),vec3(.86,.69,1.16),uNight);
-  c*=mix(vec3(.96,.99,1.),vec3(.82,1.02,1.04),smoothstep(.1,.79,u));
-  float end=(1.-smoothstep(.54,.972,u))*(.76+.24*smoothstep(.04,.32,u));
-  float energy=.89+.28*uTide+.11*uNight+.18*uBeat+.1*charge+.07*uGrow;
-  gl_FragColor=vec4(c*weight*energy*end,translucency*end);
+  float reflection=band(r.y+.41*r.x-.42,.092);
+  float glints=.5+.5*sin(53.*u-13.*v+grain*5.-t);
+  float panel=.5+.5*sin(4.*v+p+u*12.+grain);
+  float lip=smoothstep(.84,.99,edge);
+  float fold=path*path;
+  float distal=smoothstep(.87,1.,u)*lobe;
+  float hem=band(edge-.977,.023)+lobe*band(u-.984+.004*pleat,.015);
+  float curl=band(edge-.925+.021*grain,.016)+lobe*band(u-.958+.011*pleat,.009);
+  float speck=pow(.5+.5*sin(u*199.+71.*thread+4.3*pleat),7.)*pow(glints,4.);
+  float shine=reflection*(.064+.095*fold)+.127*key+.16*fold*fold;
+  float veil=.69+.31*band(strain-.75,.94);
+  float light=(.46+.54*nearSide)*veil;
+  float fading=mix(1.-smoothstep(.58,1.,u),1.,lobe);
+  fading*=mix(.42,1.,smoothstep(.035,.31,u))*(1.-.48*pow(edge,10.));
+  float thickness=(.239+.2*path+.114*panel+.067*lip+.07*distal)*light;
+  vec3 icy=vec3(.305,.567,1.);
+  vec3 violet=vec3(.604,.435,1.);
+  vec3 dye=mix(icy,violet,.25+.37*panel+.23*(1.-u));
+  vec3 pearl=mix(vec3(.53,.76,1.),vec3(1.,.835,.72),.18+.55*glints);
+  float caustic=band(dot(r,vec3(-.33,.79,.514))-.8,.064)*(.55+.45*panel);
+  vec3 c=dye*(.117+.072*panel+.13*fold+.068*hair+.13*distal);
+  float undulation=pow(.5+.5*sin(36.*thread+7.*u+p+.6*grain),6.);
+  c+=icy*(.064+.057*reflection)*undulation;
+  float fibre=band(thread-.36-.11*sin(17.*u-t),.007);
+  c+=mix(icy,violet,panel)*(.112*fibre+.165*band(u-.23,.162))*glints;
+  c+=dye*(.25+.17*glints)*band(u-.097,.115);
+  c+=pearl*(.212*curl+.077*caustic+.072*fold*fold)*(.56+.44*nearSide);
+  c+=pearl*(shine*.82+lip*.125+hem*.36+distal*.085)*(.23+.77*glints);
+  float point=band(u-.972,.019)*band(sin(v*49.+1.51*pleat),.18);
+  c+=vec3(.99,.754,.53)*(.52*point*lobe+.083*hem*glints);
+  c+=vec3(.92,.764,.91)*speck*(.12+.54*lip+.39*distal+.16*key);
+  c*=mix(vec3(.97,.98,1.077),vec3(.86,.72,1.1),uNight);
+  float energy=.98+.26*uTide+.12*uNight+.19*uBeat+.1*charge+.14*uGrow;
+  gl_FragColor=vec4(c*energy*fading*light,thickness*fading);
 }`
 
-// Three independent ribbons, listed from back to front. Separate the tips
-// along the fan, keeping the first control handles together at the waist.
+// Two control handles and end, half-width, phase and short-lobe flag.
+// Back lamellae have long free tips. The proximal oral folds face forward.
 const trains=[
-  [-28,-155,-49,  106,-260,-78,  563,-29,-56,   18],
-  [-25,-152,25,   103,-279,34,   576,-143,41,   21],
-  [-20,-153,96,    86,-296,122,  484,-232,109,  18.5]
+  [-33,-165,-59, 146,-286,-94, 474,-313,-125, 56, 2.11,0],
+  [ 38,-138,-48, 211,-301,-82, 588, -49, -60, 46, 4.29,0],
+  [ -8,-163, 16, 166,-266, 27, 526,-196,   4, 46,  .38,0],
+  [-16,-184, 23,  95,-265, 71, 483,-233,  54, 47, 5.71,0],
+  [  7, -63, 22,  52,-110, 52,  98,-138,  47, 57, 2.85,1],
+  [ -6, -61,  7,  10,-134, 83,  38,-158,  85, 52,  .26,1],
+  [-10, -43, 27, -11, -85, 67, -22,-115, 111, 43, 5.07,1],
+  [  8, -39, 46,  31, -83, 79,  53,-109, 124, 38, 1.56,1]
 ]
 
 export function drapery(group,body,bell,uniforms,random){
   const root=new T.Vector3(),drag=new T.Vector2(),anchor=new T.Vector3()
-  const silk=new T.PlaneGeometry(1,1,198,48)
+  const silk=new T.PlaneGeometry(1,1,180,56)
+  const flounce=new T.PlaneGeometry(1,1,76,112)
   for(const [i,c] of trains.entries()){
     const mat=new T.ShaderMaterial({
-      uniforms:{...uniforms,root:{value:root},drag:{value:drag},phase:{value:.6+i*2.26},lane:{value:1-i},
+      uniforms:{...uniforms,root:{value:root},drag:{value:drag},phase:{value:c[10]},lobe:{value:c[11]},
         c1:{value:new T.Vector3(...c.slice(0,3))},c2:{value:new T.Vector3(...c.slice(3,6))},
         tip:{value:new T.Vector3(...c.slice(6,9))},width:{value:c[9]}},
       vertexShader:silkVertex,fragmentShader:silkFragment,
       transparent:true,side:T.DoubleSide,blending:T.NormalBlending,depthWrite:false,premultipliedAlpha:true
     })
     mat.forceSinglePass=true
-    const arm=new T.Mesh(silk,mat)
+    const arm=new T.Mesh(c[11]?flounce:silk,mat)
     arm.frustumCulled=false;arm.renderOrder=1.61+i*.05
     group.add(arm)
   }
@@ -150,18 +174,19 @@ export function drapery(group,body,bell,uniforms,random){
   const tentacles=[],steps=64,total=128,count=total*(steps+1)*2
   const pos=new Float32Array(count*3),data=new Float32Array(count*3),index=[]
   for(let i=0;i<total;i++){
-    const fine=i%3!==0,fringe=i<38
-    const fraction=fringe?i/38:random()
-    const theta=PI*(.805+1.347*fraction)
+    const fine=i%4!==0,fringe=i<46
+    const fraction=fringe?i/46:random()
+    const theta=PI*(.91+1.18*fraction)
     const a=fringe?Math.floor(theta/(PI*2)*bell.slices)%bell.slices:-1
     const h=fringe?fraction:random()
-    const offset=fringe?(h-.5)*2.1:(h-.5)*.44+(random()-.5)*.075
-    const length=.79+random()*.44
-    const strength=(fine?.178:.343)*(.27+1.78*random()**3)
-    tentacles.push({a,offset,ph:random()*6.28,w:fine?.64:1.12,
-      x1:fringe?-43+156*h:-67+108*h,y1:-142+38*h-random()*28,
-      x2:fringe?67+235*h:-37+244*h,y2:-378+158*h,
-      x3:length*(168+519*h),y3:length*(-381+481*h)+42*(random()-.5),
+    const offset=fringe?(h-.5)*2.1:(h-.5)*.73+(random()-.5)*.27
+    const length=.71+random()*.63
+    const strength=(fine?.33:.51)*(.32+1.31*random()**2)
+    tentacles.push({a,offset,ph:random()*6.28,w:fine?.83:1.26,
+      x1:fringe?-54+174*h:-149+251*h,y1:-123+45*h-random()*71,
+      x2:fringe?-16+244*h:-118+364*h,y2:-319+(fringe?172:127)*h,
+      x3:length*(fringe?173+372*h:120+556*h),
+      y3:length*(-354+(fringe?573:469)*h)+69*(random()-.5),
       mx:0,my:0,kx:0,ky:0,sx:0,sy:0,svx:0,svy:0})
     for(let j=0;j<=steps;j++){
       const k=(i*(steps+1)+j)*2
@@ -180,14 +205,15 @@ export function drapery(group,body,bell,uniforms,random){
     fragmentShader:`varying vec3 v;varying vec2 depth;uniform float uTime,uNight,uTide;
       void main(){
         float l=.69+.24*sin(v.x*15.-uTime*.74+v.z*107.);
-        float a=smoothstep(0.,.065,v.x)*(1.-smoothstep(.555,.986,v.x))*v.z;
-        a*=.39+.61*smoothstep(.19,.49,v.x);
-        vec3 c=mix(vec3(.38,.7,1.),vec3(.65,.61,.96),l);
+        float a=smoothstep(0.,.035,v.x)*(1.-smoothstep(.54,.997,v.x))*v.z;
+        a*=.74+.26*smoothstep(.1,.42,v.x);
+        vec3 c=mix(vec3(.26,.67,1.),vec3(.72,.55,1.),l);
         c=mix(c,vec3(.49,.81,1.),smoothstep(.29,.87,v.x)*.74);
         // Far strands (behind) are dimmer, near ones brighter; everything sinks into the deep toward the bottom.
-        float near=.32+.79*smoothstep(-122.,104.,depth.x);
-        float fog=.45+.55*smoothstep(-480.,-80.,depth.y);
-        gl_FragColor=vec4(c,a*l*near*fog*exp2(-3.75*v.y*v.y)*(.75+.64*pow(.5+.5*sin(48.*v.x-uTime*1.21+v.z*83.),5.))*(1.+uNight*.6+2.2*uTide));
+        float near=.37+.84*smoothstep(-170.,85.,depth.x);
+        float fog=.46+.54*smoothstep(-370.,-70.,depth.y);
+        float current=.81+.26*sin(9.*v.x+depth.x*.026+uTime*.32);
+        gl_FragColor=vec4(c,a*l*current*near*fog*exp2(-3.75*v.y*v.y)*(.75+.64*pow(.5+.5*sin(48.*v.x-uTime*1.21+v.z*83.),5.))*(1.+uNight*.6+2.2*uTide));
       }`
   })
   mat.forceSinglePass=true
@@ -205,7 +231,7 @@ export function drapery(group,body,bell,uniforms,random){
       dx+=f.kx+f.sx;dy+=f.ky+f.sy
       const amp=Math.min(1,Math.hypot(f.sx,f.sy)/90)
       if(f.a>=0)bell.attach(f.a,anchor)
-      else anchor.set(f.offset*132,13+12*sin(f.ph),24*cos(f.ph)).applyMatrix4(body.matrix)
+      else anchor.set(f.offset*112+7,38+13*sin(f.ph),46*cos(f.ph)).applyMatrix4(body.matrix)
       let lastX=anchor.x,lastY=anchor.y+1
       for(let j=0;j<=steps;j++){
         const u=j/steps,v=1-u,b=3*v*v*u,c=3*v*u*u,d=u*u*u
@@ -213,11 +239,11 @@ export function drapery(group,body,bell,uniforms,random){
         // through zero at the stir sample and never offsets the root.
         const lag=time*.79+f.ph-u*5.6
         const bow=.124*u*(u-38/steps)*Math.min(1,2.1*v)
-        const flex=f.a>=0?0:sin(u*PI)*7*cos(lag+7*u)
-        const x=anchor.x+flex-f.svx*bow+f.x1*b+f.x2*c+f.x3*d+f.offset*16*b+u*(17*sin(lag)+u*(f.kx+f.sx))+sin(PI*u)*6*sin(1.5*lag+f.ph)+amp*sin(PI*u)*8*sin(lag*1.3+f.ph)
-        const y=anchor.y-f.svy*bow+f.y1*b+f.y2*c+f.y3*d+u*(23*cos(lag*1.1)+8*sin(lag-6*u)+u*(f.ky+f.sy))+amp*sin(PI*u)*6*cos(lag*1.3)
+        const flex=sin(u*PI)*(f.a>=0?5:12)*cos(lag+12*u)
+        const x=anchor.x+flex-f.svx*bow+f.x1*b+f.x2*c+f.x3*d+f.offset*16*b+u*(28*sin(lag)+u*(f.kx+f.sx))+sin(PI*u)*6*sin(1.5*lag+f.ph)+amp*sin(PI*u)*8*sin(lag*1.3+f.ph)
+        const y=anchor.y-f.svy*bow+f.y1*b+f.y2*c+f.y3*d+u*(31*cos(lag*1.1)+14*sin(lag-7*u)+u*(f.ky+f.sy))+amp*sin(PI*u)*6*cos(lag*1.3)
         const z=anchor.z+u*(41*sin(lag)+14*cos(lag*1.9)+97*cos(f.ph))
-        const tx=x-lastX,ty=y-lastY,w=f.w*(1-u*.61)*(1+.19*sin(lag+u*12)+.09*cos(u*31+f.ph))/Math.sqrt(tx*tx+ty*ty+.00001)
+        const tx=x-lastX,ty=y-lastY,w=f.w*(1-u*.48)*(1+.19*sin(lag+u*12)+.09*cos(u*31+f.ph))/Math.sqrt(tx*tx+ty*ty+.00001)
         if(j===38){f.mx=x;f.my=y}
         pos[k++]=x-ty*w;pos[k++]=y+tx*w;pos[k++]=z
         pos[k++]=x+ty*w;pos[k++]=y-tx*w;pos[k++]=z
