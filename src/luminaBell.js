@@ -4,7 +4,7 @@ const {sin,cos,PI}=Math
 const slices=320, rows=72, stride=slices+1
 // Dome height above the lip; 1.3 = 30% fuller than the original flat mantle.
 // Overall width factor (1 = original); 0.97 makes the bell 3% narrower, height unchanged.
-const WIDTH=.97, HEIGHT=1.3, ARC_END=1.92, LIP_Y=102*(Math.cos(ARC_END)+.244)
+const WIDTH=.97, HEIGHT=1.339, ARC_END=1.92, LIP_Y=102*(Math.cos(ARC_END)+.244)
 const smooth=T.MathUtils.smoothstep
 const surfaceVertex=`
 uniform float inner;
