@@ -1,6 +1,6 @@
 import {MathUtils} from 'three'
 import {dive,sinkAmount} from './dive.js'
-import {silverPassage} from './silverPassage.js'
+import {silverPassage,PASSAGE} from './silverPassage.js'
 
 // One reversible clock per adjacent pair, owned by the existing render loop.
 export function passage(renderer,camera,[flower,earth,jelly]){
@@ -9,6 +9,8 @@ export function passage(renderer,camera,[flower,earth,jelly]){
   function begin(from,to){
     if(route||!Number.isInteger(to)||to<0||to>2||Math.abs(to-from)!==1)return false
     route={from,to,sea:Math.min(from,to)===1,reverse:from>to,elapsed:0}
+    // World 2 -> 1 has no landing pulse, so skip that span instead of holding still (5 s -> 4.4 s).
+    if(route.reverse&&!route.sea)route.elapsed=5*(1-PASSAGE.bounceFrom)
     return true
   }
   function frame(t,dt){
