@@ -24,7 +24,10 @@ export function handForm(h){
   const raised=reach(p[5])>.48 && (reach(p[0])>1.18 || reach(p[9])>.88)
   // Victory / V sign: index and middle up, ring and pinky folded. Used to switch worlds,
   // so it never counts as a pointing finger (no accidental string plucks).
-  const victory=a>.55 && b>.55 && c<.5 && d<.5
+  // Judged relatively so camera angle matters less: both index (a) and middle (b) clearly
+  // more extended than both ring (c) and little finger (d), and neither of the two is folded.
+  const up=Math.min(a,b),down=Math.max(c,d)
+  const victory=up>.42 && up-down>.2 && Math.abs(a-b)<.45
   const pointing=a>.56 && (b+c+d)/3<.58 && !victory
   return {amount,pointing,victory,curled:!raised&&(b+c+d)/3<.34&&a<.43,spread:Math.min(a,b,c,d)>.59&&amount>.78}
 }
