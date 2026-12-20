@@ -230,7 +230,7 @@ export function lumina(camera,sound){
         f.follow=true;count++
       }
       if(!count)return
-      gather={x:pl.x,y:pl.y,at:time}
+      gather={x:pl.x,y:pl.y,at:time,hand:focus.source==='hand'}
       sound.crystal?.('gravity',0,true)
     }
     if(!gather)return
@@ -288,6 +288,35 @@ const FOOD=9,MAX_MEALS=8,GROW_STEP=.045,GATHER_WAIT=.4,bellAt={x:-5,y:62}
   const foodPts=new T.Points(foodGeo,foodMat)
   foodPts.frustumCulled=false;foodPts.renderOrder=8
   group.add(foodPts)
+  // Gesture-only gather effect: a soft spiral of spirit motes converging on the fingertip.
+  const SPIRIT=72,spPos=new Float32Array((SPIRIT+1)*3),spAlpha=new Float32Array(SPIRIT+1),spSize=new Float32Array(SPIRIT+1),spSeed=[]
+  for(let i=0;i<SPIRIT;i++)spSeed.push({a:rand()*6.283,r:80+rand()*110,ph:rand(),sp:.9+rand()*.7,s:5+rand()*5,dir:rand()<.5?-1:1})
+  const spGeo=new T.BufferGeometry()
+  spGeo.setAttribute('position',new T.BufferAttribute(spPos,3).setUsage(T.DynamicDrawUsage))
+  spGeo.setAttribute('alpha',new T.BufferAttribute(spAlpha,1).setUsage(T.DynamicDrawUsage))
+  spGeo.setAttribute('size',new T.BufferAttribute(spSize,1).setUsage(T.DynamicDrawUsage))
+  const spirit=new T.Points(spGeo,foodMat)
+  spirit.frustumCulled=false;spirit.renderOrder=9;spirit.visible=false
+  group.add(spirit)
+  let spGlow=0,spX=0,spY=0
+  function spiritStep(dt,t){
+    const on=!!(gather&&gather.hand)
+    if(on){spX=gather.x;spY=gather.y}
+    spGlow+=((on?1:0)-spGlow)*(1-exp(-dt*(on?9:4.5)))
+    spirit.visible=spGlow>.01
+    if(!spirit.visible)return
+    for(let i=0;i<SPIRIT;i++){
+      const q=spSeed[i],u=(t*.55*q.sp+q.ph)%1,r=q.r*(1-u)**1.7+4
+      const a=q.a+q.dir*u*3.1
+      spPos[i*3]=spX+r*cos(a);spPos[i*3+1]=spY+r*sin(a)*.82;spPos[i*3+2]=62
+      spAlpha[i]=min(1,sin(u*PI)*1.25)*spGlow*.85
+      spSize[i]=q.s*(.55+.7*u)
+    }
+    // Fingertip core: a gentle breathing glow, capped so it never blows out.
+    spPos[SPIRIT*3]=spX;spPos[SPIRIT*3+1]=spY;spPos[SPIRIT*3+2]=64
+    spAlpha[SPIRIT]=spGlow*(.5+.12*sin(t*7));spSize[SPIRIT]=40+6*sin(t*5)
+    spGeo.attributes.position.needsUpdate=spGeo.attributes.alpha.needsUpdate=spGeo.attributes.size.needsUpdate=true
+  }
   const food=[]
   function respawn(f,first){
     f.x=first?-250+rand()*700:330+rand()*220;f.y=-190+rand()*340;f.vx=-(10+rand()*16);f.vy=(rand()-.5)*8
@@ -620,7 +649,7 @@ const FOOD=9,MAX_MEALS=8,GROW_STEP=.045,GATHER_WAIT=.4,bellAt={x:-5,y:62}
     for(const f of food)respawn(f,true)
     phrase=[];echoQ=[];arrivals.length=0;cursor.until=-1;flow.until=-1
     res=0;night=nightTarget=0;tideT=-1;tideGlow=0;label=''
-    silk.reset()
+    silk.reset();spGlow=0
     uniforms.uTide.value=0
     for(const tn of tentacles){tn.kx=tn.ky=0}
     for(const st of strings){st.kx=st.ky=st.sx=st.sy=st.svx=st.svy=0}
@@ -713,8 +742,9 @@ const FOOD=9,MAX_MEALS=8,GROW_STEP=.045,GATHER_WAIT=.4,bellAt={x:-5,y:62}
           f.x+=f.vx*dt+sin(t*.8+f.ph)*6*dt;f.y+=f.vy*dt+cos(t*.6+f.ph)*5*dt
         }
         if(!f.follow&&(f.x< -340||f.y< -250||f.y>235))respawn(f,false)
-        foodAlpha[i]=(.7+.3*sin(t*3+f.ph))*(1+.4*night)
-        foodSize[i]=13+3*sin(t*2.4+f.ph)
+        const lit=f.follow&&gather?.hand?spGlow:0
+        foodAlpha[i]=(.7+.3*sin(t*3+f.ph))*(1+.4*night)*(1+.55*lit)
+        foodSize[i]=(13+3*sin(t*2.4+f.ph))*(1+.3*lit)
       }else{
         f.t+=dt
         const u=min(1,f.t/.6),e=u*u*(3-2*u)
@@ -724,6 +754,7 @@ const FOOD=9,MAX_MEALS=8,GROW_STEP=.045,GATHER_WAIT=.4,bellAt={x:-5,y:62}
       }
       foodPos[i*3]=f.x;foodPos[i*3+1]=f.y;foodPos[i*3+2]=60
     }
+    spiritStep(dt,t)
     foodGeo.attributes.position.needsUpdate=true;foodGeo.attributes.alpha.needsUpdate=true;foodGeo.attributes.size.needsUpdate=true
     // Track growth with the framing pivot so the projected edge does not
     // outrun the slow return-to-home spring as the animal matures.
@@ -803,7 +834,7 @@ const FOOD=9,MAX_MEALS=8,GROW_STEP=.045,GATHER_WAIT=.4,bellAt={x:-5,y:62}
         }
       }
     },
-    dropFocus,get gathering(){return !!gather},get growth(){return gmul},
+    dropFocus,get gathering(){return !!gather},get spiritGlow(){return spGlow},get growth(){return gmul},
     sample,pinchDown,pinchMove,pinchUp,steerStart,steerMove,steerEnd,tide,toggleNight,pulse,
     blossom(v){return v<.13?toggleNight():v>.9?pulse():false},scatter(reduced,full){return full?tide():false},
     rotate(){return false},

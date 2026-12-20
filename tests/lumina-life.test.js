@@ -105,3 +105,18 @@ test('S5.7 synthetic: steering can carry the jellyfish across the whole scene, n
     step(25*40)
   }
 })
+
+test('S5.8 synthetic: hand gather shows the spirit spiral; mouse gather does not',()=>{
+  const hand=rig(),far=hand.at(380,-230)
+  hand.w.pointerMove(far,null,1,'hand')
+  hand.step(12)
+  assert.ok(hand.w.gathering)
+  hand.step(6)
+  assert.ok(hand.w.spiritGlow>.5,`glow ${hand.w.spiritGlow}`)
+  const mouse=rig()
+  mouse.w.food[0].x=208;mouse.w.food[0].y=-87
+  mouse.w.pointerMove(mouse.at(208,-87),null,1,'mouse')
+  mouse.step(14)
+  assert.ok(mouse.w.gathering)
+  assert.equal(mouse.w.spiritGlow,0)
+})
