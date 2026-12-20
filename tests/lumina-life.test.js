@@ -89,3 +89,19 @@ test('S5.5 synthetic: varied notes accelerate charge, active zoom prevents tide'
   assert.equal(w.tides,1)
   assert.equal(w.charge,0)
 })
+
+test('S5.7 synthetic: steering can carry the jellyfish across the whole scene, not a hidden box',()=>{
+  const {w,step,at}=rig()
+  for(const [dx,dy] of [[-1,0],[1,0],[0,1],[0,-1]]){
+    const bell=at(-5,62),to={x:bell.x+dx*.08,y:bell.y+dy*.08}
+    w.pinchDown({id:1,point:bell,source:'mouse'})
+    w.pinchMove({id:1,point:to,source:'mouse'})
+    step(25*14)
+    w.pinchUp({id:1})
+    const p=w.pos
+    assert.ok(Number.isFinite(p.x)&&Number.isFinite(p.y))
+    if(dx<0)assert.ok(p.x<430,`left reaches beyond old box: ${p.x}`)
+    if(dx>0)assert.ok(p.x>1010,`right reaches beyond old box: ${p.x}`)
+    step(25*40)
+  }
+})

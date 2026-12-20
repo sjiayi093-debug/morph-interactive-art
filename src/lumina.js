@@ -670,7 +670,7 @@ const FOOD=9,MAX_MEALS=8,GROW_STEP=.045,GATHER_WAIT=.4,bellAt={x:-5,y:62}
       effort+=(power-effort)*(1-exp(-dt*6))
       swim+=dt*(1.2+effort*1.5)
       const stroke=.39+.61*max(0,cos(swim))**2
-      const thrust=effort*stroke*1050/max(1,len)
+      const thrust=effort*stroke*1100/max(1,len)
       const drag=exp(-dt*(steer?3.7:1.91))
       idleAge+=dt
       const drift=clamp((idleAge-.12)*.64,0,1)
@@ -681,10 +681,11 @@ const FOOD=9,MAX_MEALS=8,GROW_STEP=.045,GATHER_WAIT=.4,bellAt={x:-5,y:62}
       const spring=steer ? .19 : 1.03
       vel.x=(vel.x+dt*(dx*thrust+(hx-gx)*spring))*drag
       vel.y=(vel.y+dt*(dy*thrust+(hy-gy)*spring))*drag
-      const limit=min(1,190/max(1,hypot(vel.x,vel.y)))
+      const limit=min(1,200/max(1,hypot(vel.x,vel.y)))
       vel.x*=limit;vel.y*=limit
-      group.position.x=clamp(gx+vel.x*dt,430,1010)
-      group.position.y=clamp(gy+vel.y*dt,-705,-320)
+      // Only the visible scene bounds limit the swim (no hidden box).
+      group.position.x=clamp(gx+vel.x*dt,camera.left+30,camera.right-30)
+      group.position.y=clamp(gy+vel.y*dt,camera.bottom+30,camera.top-30)
       turn+=(-vel.x*.00083-turn)*(1-exp(-dt*4.6))
       if(steer)addRes(.014*dt*effort)
       // Strings follow through with the same spring as the filaments (see follow in luminaSilk).
