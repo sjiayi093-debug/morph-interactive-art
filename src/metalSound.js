@@ -304,6 +304,7 @@ export function metalSound(createContext=()=>new AudioContext()) {
   }
   function depth(night){
     for(const v of swells)if(!voices.has(v))swells.delete(v)
+    return // disabled: sustained swells read as a constant hum
     if(!live()||voices.size>14)return
     // Deep-sea swells sit an octave up: no low hum is left once the harp stops.
     for(const [i,hz] of [293.66,440,440,659.25].entries()){

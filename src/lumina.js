@@ -744,10 +744,8 @@ const FOOD=9,MAX_MEALS=8,GROW_STEP=.045,GATHER_WAIT=.4,bellAt={x:-5,y:62}
     if(growthWave>=0)growthWave+=dt*.79
     radiance(t,dt,silk.root,tideT,growthWave,gather)
     depthNote-=dt
-    if(depthNote<=0&&tideT<0){
-      sound.depth?.(night)
-      depthNote=4.1+sin(t*.29)*.53
-    }
+    // No periodic depth swell: it was a constant drone under the harp.
+    if(depthNote<=0)depthNote=4.1
     group.scale.setScalar(ZK)
     uniforms.uTime.value=t
     uniforms.uBeat.value=beat
