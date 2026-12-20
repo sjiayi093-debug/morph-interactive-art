@@ -125,7 +125,7 @@ export function medulla(body,uniforms,random){
         float wave=pow(.5+.5*sin(v.z*.12+v.y-2.1*uTime),3.);
         float a=pow(max(0.,1.-abs(v.x)),1.63)*(.32+.42*wave+.2*uBeat+.1*charge+.03*uGrow);
         a*=smoothstep(5.,37.,v.z)*(1.-smoothstep(78.,114.,v.z));
-        gl_FragColor=vec4(.77,.53,1.,1.)*a;
+        gl_FragColor=vec4(.68,.54,1.,1.)*a*.5; // calmer centre veins
       }`
   }))
   veins.material.forceSinglePass=true
@@ -143,10 +143,10 @@ export function medulla(body,uniforms,random){
       p.y*=.76;
       p.x*=1.08+.15*cos(12.*p.y+uTime*.77);
       float a=dot(p,p);
-      float pool=.29*exp(-a*15.)+.42*exp(-a*65.)+.29*exp(-a*276.);
+      float pool=.4*exp(-a*15.)+.36*exp(-a*65.)+.14*exp(-a*276.);
       pool*=1.-smoothstep(.32,.5,max(abs(q.x),abs(q.y)));
       pool*=.74+.12*sin(uTime*1.13)+.26*uBeat+.05*uGrow+.12*uNight+.12*charge;
-      gl_FragColor=vec4(.78,.54,1.,1.)*pool;
+      gl_FragColor=vec4(.7,.55,1.,1.)*pool*.5; // softer, wider-feeling core glow
     }`
   }))
   glow.position.set(11,49,0)
