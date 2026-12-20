@@ -3,22 +3,23 @@ export class Wave {
   constructor(){this.path=[];this.until=0}
   clear(){this.path.length=0}
   sample(hand,now){
-    if(!hand.form?.spread || hand.gap<.56 || now<this.until){this.clear();return false}
+    if(!hand.form?.spread || hand.gap<.5 || now<this.until){this.clear();return false}
     const path=this.path,last=path.at(-1)
-    if(last&&(last.id!==hand.id||now-last.t>105))this.clear()
+    if(last&&(last.id!==hand.id||now-last.t>130))this.clear()
     path.push({id:hand.id,t:now,x:hand.center.x,y:hand.center.y,a:hand.angle})
-    while(now-path[0].t>420)path.shift()
+    while(now-path[0].t>340)path.shift()
     // Idle time before a sweep should not lower the measured speed.
-    while(path.length>5 && Math.abs(path[1].x-path[0].x)<.008)path.shift()
+    while(path.length>3 && Math.abs(path[1].x-path[0].x)<.006)path.shift()
     const first=path[0],ms=now-first.t,dx=Math.abs(first.x-hand.center.x)
-    if(path.length<5||ms<145||dx<.31||dx*1000/ms<1.06)return false
+    // Short, quick sweeps count: ~25% of the view in ~100 ms is enough.
+    if(path.length<3||ms<75||dx<.25||dx*1000/ms<.85)return false
     let walk=0
     for(let i=1;i<path.length;i++){
       const p=path[i],da=p.a-first.a
-      if(Math.abs(p.y-first.y)>.125||Math.abs(Math.atan2(Math.sin(da),Math.cos(da)))>.38)return false
+      if(Math.abs(p.y-first.y)>.17||Math.abs(Math.atan2(Math.sin(da),Math.cos(da)))>.48)return false
       walk+=Math.abs(p.x-path[i-1].x)
     }
-    if(dx<.89*walk)return false
+    if(dx<.88*walk)return false
     this.clear()
     this.until=now+5000
     return true
