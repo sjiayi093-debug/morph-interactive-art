@@ -40,3 +40,9 @@
 - 本人提供的 `MORPH-S4-Gaia.png`（`~/Downloads/MORPH-S4-Gaia.png`）为视觉方向参考，只用于查看造型、材质、光影与构图并做实机对照；未复制进产品或仓库，未主张再分发授权。
 - 大陆轮廓与浮雕使用 **Natural Earth** 1:50m land 公有领域数据（[Natural Earth](https://www.naturalearthdata.com/)；数据仓库 `https://github.com/nvkelso/natural-earth-vector` 的 `geojson/ne_50m_land.geojson`；[Terms of Use](https://www.naturalearthdata.com/about/terms-of-use/)：public domain，无需署名，本处仍记录来源）。由本地脚本 `tools/gaia-land.mjs` 仅离线读取 GeoJSON 数值坐标，生成 `public/gaia-relief.png`（3072×1536，仅含高度/坡度/轮廓的数值位移通道 R/G/B，不是卫星图、不存 albedo/颜色）；原始 GeoJSON 不随项目分发。运行时只加载该自生成数值贴图。
 - 水晶球体、三角碎片解构着色器、内部云纹/光丝、内核晶体（`gaiaCrystal.js`）、星环/节点/引力晶体、极光丝带/能量脉冲/星际连线（`gaiaPaths.js`）、昼夜着色器（`gaiaOcean.js`/`gaiaSky.js`）、握拳/双手握拳判定（`gaiaHolds.js`）及 Gaia 水晶和声均在本项目内程序化实现；无新增 npm 依赖、图像素材、模型、音频采样或付费服务。截图 `docs/s4/*` 均为本项目 Chrome 实际渲染画面，未使用参考图冒充。
+
+## S4 Gaia 极光音效 · 2026-12-20
+
+- `public/audio/gaia/aurora_bells.m4a`：截取自 Freesound 声音 #855554「Aurora – Generative Bell Soundscape by Campana」，上传者 bassimat，许可 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)（页面 https://freesound.org/s/855554/ ，2026-12-20 核对）。所用为站点公开 hq 预览 MP3，经本地截取 5–45 秒、交叉淡化成循环、归一化并编码为 AAC。哈希见 `docs/s4/aurora-sound/bells-v2/sha256.txt`。CC0 无需署名，此处仍记录来源。
+- 已弃用的 VCSL（Versilian Community Sample Library，CC0）竖琴与钟琴采样仅留档于 `docs/s4/aurora-sound/harp-v1-retired/`，不再随产品分发。
+- 其余 8 段试听候选（Freesound #460416、854861、697041、342599、636873、242773、867567、256251，均核对为 CC0）只下载到会话临时目录试听，未进入仓库。

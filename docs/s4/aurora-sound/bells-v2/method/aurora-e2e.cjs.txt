@@ -1,0 +1,84 @@
+const {chromium}=require(process.env.HOME+'/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright')
+const fs=require('node:fs'),assert=require('node:assert/strict')
+;(async()=>{
+const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-gpu','--autoplay-policy=no-user-gesture-required']})
+try{
+const page=await browser.newPage({viewport:{width:1440,height:810}})
+await page.addInitScript(()=>{
+ const log=window.__audioProbe={srcStarts:0,srcStops:0,osc:0,analyser:null,ctx:null}
+ const P=AudioContext.prototype
+ const oc=P.createDynamicsCompressor
+ P.createDynamicsCompressor=function(){const c=oc.call(this);log.ctx=this;const a=this.createAnalyser();a.fftSize=2048;c.connect(a);log.analyser=a;return c}
+ const oo=P.createOscillator
+ P.createOscillator=function(){log.osc++;return oo.call(this)}
+ const ob=P.createBufferSource
+ P.createBufferSource=function(){const s=ob.call(this);const st=s.start.bind(s);s.start=(...a)=>{log.srcStarts++;return st(...a)};const sp=s.stop.bind(s);s.stop=(...a)=>{log.srcStops++;return sp(...a)};return s}
+})
+const errors=[],warnings=[];page.on('pageerror',e=>errors.push(String(e)));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());if(m.type()==='warning')warnings.push(m.text())})
+await page.goto('http://127.0.0.1:5173/?inspect');await page.waitForFunction(()=>!!__couture);await page.waitForTimeout(500)
+await page.click('#right');await page.waitForTimeout(500)
+// enable sound via real UI button (user gesture)
+await page.click('.sound');await page.waitForTimeout(900)
+const enabled=await page.evaluate(()=>({enabled:__couture.audio.enabled,ctx:__audioProbe.ctx?.state,analyser:!!__audioProbe.analyser}))
+const hand=await page.evaluate(async()=>{
+ const {input,world}=__couture;const wait=ms=>new Promise(r=>setTimeout(r,ms))
+ function sample(x=.5,y=.45,amount=1){const p=Array.from({length:21},()=>({x:1-x,y:y+.12,z:0}))
+  for(let j=0;j<4;j++){const m=5+j*4;for(let i=0;i<4;i++){const f=i/3;p[m+i]={x:1-x+.038*(j-1),y:y-(i===1?.042:i===2?.087*amount:i===3?.2*amount-.058:0),z:-f*(1-amount)*.036}}}
+  p[4]={x:1-x-.136,y:y+.015,z:0};p[0].y=y+.12;return p}
+ function pointing(x,y){const hand=sample(x-.038,y+.142,0),s=sample(x-.038,y+.142,1);for(let i=5;i<=8;i++)hand[i]=s[i];hand[4]={...hand[8],x:hand[8].x-.114};return hand}
+ const probe=window.__audioProbe,an=probe.analyser,buf=new Float32Array(an.fftSize)
+ const measure=()=>{an.getFloatTimeDomainData(buf);let pk=0,sum=0;for(const v of buf){const a=Math.abs(v);if(a>pk)pk=a;sum+=v*v}return {peak:+pk.toFixed(5),rms:+Math.sqrt(sum/buf.length).toFixed(5)}}
+ const surf=[[.645,.565],[.685,.585]].map(p=>!!world.surface({x:p[0],y:p[1]}))
+ const s0=probe.srcStarts,o0=probe.osc
+ let clock=performance.now()
+ const feed=(x,y)=>{clock+=34;input.frame({landmarks:[pointing(x,y)]},clock,640,480)}
+ let hits=0,peakMax=0,rmsMax=0
+ for(let i=0;i<30;i++){
+  feed(.645+i*.0016,.565+i*.0007)
+  await wait(36)
+  if(i>4){const m=measure();if(m.peak>peakMax)peakMax=m.peak;if(m.rms>rmsMax)rmsMax=m.rms;if(m.rms>.0005)hits++}
+ }
+ const during={hits,peakMax:+peakMax.toFixed(5),rmsMax:+rmsMax.toFixed(5),srcStarts:probe.srcStarts-s0,osc:probe.osc-o0,trail:world.paths.trail.count}
+ // hold finger still at last point: sound should fade
+ for(let i=0;i<14;i++){feed(.645+29*.0016,.565+29*.0007);await wait(36)}
+ const still=measure()
+ // brief loss fully fades
+ input.frame({landmarks:[]},clock+34,640,480);await wait(2800)
+ const gone=measure()
+ return {surf,during,still,gone}
+})
+// mouse glide over the globe now drives the same bell loop, then fades when resting
+const meas=()=>page.evaluate(()=>{const an=__audioProbe.analyser,b=new Float32Array(an.fftSize);an.getFloatTimeDomainData(b);let pk=0,s=0;for(const v of b){pk=Math.max(pk,Math.abs(v));s+=v*v}return {peak:+pk.toFixed(5),rms:+Math.sqrt(s/b.length).toFixed(5)}})
+const beforeMouse=await page.evaluate(()=>({starts:__audioProbe.srcStarts,osc:__audioProbe.osc}))
+await page.evaluate(()=>{__couture.input.resetHands('reset')});await page.waitForTimeout(250)
+let mousePeak=0
+await page.evaluate(()=>{const w=__couture.world,o=w.point;window.__pts=[];w.point=d=>{__pts.push([d.source,+d.point.x.toFixed(3),!!w.surface(d.point)]);return o(d)}})
+await page.mouse.move(820,420)
+for(let i=1;i<=40;i++){await page.mouse.move(820+i*5,420+i*2.2);await page.waitForTimeout(30);if(i>12)mousePeak=Math.max(mousePeak,(await meas()).peak)}
+const afterMouse=await page.evaluate(()=>({starts:__audioProbe.srcStarts,osc:__audioProbe.osc,trail:__couture.world.paths.trail.count}))
+afterMouse.peakMax=mousePeak;afterMouse.dbg=await page.evaluate(()=>({n:__pts.length,first:__pts[0],hands:__couture.input.hands?.length}))
+await page.waitForTimeout(3000);afterMouse.rested=await meas()
+// other sounds still use synthesis (crystal pulse via surface click)
+await page.evaluate(()=>{__couture.input.resetHands('reset')});await page.waitForTimeout(250)
+const beforePulse=await page.evaluate(()=>({osc:__audioProbe.osc,starts:__audioProbe.srcStarts}))
+await page.mouse.click(600,430);await page.waitForTimeout(250)
+const afterPulse=await page.evaluate(()=>({osc:__audioProbe.osc,starts:__audioProbe.srcStarts}))
+const res={enabled,hand,beforeMouse,afterMouse,beforePulse,afterPulse,errors,warnings}
+console.log(JSON.stringify(res,null,1))
+assert.equal(enabled.enabled,true);assert.equal(enabled.ctx,'running');assert.ok(enabled.analyser)
+assert.deepEqual(hand.surf,[true,true])
+assert.equal(hand.during.srcStarts,1,'finger slide drives one looping bell source')
+assert.equal(hand.during.osc,0,'aurora uses samples, not synthetic oscillators')
+assert.ok(hand.during.peakMax>.001,'aurora sound audible')
+assert.ok(hand.gone.rms<.0005,'sound fades to silence after finger leaves')
+assert.ok(afterMouse.starts-beforeMouse.starts>=1,'mouse glide starts the bell loop')
+assert.equal(afterMouse.osc,beforeMouse.osc,'mouse glide uses the sample, no oscillators')
+assert.ok(afterMouse.peakMax>.001,'mouse glide audible, peak '+afterMouse.peakMax)
+assert.ok(afterMouse.rested.rms<.0005,'resting mouse fades to silence')
+assert.ok(afterPulse.osc>beforePulse.osc,'existing Gaia pulse sound still uses synth and works')
+assert.equal(afterPulse.starts,beforePulse.starts,'pulse does not use aurora samples')
+assert.deepEqual(errors,[]);assert.deepEqual(warnings,[])
+fs.writeFileSync(process.argv[2],JSON.stringify(res,null,1))
+console.log('E2E PASS')
+}finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

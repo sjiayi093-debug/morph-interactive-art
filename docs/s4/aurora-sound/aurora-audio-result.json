@@ -1,0 +1,121 @@
+{
+ "enabled": true,
+ "fetches": [
+  "/audio/gaia/harp_d4.wav",
+  "/audio/gaia/harp_a4.wav",
+  "/audio/gaia/harp_e5.wav",
+  "/audio/gaia/harp_b5.wav",
+  "/audio/gaia/harp_d6.wav",
+  "/audio/gaia/harp_a6.wav",
+  "/audio/gaia/glock_c6.wav",
+  "/audio/gaia/glock_g6.wav",
+  "/audio/gaia/glock_c7.wav"
+ ],
+ "afterToggle": {
+  "osc": 0,
+  "buf": 0,
+  "starts": 0,
+  "stops": 0
+ },
+ "during": {
+  "peak": 0.00997,
+  "rms": 0.00393,
+  "max": 0.03351,
+  "trace": [
+   [
+    3,
+    {
+     "peak": 0.00448,
+     "rms": 0.00223
+    }
+   ],
+   [
+    7,
+    {
+     "peak": 0.01582,
+     "rms": 0.00474
+    }
+   ],
+   [
+    11,
+    {
+     "peak": 0.00962,
+     "rms": 0.00461
+    }
+   ],
+   [
+    15,
+    {
+     "peak": 0.01871,
+     "rms": 0.00695
+    }
+   ],
+   [
+    19,
+    {
+     "peak": 0.02282,
+     "rms": 0.01046
+    }
+   ],
+   [
+    23,
+    {
+     "peak": 0.03351,
+     "rms": 0.00978
+    }
+   ],
+   [
+    27,
+    {
+     "peak": 0.00997,
+     "rms": 0.00393
+    }
+   ]
+  ]
+ },
+ "afterGlide": {
+  "osc": 0,
+  "buf": 6,
+  "starts": 6,
+  "stops": 6
+ },
+ "stopsAt": [
+  {
+   "peak": 0.00997,
+   "rms": 0.00393
+  },
+  {
+   "peak": 0.00243,
+   "rms": 0.00079
+  },
+  {
+   "peak": 0.0002,
+   "rms": 0.00007
+  },
+  {
+   "peak": 0.00001,
+   "rms": 0
+  },
+  {
+   "peak": 0,
+   "rms": 0
+  }
+ ],
+ "off": false,
+ "beforeMute": {
+  "osc": 0,
+  "buf": 6,
+  "starts": 6,
+  "stops": 12
+ },
+ "afterMute": {
+  "osc": 0,
+  "buf": 6,
+  "starts": 6,
+  "stops": 12
+ },
+ "sampleRate": 48000,
+ "state": "running",
+ "errors": [],
+ "warnings": []
+}

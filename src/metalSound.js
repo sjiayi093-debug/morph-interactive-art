@@ -23,6 +23,33 @@ export function metalSound(createContext=()=>new AudioContext()) {
     }
     return b
   }
+  // Gaia aurora: one seamless 40 s loop cut from the CC0 Freesound sound
+  // "Aurora - Generative Bell Soundscape" (#855554, bassimat). It swells in
+  // while the finger or mouse glides across the globe and breathes out after.
+  const auroraFile='aurora_bells.m4a'
+  const AURORA_LEVEL=.16 // overall loudness of the glide layer; lower = quieter
+  let samples=null,sampleLoad=null,auroraVoice=null,auroraOffset=0
+  function loadSamples(){
+    if(samples)return Promise.resolve(samples)
+    if(sampleLoad)return sampleLoad
+    if(!ctx||typeof fetch!=='function'||typeof ctx.decodeAudioData!=='function'){samples={bells:null};return Promise.resolve(samples)}
+    const url=(import.meta.env?.BASE_URL||'/')+'audio/gaia/'+auroraFile
+    sampleLoad=(async()=>{
+      let bells=null
+      try{
+        const r=await fetch(url)
+        if(!r.ok)throw Error('http')
+        const data=await r.arrayBuffer()
+        try{
+          const decoded=ctx.decodeAudioData(data)
+          bells=decoded&&typeof decoded.then==='function'?await decoded:await new Promise((ok,no)=>ctx.decodeAudioData(data,ok,no))
+        }catch{bells=await new Promise((ok,no)=>ctx.decodeAudioData(data,ok,no)).catch(()=>null)}
+      }catch{bells=null}
+      samples={bells}
+      return samples
+    })()
+    return sampleLoad
+  }
   function init(){
     ctx=createContext()
     const limiter=ctx.createDynamicsCompressor()
@@ -58,7 +85,75 @@ export function metalSound(createContext=()=>new AudioContext()) {
     osc.start(at)
     return v
   }
+  // Fade the glide layer out. A gentle release by default; fast on mute/reset.
+  function stopAurora(fast=false){
+    const v=auroraVoice
+    if(!v||!ctx)return
+    auroraVoice=null
+    const t=now()
+    try{
+      if(v.src.buffer&&v.src.buffer.duration)auroraOffset=(v.offset+(t-v.t0))%v.src.buffer.duration
+      v.g.gain.cancelAndHoldAtTime(t)
+      v.g.gain.setTargetAtTime(0,t,fast?.015:.45)
+      v.stopAt=t+(fast?.12:2.6)
+      v.src.stop(v.stopAt)
+    }catch{}
+  }
+  function startAurora(pan){
+    const t=now(),g=ctx.createGain(),p=ctx.createStereoPanner(),f=ctx.createBiquadFilter()
+    f.type='lowpass';f.frequency.value=1500;f.Q.value=.3
+    g.gain.value=0
+    if(p.pan)p.pan.value=pan
+    let src,offset=0
+    const buf=samples?.bells
+    if(buf){
+      src=ctx.createBufferSource()
+      src.buffer=buf
+      src.loop=true
+      // Small margins skip any AAC priming silence at the loop seam.
+      const d=buf.duration||40
+      src.loopStart=Math.min(.06,d*.01);src.loopEnd=Math.max(src.loopStart+1,d-.06)
+      offset=auroraOffset>=src.loopStart&&auroraOffset<src.loopEnd?auroraOffset:src.loopStart
+      src.connect(f)
+      src.start(t,offset)
+    }else{
+      // Fallback when the file cannot load: a quiet, soft open-fifth pad.
+      src=ctx.createOscillator()
+      src.type='sine'
+      src.frequency.value=293.66
+      const fifth=ctx.createOscillator(),fg=ctx.createGain()
+      fifth.type='sine';fifth.frequency.value=440;fg.gain.value=.5
+      fifth.connect(fg).connect(f)
+      src.connect(f)
+      src.start(t);fifth.start(t)
+      const stop=src.stop.bind(src)
+      src.stop=at=>{stop(at);try{fifth.stop(at)}catch{}}
+      src.onended=()=>{try{fifth.disconnect();fg.disconnect()}catch{}}
+    }
+    f.connect(g).connect(p).connect(actions)
+    const v={src,g,p,f,t0:t,offset,stopAt:0}
+    const end=src.onended
+    src.onended=()=>{end?.();try{src.disconnect();f.disconnect();g.disconnect();p.disconnect()}catch{}}
+    return v
+  }
+  // Gaia aurora glide. Speed is the pointer's normalized screen travel per
+  // second; it sets how much the bells swell and how bright they are.
+  function aurora(speed=0,pan=0){
+    if(!live()||!(speed>0)){stopAurora();return}
+    const s=Math.max(.1,Math.min(1.25,speed)),t=now()
+    pan=Math.max(-.6,Math.min(.6,pan*.6))
+    if(!auroraVoice)auroraVoice=startAurora(pan)
+    const v=auroraVoice,level=AURORA_LEVEL*(samples?.bells?1:.35)*(.55+.45*Math.min(1,s))
+    try{
+      v.g.gain.cancelAndHoldAtTime(t)
+      v.g.gain.setTargetAtTime(level,t,.32)
+      v.f.frequency.cancelAndHoldAtTime(t)
+      v.f.frequency.setTargetAtTime(1500+1100*Math.min(1,s),t,.4)
+      if(v.p.pan){v.p.pan.cancelAndHoldAtTime(t);v.p.pan.setTargetAtTime(pan,t,.5)}
+    }catch{}
+  }
   function quiet(){
+    stopAurora(true)
     active.clear()
     for(const v of voices){
       soften(v.g,0,.012)
@@ -67,11 +162,12 @@ export function metalSound(createContext=()=>new AudioContext()) {
   }
   async function toggle(){
     if(pending)return enabled
-    if(!ctx)init()
+    if(!ctx){init();loadSamples()}
     pending=true
     try{
       if(!enabled && ctx.state!=='running')await ctx.resume()
       enabled=!enabled && ctx.state==='running'
+      if(enabled)await Promise.race([loadSamples(),new Promise(r=>setTimeout(r,900))])
       if(!enabled)quiet()
       soften(master.gain,enabled?.31:0,enabled?.12:.012)
       return enabled
@@ -223,5 +319,5 @@ export function metalSound(createContext=()=>new AudioContext()) {
     paused=false
     if(enabled)soften(master.gain,.31,.17)
   }
-  return {toggle,crystal,strike,release,tension,space,cue,pluck,burst,tier,silence,resume,get enabled(){return enabled}}
+  return {toggle,aurora,crystal,strike,release,tension,space,cue,pluck,burst,tier,silence,resume,get enabled(){return enabled}}
 }

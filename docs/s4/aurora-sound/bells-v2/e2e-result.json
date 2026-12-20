@@ -1,0 +1,62 @@
+{
+ "enabled": {
+  "enabled": true,
+  "ctx": "running",
+  "analyser": true
+ },
+ "hand": {
+  "surf": [
+   true,
+   true
+  ],
+  "during": {
+   "hits": 25,
+   "peakMax": 0.00856,
+   "rmsMax": 0.00333,
+   "srcStarts": 1,
+   "osc": 0,
+   "trail": 30
+  },
+  "still": {
+   "peak": 0.00259,
+   "rms": 0.00106
+  },
+  "gone": {
+   "peak": 0,
+   "rms": 0
+  }
+ },
+ "beforeMouse": {
+  "starts": 1,
+  "osc": 0
+ },
+ "afterMouse": {
+  "starts": 2,
+  "osc": 0,
+  "trail": 95,
+  "peakMax": 0.01108,
+  "dbg": {
+   "n": 41,
+   "first": [
+    "mouse",
+    0.569,
+    true
+   ],
+   "hands": 0
+  },
+  "rested": {
+   "peak": 0,
+   "rms": 0
+  }
+ },
+ "beforePulse": {
+  "osc": 0,
+  "starts": 2
+ },
+ "afterPulse": {
+  "osc": 3,
+  "starts": 2
+ },
+ "errors": [],
+ "warnings": []
+}

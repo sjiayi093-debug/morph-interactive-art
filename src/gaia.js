@@ -82,14 +82,35 @@ export function gaia(camera,sound){
     v.z=Math.sqrt(rr)
     return v.normalize().applyQuaternion(inverse.copy(orbit.quaternion).invert())
   }
+  // Aurora audio for a pointing finger or a gliding mouse: pointer speed and pan
+  // drive the looped bell layer; every way of leaving the surface fades it out.
+  let auroraSound=null
+  function stopAuroraSound(){
+    if(auroraSound===null)return
+    auroraSound=null
+    sound.aurora?.(0)
+  }
+  function auroraSlide(d){
+    const p=d.point,t=performance.now()/1000
+    if(auroraSound&&auroraSound.id===d.id){
+      const dt=t-auroraSound.t,dx=p.x-auroraSound.x,dy=p.y-auroraSound.y,dist=Math.hypot(dx,dy)
+      if(dt>0.004&&dt<0.24){
+        const speed=dist/dt
+        if(dist>=.0011&&speed>=.02)sound.aurora?.(Math.max(.1,Math.min(1.25,speed*.75)),Math.max(-.9,Math.min(.9,p.x*1.8-.9)))
+        else sound.aurora?.(0)
+      }else if(dt>=.24)sound.aurora?.(0)
+    }
+    auroraSound={id:d.id,x:p.x,y:p.y,t}
+  }
   function point(d){
-    if(busy||owner||intent==='ZOOM'||d.source==='touch')return
-    if(d.source==='hand'&&(!d.hand?.form?.pointing||d.hand.pinched))return
+    if(busy||owner||intent==='ZOOM'||d.source==='touch'){stopAuroraSound();return}
+    if(d.source==='hand'&&(!d.hand?.form?.pointing||d.hand.pinched)){stopAuroraSound();return}
     if(d.source==='hand')freeze()
     const previous=hovered
     hovered=space.aim(screen(d.point),radius())
     hoverUntil=now+.24
     if(hovered){
+      stopAuroraSound()
       if(hovered==='gravity'&&previous!==hovered)sound.crystal?.('gravity',d.point.x-.5)
       signal(hovered,.48)
       return
@@ -100,10 +121,13 @@ export function gaia(camera,sound){
       paths.localUp.set(0,1,0).applyQuaternion(inverse)
       paths.trail.add(hit,now)
       signal('aurora',.45)
-    }
+      if(d.source==='hand'||d.source==='mouse')auroraSlide(d)
+      else stopAuroraSound()
+    }else stopAuroraSound()
   }
   function press(d){
     if(busy||owner||intent==='ZOOM')return
+    stopAuroraSound()
     freeze()
     const hit=surface(d.point)
     owner={stamp:performance.now(),id:d.id,source:d.source,at:now,start:d.point,last:d.point,hit:hit?.clone(),moved:false}
@@ -129,7 +153,7 @@ export function gaia(camera,sound){
       signal(paths.tap(o.hit,now,(o.start.x-.5)*1.5))
     }
   }
-  function cancel(){owner=null;gate.reset();space.aim(null);hovered='';paths.trail.end();freeze()}
+  function cancel(){stopAuroraSound();owner=null;gate.reset();space.aim(null);hovered='';paths.trail.end();freeze()}
   let intent='IDLE',busy=false
   let zoom=1,scale=1,handZoom=false
   let quiet=1.5,rate=0,prev=0
@@ -162,6 +186,7 @@ export function gaia(camera,sound){
   function freeze(){ball.stop();scale=zoom;pause()}
   function setIntent(next){
     if(next===intent)return
+    if(next!=='AIMING')stopAuroraSound()
     if(intent==='AIMING')paths.trail.end()
     freeze()
     intent=next
@@ -184,6 +209,7 @@ export function gaia(camera,sound){
   }
   function update(t,dt){
     if(!busy)now+=dt
+    if(auroraSound&&performance.now()/1000-auroraSound.t>.16)stopAuroraSound()
     layers.uniforms.clock.value=now
     paths.update(now)
     const spin=pose(dt,t-prev)

@@ -1,0 +1,78 @@
+{
+ "enabled": true,
+ "fetches": [
+  "/audio/gaia/aurora_bells.m4a"
+ ],
+ "bufferDuration": 40,
+ "loop": true,
+ "afterToggle": {
+  "osc": 0,
+  "buf": 0,
+  "starts": 0,
+  "stops": 0
+ },
+ "slow": {
+  "peakMax": 0.01301,
+  "rmsAvg": 0.00314
+ },
+ "fast": {
+  "peakMax": 0.01349,
+  "rmsAvg": 0.00319
+ },
+ "afterGlide": {
+  "osc": 0,
+  "buf": 1,
+  "starts": 1,
+  "stops": 0
+ },
+ "fade": [
+  {
+   "peak": 0.00675,
+   "rms": 0.00238
+  },
+  {
+   "peak": 0.00398,
+   "rms": 0.00151
+  },
+  {
+   "peak": 0.00139,
+   "rms": 0.00054
+  },
+  {
+   "peak": 0.0003,
+   "rms": 0.00012
+  },
+  {
+   "peak": 0,
+   "rms": 0
+  }
+ ],
+ "afterFade": {
+  "osc": 0,
+  "buf": 1,
+  "starts": 1,
+  "stops": 1
+ },
+ "restart": {
+  "osc": 0,
+  "buf": 2,
+  "starts": 2,
+  "stops": 1
+ },
+ "off": false,
+ "beforeMute": {
+  "osc": 0,
+  "buf": 2,
+  "starts": 2,
+  "stops": 2
+ },
+ "afterMute": {
+  "osc": 0,
+  "buf": 2,
+  "starts": 2,
+  "stops": 2
+ },
+ "state": "running",
+ "errors": [],
+ "warnings": []
+}
