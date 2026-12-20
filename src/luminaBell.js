@@ -12,7 +12,7 @@ void main(){
   vec3 p=position;
   // A lining that nearly meets the turned lip, with a wider cavity above it.
   float seam=1.-smoothstep(.87,1.,uv.y);
-  p-=normal*inner*(1.3+seam*(6.+3.*sin(uv.x*31.416+uv.y*6.)));
+  p-=normal*inner*(2.4+seam*(9.+3.*sin(uv.x*31.416+uv.y*6.)));
   p.y-=inner*seam*5.;
   P=p;
   N=normalize(normalMatrix*normal);
@@ -76,7 +76,7 @@ void main(){
   col+=blue*(.059+.058*scatter)*edge;
   col+=mix(blue,vec3(.96,.84,.82),.68+.17*ripple)*(hem*.33+glint*.47*gleam);
   vec3 pearly=mix(vec3(.69,.78,1.),vec3(1.,.94,.95),gleam)+.29*(film-.5);
-  col+=pearly*(fres*.115+light*(.096+.187*gleam)+.046*refractLine);
+  col+=pearly*(fres*.115+light*(.071+.135*gleam)+.046*refractLine);
   col+=vec3(1.,.78,.51)*(bead*.48+.36*glint*gleam*gleam);
   col+=film*edge*(.064*lip+.075*light);
   // A broken silver highlight catches the lifted shoulder and the rolled lip.
@@ -92,7 +92,7 @@ void main(){
   float gloss=(.09+.91*flash)*band(h-.867-.028*roll,.092)*(.4+.6*gleam);
   float cap=band(h-.32-.068*roll,.034)*topKey*pow(scatter,4.);
   vec3 sun=mix(vec3(.74,.83,1.),vec3(1.,.93,.82),.36+.3*roll);
-  col+=sun*(soft+.35*cap+.43*crestLight*(sideKey+topKey)*(.16+.84*scatter));
+  col+=sun*(soft*.66+.27*cap+.43*crestLight*(sideKey+topKey)*(.16+.84*scatter));
   col+=mix(blue,sun,flash)*gloss*.49+film*.09*(gloss+soft);
   // Thin caustics break into points as the lower membrane turns away.
   float grooves=band(sin(72.*phi+2.*ripple+.66*sin(h*17.)),.135);
@@ -109,7 +109,10 @@ void main(){
   float pulse=band(h-uWave,.119)*uBeat;
   float tide=band(length(P.xz)/232.-uTideR,.18)*uTide;
   col+=(lilac*(.23*pulse+.058*charge*rim)+blue*(.33*tide+.033*uBeat))*surface;
-  col*=1.+uNight*.23+.136*uGrow;
+  col*=vec3(.93,.96,1.)+uGrow*vec3(.21,.139,.063)+charge*vec3(.08,.117,.105);
+  col=mix(col,col.bgr*vec3(.55,.64,1.12)+vec3(.035,.01,.13)*surface+vessel*lilac*.28,uNight*.67);
+  col+=rim*surface*vec3(.05,.058,.098)*(uNight+uGrow+charge);
+  col=col/(1.+.33*max(col-.43,vec3(0.)));
   float coverage=min(.76,max(max(col.r,col.g),col.b)*.59);
   gl_FragColor=vec4(col,coverage);
 }`

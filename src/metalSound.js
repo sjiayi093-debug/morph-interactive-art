@@ -293,6 +293,28 @@ export function metalSound(createContext=()=>new AudioContext()) {
     }
   }
   // Kept for existing world callers; there is no continuous ambience any more.
+  // Sparse, overlapping swells. They share the master mute and limiter.
+  const swells=new Set()
+  function endDepth(){
+    for(const v of swells){
+      if(voices.has(v)){soften(v.g,0,.055);v.osc.stop(now()+.31)}
+    }
+    swells.clear()
+  }
+  function depth(night){
+    for(const v of swells)if(!voices.has(v))swells.delete(v)
+    if(!live()||voices.size>14)return
+    for(const [i,hz] of [146.83,220,440,659.25].entries()){
+      const gain=(i<2?night:1-night)*(i<2?.041:.019)
+      if(gain<.002)continue
+      const at=now()+.23*i,v=tone(hz,(i%2?1:-1)*.42,actions,at)
+      v.g.setValueAtTime(0,at)
+      swells.add(v)
+      v.g.linearRampToValueAtTime(gain,at+1.65)
+      v.g.setTargetAtTime(0,at+1.7,.91)
+      v.osc.stop(at+5)
+    }
+  }
   function space(){}
   // Gaia resonances share the opt-in limiter, panner and room of the existing graph.
   const chords={pulse:[2,5,7],link:[5,9],night:[6,4,1],day:[2,5,7],
@@ -319,5 +341,5 @@ export function metalSound(createContext=()=>new AudioContext()) {
     paused=false
     if(enabled)soften(master.gain,.31,.17)
   }
-  return {toggle,aurora,crystal,strike,release,tension,space,cue,pluck,burst,tier,silence,resume,get enabled(){return enabled}}
+  return {endDepth,depth,toggle,aurora,crystal,strike,release,tension,space,cue,pluck,burst,tier,silence,resume,get enabled(){return enabled}}
 }

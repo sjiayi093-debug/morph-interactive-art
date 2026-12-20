@@ -33,7 +33,8 @@ export function deepWater(scene,uniforms){
         vec2 dust=fract(cell)-vec2(random(id+12.),random(id+386.));
         float sparkle=exp(-dot(dust,dust)*377.)*(.72+.28*sin(.72*uTime+id));
         base+=vec3(.37,.58,1.)*sparkle*smoothstep(.72,1.,grain)*(.129+.14*haze+shaft);
-        base*=1.-.68*uNight;
+        base+=vec3(.017,.112,.20)*exp(-p.y*2.33-1.25*p.x)+vec3(.11,.3,.45)*shaft;
+        base=mix(base,vec3(.002,.004,.016)+base*vec3(.22,.117,.21)+vec3(.047,.012,.098)*haze,uNight);
         base+=vec3(.07,.095,.21)*uTide*haze;
         gl_FragColor=vec4(base,1.);
       }`
@@ -144,7 +145,7 @@ export function medulla(body,uniforms,random){
       float a=dot(p,p);
       float pool=.29*exp(-a*15.)+.42*exp(-a*65.)+.29*exp(-a*276.);
       pool*=1.-smoothstep(.32,.5,max(abs(q.x),abs(q.y)));
-      pool*=.82+.14*sin(uTime*1.13)+.65*uBeat+.22*uGrow+.19*uNight+.25*charge;
+      pool*=.74+.12*sin(uTime*1.13)+.38*uBeat+.16*uGrow+.12*uNight+.18*charge;
       gl_FragColor=vec4(.78,.54,1.,1.)*pool;
     }`
   }))

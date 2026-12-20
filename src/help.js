@@ -25,7 +25,7 @@ export function guide(input,world,pull,reduced){
     }
   })
   hear('bloomChange',d=>apply('bloom',d.value))
-  hear('wave',()=>apply('wave'))
+  hear('wave',()=>{if(world.id!=='lumina')apply('wave')})
   hear('inputReset',d=>{
     if(d.reason==='reset')world.reset()
     else if(['suspended','blur'].includes(d.reason)&&!pull.held){world.cancelFlight?.();world.freeze?.()}

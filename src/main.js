@@ -161,24 +161,35 @@ if(!gl){
   input.events.addEventListener('intentChange',e=>hub.setIntent(e.detail.mode))
   // Mouse, touch and pointing-hand paths for Gaia drag and Lumina string crossing.
   const lastPoint=new Map()
+  let twoTouches=false
   function worldDown(d){
     if(activeIndex===1){if(d.source!=='hand'||input.hands.length===1)hub.world.press(d);return}
     if(d.source==='hand'){if(activeIndex===2)worldList[2].pinchDown?.(d);return}
     const w=worldList[activeIndex]
-    if(activeIndex===2)w.steerStart?.(d)
+    twoTouches=false
+    if(activeIndex===2&&!w.pinchDown(d))w.pointerMove(d.point,null,d.id,d.source)
     lastPoint.set(d.id,d.point)
   }
   function worldMove(d){
     if(activeIndex===1){hub.world.move(d);return}
     if(d.source==='hand'){if(activeIndex===2)worldList[2].pinchMove?.(d);return}
-    const w=worldList[activeIndex],prev=lastPoint.get(d.id)
+    const w=worldList[activeIndex]
     lastPoint.set(d.id,d.point)
-    if(activeIndex===2&&w.steerMove?.(d))return
-    if(w.id==='lumina'&&prev)w.pointerMove(d.point,prev,d.id)
+    if(activeIndex===2)w.pinchMove(d)
   }
   input.events.addEventListener('pinchStart',e=>worldDown(e.detail))
   input.events.addEventListener('pinchMove',e=>worldMove(e.detail))
-  input.events.addEventListener('pinchEnd',e=>{if(activeIndex===1)hub.world.release(e.detail);if(activeIndex===2)worldList[2].pinchUp?.(e.detail);if(e.detail.source!=='hand'){if(activeIndex===2)worldList[2].steerEnd?.(e.detail);lastPoint.delete(e.detail.id)}})
+  input.events.addEventListener('pinchEnd',({detail:d})=>{
+    if(activeIndex===1)hub.world.release(d)
+    if(activeIndex===2){
+      hub.world.pinchUp(d)
+      if(d.source!=='hand'){
+        twoTouches=!!d.interrupted
+        hub.world.dropFocus()
+      }
+    }
+    if(d.source!=='hand')lastPoint.delete(d.id)
+  })
   input.events.addEventListener('pointerMove',e=>{
     const d=e.detail,w=worldList[activeIndex]
     if(activeIndex===1){if(d.source!=='hand'||input.hands.length===1)w.point(d);return}
@@ -186,10 +197,14 @@ if(!gl){
     if(d.source==='hand'&&!d.hand?.aiming)return
     const prev=lastPoint.get(d.id)
     lastPoint.set(d.id,d.point)
-    if(prev)w.pointerMove(d.point,prev,d.id)
+    if(w.id==='lumina'){
+      if(twoTouches||(d.source==='hand'&&input.hands.length!==1))return
+      w.pointerMove(d.point,prev,d.id,d.source)
+    }else if(prev)w.pointerMove(d.point,prev,d.id)
   })
-  input.events.addEventListener('inputReset',()=>{lastPoint.clear();if(activeIndex===1)hub.world.cancel();if(activeIndex===2)worldList[2].pinchUp?.()})
+  input.events.addEventListener('inputReset',()=>{lastPoint.clear();if(activeIndex===1)hub.world.cancel();if(activeIndex===2){twoTouches=false;worldList[2].pinchUp()}})
   for(const name of ['trackingLost','handInterrupted'])input.events.addEventListener(name,e=>{
+    if(activeIndex===2)hub.world.pinchUp()
     if(activeIndex===1&&hub.world.intent!=='ZOOM')hub.world.cancel()
     const ids=e.detail?.ids
     if(ids)for(const id of ids)lastPoint.delete(id)
@@ -202,6 +217,7 @@ if(!gl){
   function setWorld(next){
     next=(next+worldList.length)%worldList.length
     if(next===activeIndex)return
+    if(activeIndex===2)audio.endDepth()
     activePull?.reset?.()
     input.resetHands('reset')
     if(activePull){activePull.dispose();activePull=null}
@@ -218,6 +234,10 @@ if(!gl){
   $('#gaiaCore').onclick=()=>{if(activeIndex===1)hub.world.magnify((hub.world.pose.zoom>2.1?1:2.45)/hub.world.pose.zoom)}
   $('#gaiaNight').onclick=()=>{if(activeIndex===1)hub.world.toggleNight()}
   $('#clearLinks').onclick=()=>{if(activeIndex===1&&!hub.busy)hub.world.paths.clear()}
+  window.addEventListener('keydown',e=>{
+    if(activeIndex!==2||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.target.matches('input,textarea'))return
+    hub.world.playKey(e.key.toLowerCase())
+  })
   $('#left').onclick=()=>setWorld(activeIndex-1)
   $('#right').onclick=()=>setWorld(activeIndex+1)
   document.addEventListener('visibilitychange',()=>{

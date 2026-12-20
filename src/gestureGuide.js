@@ -57,15 +57,17 @@ const WORLDS=[[
   E(2,'hold','Day & night','昼夜切换','Hold one fist for about 0.8 s to shift the light.','单手握拳约 0.8 秒，光线在昼夜间切换。','Day / Night button','「切换昼夜」按钮'),
   E(2,'twofists','Crystal rebirth','水晶重组','Hold both fists for 1.2 s, then open both hands together.','双拳保持 1.2 秒，再同时张开，水晶解构重组。','Crystal Rebirth button','「解构重组」按钮')
 ],[
-  E(0,'drag','Pinch the bell to swim','牵引游动','Pinch the bell and drag; the jellyfish glides on and drifts back after release.','捏住伞盖拖动，水母带着惯性游动，松手后慢慢回位。','Mouse: press the bell and drag','鼠标：按住伞盖拖动'),
+  E(0,'drag','Guide the swim','引导游动','Pinch the bell and move to set a bearing. Release to glide.','捏住伞盖后向目标方向移动，水母收缩推进，松开滑行。','Mouse or touch · hold the bell and move','鼠标或触屏按住伞盖移动'),
   E(0,'spread','Spread to zoom','双手缩放','Spread two hands to zoom.','双手拉开或合拢缩放。','Scroll or pinch · Keys: + −','滚轮或双指 · 键盘：+ −'),
-  E(1,'sweep','Pluck a strand','拨触须','Sweep a finger across the five bright strands; the light runs back into the bell.','食指扫过五根亮触须，每根一个音，光波传回伞体。','Mouse: drag across the strands','鼠标：拖过触须'),
-  E(1,'pinchpull','Pull a string','拉弦','Pinch a strand, pull sideways and release; further means higher.','捏住一根触须向侧面拉开再松手，拉得越远音越高。'),
+  E(1,'sweep','Pluck a strand','拨触须','Sweep a finger across the five bright strands; the light runs back into the bell.','食指扫过五根亮触须，每根一个音，光波传回伞体。','Sweep across · Keys 1–5','鼠标或触屏划过 · 数字键 1–5'),
+  E(1,'pinchpull','Pull a string','拉弦','Pinch a strand, pull sideways and release; further means higher.','捏住一根触须向侧面拉开再松手，拉得越远音越高。','Press a bright strand and pull sideways','鼠标或触屏按住亮弦侧拉'),
   E(1,'stir','Stir the water','水流','Sweep an open palm through the water to bend the tentacles.','张开手掌划过水面，触须被带动，留下发光水痕。','Mouse: move through the water','鼠标：在水中移动'),
-  E(1,'feed','Feed on plankton','收集浮游生物','Touch the drifting green lights; the more it eats, the bigger and brighter it grows.','用指尖或手掌碰漂来的绿色光点，喂得越多水母越大越亮。','Mouse: move onto the lights','鼠标：移到光点上'),
+  E(1,'feed','Feed on plankton','喂食成长','Brush green lights to feed. Grow at 6, 16 and 30.','扫过绿光直接喂食，累计 6、16、30 颗时长到 110%、120%、130%。','Sweep the lights with mouse or touch','鼠标或触屏扫过光点'),
+  E(1,'feed','Gather spirits','指尖聚灵','Pause near a green light, then guide the cluster to the luminous heart.','食指在绿光附近停留约 0.3 秒，聚拢后引到伞心。','Hover or hold near a light · G to gather, G again to feed','鼠标悬停或触屏长按后移动 · G 聚灵，再按 G 喂食'),
+  E(1,'sweep','Living resonance','生物共鸣','Play different strands in sequence to build resonance faster.','连续拨动不同亮弦，光波回传，交替演奏能更快蓄满共鸣。','Sweep across strands · Keys 1–5','鼠标或触屏连续划弦 · 数字键 1–5'),
   E(1,'breath','Breathing pulse','呼吸脉冲','Open and close your hand like a bell to jet forward; keep the rhythm for combos.','手掌快速一张一合，伞盖收缩喷出水波向前游；节奏连上有连击。','Key: B','键盘：B'),
   E(2,'hold','Deep-sea night','深海夜','Hold one fist for about a second; do it again to return.','单手握拳约 1 秒进入深海夜，再握一次回到浅海。','Key: F','键盘：F'),
-  E(2,'tide','Light tide','光潮','When resonance is full, open both hands together.','共鸣攒满后，双手同时张开放出光潮。','Key: W','键盘：W')
+  E(2,'tide','Light tide','光潮','At full resonance stop zooming and hold both palms open.','满共鸣后停止缩放，保持双掌张开释放光潮。','Key: W','键盘：W')
 ]]
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')
 export function renderGuide(el,world,zh){

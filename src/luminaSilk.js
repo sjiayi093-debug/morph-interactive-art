@@ -42,7 +42,7 @@ void main(){
   gl_Position=projectionMatrix*modelViewMatrix*vec4(P,1.);
 }`
 const silkFragment=`
-uniform float uTime,phase,uTide,uBeat,uNight;
+uniform float uTime,phase,uTide,uBeat,uNight,charge,uGrow;
 varying vec2 q;
 varying vec3 normalEye;
 void main(){
@@ -65,7 +65,8 @@ void main(){
   float lace=pow(.5+.5*sin(103.*v+13.*u+7.*lines-t),7.);
   c+=vec3(.53,.6,1.)*lace*(.019+.15*lip+.038*fold);
   c+=vec3(.87,.73,.76)*pow(lip,4.)*(.2+.24*light)*glints;
-  c*=(.76+.4*uTide+.24*uNight+.3*uBeat)*(1.-smoothstep(.61,1.,u));
+  c*=mix(vec3(.84,.89,1.),vec3(.93,.69,1.12),uNight);
+  c*=(.72+.43*uTide+.15*uNight+.22*uBeat+.16*charge+.1*uGrow)*(1.-smoothstep(.61,1.,u));
   gl_FragColor=vec4(c,1.);
 }`
 
@@ -85,7 +86,7 @@ export function drapery(group,body,bell,uniforms,random){
     const mat=new T.ShaderMaterial({
       uniforms:{...uniforms,root:{value:root},drag:{value:drag},phase:{value:i*2.62},
         c1:{value:new T.Vector3(...c.slice(0,3))},c2:{value:new T.Vector3(...c.slice(3,6))},
-        tip:{value:new T.Vector3(...c.slice(6,9))},width:{value:c[9]}},
+        tip:{value:new T.Vector3(...c.slice(6,9))},width:{value:c[9]*1.31}},
       vertexShader:silkVertex,fragmentShader:silkFragment,
       transparent:true,side:T.DoubleSide,blending:T.AdditiveBlending,depthWrite:false,premultipliedAlpha:true
     })
