@@ -123,8 +123,8 @@ void main(){
   col+=vec3(.78,.94,1.)*pow(f,2.5)*.14*(.4+.6*front);
   // 1) Key light from the upper left: lit side, shaded side, and a cool rim light on the lit edge.
   float lit=max(dot(n,normalize(vec3(-.55,.7,.45))),0.);
-  col*=.66+.5*lit;
-  col+=vec3(.78,.94,1.)*pow(f,3.)*.2*smoothstep(-.25,.7,dot(n.xy,vec2(-.6,.55)));
+  col*=.6+.58*lit;
+  col+=vec3(.78,.94,1.)*pow(f,3.)*.25*smoothstep(-.25,.7,dot(n.xy,vec2(-.6,.55)));
   // 2) Fake translucency: thin edges glow through, the thick middle stays deeper.
   float thin=smoothstep(.15,1.,f);
   col+=vec3(.42,.5,1.)*thin*.09;
@@ -148,7 +148,7 @@ void main(){
   col*=.84+.1*thin; // keep the clearer middle from reading as milky
   // Transparency follows thickness: looking straight through the middle is clearest, the oblique
   // silhouette is denser. The cap is lower so the background, arms and inner wall show through.
-  float coverage=min(.56,max(max(col.r,col.g),col.b)*.5)*(.72+.28*thin)*(1.-.35*smoothstep(.95,1.,h));
+  float coverage=min(.5,max(max(col.r,col.g),col.b)*.46)*(.66+.34*thin)*(1.-.35*smoothstep(.95,1.,h));
   gl_FragColor=vec4(col,coverage);
 }`
 
