@@ -1,0 +1,61 @@
+{
+  "spirit": true,
+  "absorbed": 2,
+  "growth": 1.2912255239480972,
+  "checks": {
+    "id": "lumina",
+    "bellHit": true,
+    "steerDx": 33.84070546005728,
+    "zoomIn": 1.1446471170009282,
+    "zoomOut": 0.9501887638033233,
+    "held": true,
+    "pullLength": 47.99999999999998,
+    "pulls": 1,
+    "plucked": [
+      {
+        "i": 0,
+        "hits": 1,
+        "vibrating": true
+      },
+      {
+        "i": 1,
+        "hits": 1,
+        "vibrating": true
+      },
+      {
+        "i": 2,
+        "hits": 1,
+        "vibrating": true
+      },
+      {
+        "i": 3,
+        "hits": 1,
+        "vibrating": true
+      },
+      {
+        "i": 4,
+        "hits": 1,
+        "vibrating": true
+      }
+    ],
+    "stirs": 5,
+    "pulses": 1,
+    "stage": 1,
+    "eaten": 9,
+    "nights": 1,
+    "night": 0.6962590260014505
+  },
+  "finale": {
+    "before": 1,
+    "tides": 1,
+    "after": 0,
+    "echoes": 11
+  },
+  "worlds": [
+    "couture",
+    "gaia",
+    "lumina"
+  ],
+  "errors": [],
+  "pass": true
+}

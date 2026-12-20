@@ -1,0 +1,14 @@
+✔ S5.5 synthetic: hover gathers, moving through strings delivers without plucking (335.249667ms)
+✔ S5.5 synthetic: growth stops at 130 percent (2229.97975ms)
+✔ S5.5 synthetic: varied notes accelerate charge, active zoom prevents tide (194.918ms)
+✔ S5 synthetic: projected mantle and moving strings keep separate hit targets after zoom (462.336041ms)
+✔ S5 synthetic: crossing each of the five Lumina strings plucks its pentatonic voice (1561.904458ms)
+✔ S5 synthetic: Lumina stir, pulse, steer, feeding, night, resonance and light tide (5890.013209ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7542.632917

@@ -1,0 +1,145 @@
+✔ S3.4: horizontal/vertical pointing with wrist noise and rapid sweeps never moves the view (13.303208ms)
+✔ S3.4: pinch preparation stops rotation, pinch works with three fingers curled, release stays aimed (0.859834ms)
+✔ S3.4: open-palm translation and a single wrist spike do not arm rotation (3.081709ms)
+✔ S3.4: symmetric slow zoom tolerates isolated shape dips and stops on pointing (2.702208ms)
+✔ S3.4: edge hysteresis is bounded in distance and time, including a newly occluded anchor (0.210541ms)
+✔ S4 aurora sound: a moving pointing finger or gliding mouse on the globe drives the bell layer, every exit fades it (822.80675ms)
+✔ S4 aurora sound: real sample buffers are used when available, with a synthesized fallback (10.038417ms)
+✔ S3.7 synthetic: single index finger never turns; two same-direction index circles turn live, then settle to the front and can turn again immediately (2963.219167ms)
+✔ S3.7 synthetic: opposite directions, one hand stopping, petal/circle protections, mouse fallback and reset behave safely (4566.507875ms)
+✔ synthetic 21 points: fist confirmation, continuous bloom, latch and pinch exclusion (4.334417ms)
+✔ synthetic: rotation and zoom exclusion, restored hand rebases (3.4595ms)
+✔ 3D CPU mesh: half bloom holds, sounds cross thresholds once, bounded zoom and 360 turn (1044.387291ms)
+✔ synthetic crossing with shuffled hands and swapped labels keeps velocity identities (1.289709ms)
+✔ synthetic wave requires speed, direction and open hand, then cooldown (3.523459ms)
+✔ two raycasts cannot take the same petal, independent return and exact scatter resets (1006.652125ms)
+✔ synthetic duplicate held pinch cannot start a wave; lost and restored palms reset opening mode (0.41575ms)
+✔ dual release: returning hands and small idle shifts do not start zoom (0.379625ms)
+✔ four folded fingers with extended thumb are not a closed fist (0.193458ms)
+✔ S3.5 synthetic: brief single-hand dropout during bloom preserves opening control and target (0.232166ms)
+✔ S3.5 synthetic: bloom acceleration eases at 60 Hz and settles exactly (927.327417ms)
+✔ Gaia surface trail, local arc, 8s expiry, bounded pool and clearing (158.194917ms)
+✔ Gaia: missed and held pinches, drags and interrupted input do not create pulses (134.17025ms)
+✔ one held fist toggles once, re-arms on open and yields to dual fists (56.963959ms)
+✔ floating crystal attraction releases (33.245959ms)
+✔ dual fist release plays once, guards zoom, preserves local endpoints, orbit and pose (33.806459ms)
+✔ surface transparency follows zoom continuously and reverses (25.312417ms)
+✔ former picking area accepts fingertip drawing, pulses and links (149.69475ms)
+✔ drag from former anchor turns the globe without a hidden control (101.425875ms)
+✔ open hand travels horizontally, vertically, diagonally and rolls, without wrist gate (148.748583ms)
+✔ trackball crosses both poles, completes full turns and damps after mouse release (0.800291ms)
+✔ pointer, pinch and zoom freeze the actual quaternion. Loss and outliers never replay (175.714333ms)
+✔ slow deliberate motion survives jitter rejection and reverses promptly (23.439208ms)
+✔ synthetic: pinch hysteresis, scale normalization, repeat guard (8.649583ms)
+✔ synthetic: brief loss, expiry, safety release and fresh baseline (1.145417ms)
+✔ synthetic: two hands lock rotation, order swaps, distance and single-hand reset (0.7695ms)
+✔ synthetic: reject jumps and NaN, suppress jitter, cap trail, direction normal (6.529834ms)
+✔ synthetic: turn across ±π, no release duplication on reset (0.154916ms)
+✔ synthetic: hand, mouse and two-touch gestures share one pose and never fight (2.848709ms)
+✔ S5.5 synthetic: hover gathers, moving through strings delivers without plucking (224.152042ms)
+✔ S5.5 synthetic: growth stops at 130 percent (1549.601875ms)
+✔ S5.5 synthetic: varied notes accelerate charge, active zoom prevents tide (187.056541ms)
+✖ S5 synthetic: projected mantle and moving strings keep separate hit targets after zoom (371.507209ms)
+✔ synthetic: smoothing follows elapsed time and converges with no overshoot (0.45625ms)
+✔ synthetic: wrist advances between detections, then freezes on missing input (2.969917ms)
+✔ synthetic: two hands update scale on successive draws, switch without residual zoom (4.331959ms)
+✔ synthetic: pinch events are not delayed by pose smoothing (0.948584ms)
+✔ synthetic: hidden preview only advances the tip, unhide reuses points and resets bones (0.398375ms)
+✔ S3 real meshes, synthetic gesture: single local pull, stable root, repeat grab, finite normals and exact return (863.155667ms)
+✔ S3.5 synthetic: five stamen tips pluck once per entry and build resonance (161.300166ms)
+✔ S3.5 synthetic: closing condenses a mercury orb and opening bursts it once (524.534917ms)
+✔ S3.5 synthetic: two empty pinches draw a leaning ribbon that fades and adds charge (204.192791ms)
+✔ S3.5 synthetic: ribbon geometry stays finite and dissolves after release (7.729542ms)
+✔ S3.5 synthetic: full resonance cues once and turns the next sweep into a supernova (474.148125ms)
+✔ S3.5 synthetic: bindPull routes empty pinches to the ribbon and pointing fingers to the harp (1.003625ms)
+✔ S3.5 synthetic: new sound cues stay silent until opt-in and decay quickly without a low drone (2.274375ms)
+✔ S3.5 synthetic: mercury burst droplets travel one way, stretch and vanish without retracting (5.4505ms)
+✔ S3 synthetic: one pinch cannot acquire a missed surface or switch petals (6.5505ms)
+✔ S3 synthetic: bounded travel, small overshoot and exact rest at 30/60/120 Hz (10.282708ms)
+✔ S3 synthetic: sound is opt-in, sustained tension never retriggers, mute is immediate (1.103334ms)
+✔ S3 synthetic: S2 recognition stays active, a missing frame releases without relatching, second touch ignored (1.93525ms)
+✔ S3.4: first-world handRotation off removes hand rotation but keeps aim, pull, zoom, wave and the S4 gate (6.159583ms)
+✔ S3.4: short one-hand dropout keeps zoom span and resumes without a jump (2.131958ms)
+✔ S3.4: loss beyond the grace window re-baselines safely with no jump (1.295583ms)
+✔ S3.4: hand zoom smoothing is symmetric, rate limited and quick to reverse (1586.538917ms)
+✔ S3.4: guide applies hand zoom once with log smoothing and ignores hand rotation (0.797875ms)
+✔ S3.4: first-world UI strings no longer advertise gesture rotation (2.998417ms)
+✔ S3 synthetic geometry: nearest visible hit, occlusion, real vertex changes and fixed-depth drag (6.125375ms)
+✔ S4 synthetic: Gaia rotates, drags, zooms and resets within bounds (82.309375ms)
+✖ S5 synthetic: crossing each of the five Lumina strings plucks its pentatonic voice (41.06525ms)
+✖ S5 synthetic: Lumina stir, pulse, steer, feeding, night, resonance and light tide (1076.70475ms)
+ℹ tests 70
+ℹ suites 0
+ℹ pass 67
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7702.145541
+
+✖ failing tests:
+
+test at tests/lumina-surface.test.js:6:1
+✖ S5 synthetic: projected mantle and moving strings keep separate hit targets after zoom (371.507209ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+  15 !== 10
+
+      at TestContext.<anonymous> (file://tests/lumina-surface.test.js:46:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 15,
+    expected: 10,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/worlds.test.js:48:1
+✖ S5 synthetic: crossing each of the five Lumina strings plucks its pentatonic voice (41.06525ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+    [
+  +   2,
+      0,
+      1,
+      2,
+      3,
+      4
+
+      at TestContext.<anonymous> (file://tests/worlds.test.js:71:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 2, 0, 1, 2, 3, 4 ],
+    expected: [ 0, 1, 2, 3, 4 ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests/worlds.test.js:96:1
+✖ S5 synthetic: Lumina stir, pulse, steer, feeding, night, resonance and light tide (1076.70475ms)
+  AssertionError [ERR_ASSERTION]: moved -35.725020750090266
+      at TestContext.<anonymous> (file://tests/worlds.test.js:130:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
