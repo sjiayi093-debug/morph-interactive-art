@@ -76,12 +76,12 @@ void main(){
   // Reflected light is modulated by the depth and roughness of each fold.
   vec3 glass=mix(vec3(.023,.046,.105),vec3(.102,.088,.23),.48+.29*roll);
   vec3 col=glass*(.23+.39*front+.32*gleam);
-  col+=mix(lilac,blue,h)*vessel*(.67+.50*edge);
+  col+=mix(lilac,blue,h)*vessel*(.5+.4*edge);
   col+=blue*(.059+.058*scatter)*edge;
   col+=mix(blue,vec3(.96,.84,.82),.68+.17*ripple)*(hem*.33+glint*.47*gleam);
   vec3 pearly=mix(vec3(.69,.78,1.),vec3(1.,.94,.95),gleam)+.29*(film-.5);
   col+=pearly*(fres*.115+light*(.071+.135*gleam)+.046*refractLine);
-  col+=vec3(1.,.78,.51)*(bead*.48+.36*glint*gleam*gleam);
+  col+=vec3(1.,.78,.51)*(bead*.34+.26*glint*gleam*gleam);
   col+=film*edge*(.064*lip+.075*light);
   // A broken silver highlight catches the lifted shoulder and the rolled lip.
   // Use the curved surface coordinates so it stretches with each contraction.
@@ -105,7 +105,7 @@ void main(){
   float tint=.5+.5*sin(6.*a+3.*roll+23.*h);
   col+=mix(lilac,blue,h)*(.19*branches+.14*band(fork-stem,.035)*fine);
   col+=vec3(.38,.69,1.)*grooves*(.34*edge+.033)*tint;
-  col+=vec3(1.,.77,.56)*(pearls*.87+lip*.075*gleam);
+  col+=vec3(1.,.77,.56)*(pearls*.6+lip*.06*gleam);
   col+=vec3(.35,.54,.98)*pow(scatter,5.)*.24*rim;
   // Large soft window reflection plus one sharp thin highlight line, like wet glass.
   col+=vec3(.8,.88,1.)*band(dot(n,normalize(vec3(-.5,.65,.55)))-.95,.07)*.2;
@@ -129,7 +129,7 @@ void main(){
   col+=vec3(.42,.5,1.)*thin*.09;
   col*=.88+.12*thin;
   col*=surface;
-  if(inner>.5)col=(col*.38+blue*hem*.21+lilac*.059*lace)*(.24+.61*h);
+  if(inner>.5)col=(col*.5+blue*hem*.21+lilac*.059*lace)*(.3+.61*h);
   float pulse=band(h-uWave,.119)*uBeat;
   float tide=band(length(P.xz)/232.-uTideR,.18)*uTide;
   col+=(lilac*(.15*pulse+.04*charge*rim)+blue*(.33*tide+.025*uBeat))*surface;
@@ -140,7 +140,12 @@ void main(){
   col=col/(1.+(.33+.55*uGrow+.4*charge)*max(col-.4,vec3(0.)));
   col=mix(vec3(dot(col,vec3(.3,.59,.11))),col,.82);
   {vec3 a=col*(2.51*col+.03)/(col*(2.43*col+.59)+.14);col=mix(col,clamp(a,0.,1.),.4);}
-  float coverage=min(.76,max(max(col.r,col.g),col.b)*.59)*(.84+.16*thin);
+  // Soft volume glow from within (instead of more bright lines).
+  col+=mix(blue,lilac,.5)*.025*(1.-thin)*(.4+.6*h);
+  col*=.84+.1*thin; // keep the clearer middle from reading as milky
+  // Transparency follows thickness: looking straight through the middle is clearest, the oblique
+  // silhouette is denser. The cap is lower so the background, arms and inner wall show through.
+  float coverage=min(.56,max(max(col.r,col.g),col.b)*.5)*(.72+.28*thin);
   gl_FragColor=vec4(col,coverage);
 }`
 
