@@ -143,7 +143,7 @@ void main(){
   col=mix(col,col.bgr*vec3(.55,.64,1.12)+vec3(.035,.01,.13)*surface+vessel*lilac*.28,uNight*.67);
   col+=rim*surface*vec3(.05,.058,.098)*(uNight+.35*uGrow+.6*charge);
   // Feeding must not blow out to white: compress highlights harder as the animal grows or charges.
-  col=col/(1.+(.33+.55*uGrow+.4*charge)*max(col-.4,vec3(0.)));
+  col=col/(1.+(.46+.55*uGrow+.4*charge)*max(col-.36,vec3(0.)));
   col=mix(vec3(dot(col,vec3(.3,.59,.11))),col,.82);
   {vec3 a=col*(2.51*col+.03)/(col*(2.43*col+.59)+.14);col=mix(col,clamp(a,0.,1.),.4);}
   // Soft volume glow from within (instead of more bright lines).
@@ -151,7 +151,7 @@ void main(){
   col*=.84+.1*thin; // keep the clearer middle from reading as milky
   // Transparency follows thickness: looking straight through the middle is clearest, the oblique
   // silhouette is denser. The cap is lower so the background, arms and inner wall show through.
-  float coverage=min(.56,max(max(col.r,col.g),col.b)*.5)*(.72+.28*thin)*(1.-.35*smoothstep(.95,1.,h));
+  float coverage=min(.54,max(max(col.r,col.g),col.b)*.5)*(.72+.28*thin)*(1.-.16*smoothstep(.45,.9,max(max(col.r,col.g),col.b)))*(1.-.35*smoothstep(.95,1.,h));
   gl_FragColor=vec4(col,coverage);
 }`
 
