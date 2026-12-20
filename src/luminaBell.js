@@ -14,8 +14,8 @@ void main(){
   vec3 p=position;
   // A lining that nearly meets the turned lip, with a wider cavity above it.
   float seam=1.-smoothstep(.87,1.,uv.y);
-  p-=normal*inner*(2.4+seam*(9.+3.*sin(uv.x*31.416+uv.y*6.)));
-  p.y-=inner*seam*5.;
+  p-=normal*inner*(2.4+seam*(5.+2.*sin(uv.x*31.416+uv.y*6.)));
+  p.y-=inner*seam*3.;
   P=p;
   N=normalize(normalMatrix*normal);
   gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
@@ -63,16 +63,16 @@ void main(){
   // Smooth, low-frequency modulation instead of fine speckle: big calm reflections.
   float calm=.5+.5*sin(3.*a+4.*h+.2*roll);
   float light=(left*.22+key*.59+strip*.61+.06*sparkle)*(.55+.45*calm);
-  float lip=band(h-.965-.009*roll,.023);
+  float lip=band(h-.965-.009*roll,.034);
   float curl=band(h-.895+.023*ripple,.041)*(.46+.46*sin(39.*a+roll));
-  float hem=(.15*edge+.25*lip+.34*curl)*(.45+.55*scatter);
+  float hem=(.15*edge+.25*lip+.34*curl)*(.45+.55*scatter)*.6;
   float refractLine=band(f-.76-.055*ripple,.059);
   vec3 blue=vec3(.36,.55,1.),lilac=vec3(.69,.49,1.);
   float surface=.39+.61*depth;
   float rim=smoothstep(.72,1.,h);
   float gleam=.5+.5*sin(12.*a+roll+7.*h+.46*t);
   float bead=band(sin(47.*a+roll+2.*ripple),.21)*band(h-.933,.012);
-  float glint=band(h-.952-.024*roll,.005)+.6*band(h-.921+.016*ripple,.008);
+  float glint=band(h-.952-.024*roll,.009)+.6*band(h-.921+.016*ripple,.013);
   // Reflected light is modulated by the depth and roughness of each fold.
   vec3 glass=mix(vec3(.023,.046,.105),vec3(.102,.088,.23),.48+.29*roll);
   vec3 col=glass*(.23+.39*front+.32*gleam);
@@ -81,7 +81,7 @@ void main(){
   col+=mix(blue,vec3(.96,.84,.82),.68+.17*ripple)*(hem*.33+glint*.47*gleam);
   vec3 pearly=mix(vec3(.69,.78,1.),vec3(1.,.94,.95),gleam)+.29*(film-.5);
   col+=pearly*(fres*.115+light*(.071+.135*gleam)+.046*refractLine);
-  col+=vec3(1.,.78,.51)*(bead*.48+.36*glint*gleam*gleam);
+  col+=vec3(1.,.78,.51)*(bead*.28+.24*glint*gleam*gleam);
   col+=film*edge*(.064*lip+.075*light);
   // A broken silver highlight catches the lifted shoulder and the rolled lip.
   // Use the curved surface coordinates so it stretches with each contraction.
@@ -105,7 +105,7 @@ void main(){
   float tint=.5+.5*sin(6.*a+3.*roll+23.*h);
   col+=mix(lilac,blue,h)*(.19*branches+.14*band(fork-stem,.035)*fine);
   col+=vec3(.38,.69,1.)*grooves*(.34*edge+.033)*tint;
-  col+=vec3(1.,.77,.56)*(pearls*.87+lip*.075*gleam);
+  col+=vec3(1.,.77,.56)*(pearls*.5+lip*.05*gleam);
   col+=vec3(.35,.54,.98)*pow(scatter,5.)*.24*rim;
   // Large soft window reflection plus one sharp thin highlight line, like wet glass.
   col+=vec3(.8,.88,1.)*band(dot(n,normalize(vec3(-.5,.65,.55)))-.95,.07)*.2;
@@ -123,13 +123,13 @@ void main(){
   // 1) Key light from the upper left: lit side, shaded side, and a cool rim light on the lit edge.
   float lit=max(dot(n,normalize(vec3(-.55,.7,.45))),0.);
   col*=.66+.5*lit;
-  col+=vec3(.78,.94,1.)*pow(f,3.)*.2*smoothstep(-.25,.7,dot(n.xy,vec2(-.6,.55)));
+  col+=vec3(.78,.94,1.)*pow(f,3.)*.23*smoothstep(-.25,.7,dot(n.xy,vec2(-.6,.55)));
   // 2) Fake translucency: thin edges glow through, the thick middle stays deeper.
   float thin=smoothstep(.15,1.,f);
   col+=vec3(.42,.5,1.)*thin*.09;
   col*=.88+.12*thin;
   col*=surface;
-  if(inner>.5)col=(col*.38+blue*hem*.21+lilac*.059*lace)*(.24+.61*h);
+  if(inner>.5)col=(col*.55+blue*hem*.21+lilac*.059*lace)*(.36+.61*h);
   float pulse=band(h-uWave,.119)*uBeat;
   float tide=band(length(P.xz)/232.-uTideR,.18)*uTide;
   col+=(lilac*(.23*pulse+.058*charge*rim)+blue*(.33*tide+.033*uBeat))*surface;
@@ -139,7 +139,7 @@ void main(){
   col=col/(1.+.33*max(col-.43,vec3(0.)));
   col=mix(vec3(dot(col,vec3(.3,.59,.11))),col,.82);
   {vec3 a=col*(2.51*col+.03)/(col*(2.43*col+.59)+.14);col=mix(col,clamp(a,0.,1.),.4);}
-  float coverage=min(.76,max(max(col.r,col.g),col.b)*.59)*(.84+.16*thin);
+  float coverage=min(.76,max(max(col.r,col.g),col.b)*.59)*(.84+.16*thin)*(1.-.5*smoothstep(.95,1.,h));
   gl_FragColor=vec4(col,coverage);
 }`
 

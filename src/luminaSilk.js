@@ -110,20 +110,21 @@ export function drapery(group,body,bell,uniforms,random){
   }
 
   // Both layers of filaments share a single draw call and the same drag field.
-  const tentacles=[],steps=64,total=128,count=total*(steps+1)*2
+  const tentacles=[],steps=64,MAIN=200,CIL=60,total=MAIN+CIL,count=total*(steps+1)*2
   const pos=new Float32Array(count*3),data=new Float32Array(count*3),index=[]
   for(let i=0;i<total;i++){
-    const fine=i%3!==0,fringe=i<38
-    const fraction=fringe?i/38:random()
+    const cil=i>=MAIN,fringe=cil||i<150,fine=i%3!==0,k=cil?.22:1
+    const fraction=cil?(i-MAIN)/CIL:fringe?i/150:random()
     const theta=PI*(.805+1.347*fraction)
     const a=fringe?Math.floor(theta/(PI*2)*bell.slices)%bell.slices:-1
     const h=fringe?fraction:random()
     const offset=fringe?(h-.5)*2.1:(random()-.5)*.88
-    const length=.76+random()*.51
-    const strength=(fine?.2:.38)*(.3+1.9*random()**3)
-    tentacles.push({a,offset,ph:random()*6.28,w:fine?.79:1.25,
-      x1:(fringe?-47:-108)+173*h,y1:-100-random()*96,x2:(fringe?61:-24)+251*h,y2:-355+121*h,
-      x3:length*(101+544*h),y3:length*(-350+482*h)+90*(random()-.5),
+    // Neighbouring strands share similar length and phase, so the curtain flows in order.
+    const length=cil?1:1.25+.2*Math.sin(fraction*7.3+1.1)+.1*Math.sin(fraction*17)+.1*random()
+    const strength=cil?.3+.2*random():(fine?.2:.38)*(.3+1.9*random()**3)*(fringe?1:.5)
+    tentacles.push({a,offset,sc:cil?.3:1,ph:fringe?fraction*9+.5*random():random()*6.28,w:cil?.5:fine?.79:1.25,
+      x1:((fringe?-47:-108)+173*h)*k,y1:(-100-random()*96)*k,x2:((fringe?61:-24)+251*h)*k,y2:(-355+121*h)*k,
+      x3:length*(220+430*h)*k,y3:(length*(-330+330*h)+70*(random()-.5))*k,
       mx:0,my:0,kx:0,ky:0,sx:0,sy:0,svx:0,svy:0})
     for(let j=0;j<=steps;j++){
       const k=(i*(steps+1)+j)*2
@@ -142,7 +143,7 @@ export function drapery(group,body,bell,uniforms,random){
     fragmentShader:`varying vec3 v;varying vec2 depth;uniform float uTime,uNight,uTide;
       void main(){
         float l=.7+.3*sin(v.x*19.-uTime+v.z*107.);
-        float a=smoothstep(0.,.046,v.x)*(1.-smoothstep(.52,1.,v.x))*v.z;
+        float a=smoothstep(0.,.11,v.x)*(1.-smoothstep(.52,1.,v.x))*v.z;
         vec3 c=mix(vec3(.39,.65,1.),vec3(.68,.48,1.),l);
         // Far strands (behind) are dimmer, near ones brighter; everything sinks into the deep toward the bottom.
         float near=.62+.38*smoothstep(-70.,70.,depth.x);
@@ -170,10 +171,10 @@ export function drapery(group,body,bell,uniforms,random){
       for(let j=0;j<=steps;j++){
         const u=j/steps,v=1-u,b=3*v*v*u,c=3*v*u*u,d=u*u*u
         const lag=time*.79+f.ph-u*5.6
-        const flex=f.a>=0?0:sin(u*PI)*15*cos(lag+11*u)
-        const x=anchor.x+flex+f.x1*b+f.x2*c+f.x3*d+f.offset*16*b+u*(23*sin(lag)+u*(f.kx+f.sx))+sin(PI*u)*11*sin(2*lag+f.ph)+amp*sin(PI*u)*14*sin(lag*1.6+f.ph)
-        const y=anchor.y+f.y1*b+f.y2*c+f.y3*d+u*(36*cos(lag*1.3)+16*sin(lag-8*u)+u*(f.ky+f.sy))+amp*sin(PI*u)*9*cos(lag*1.3)
-        const z=anchor.z+u*(39*sin(lag)+14*cos(lag*1.9))
+        const flex=f.a>=0?0:sin(u*PI)*15*cos(lag+11*u)*f.sc
+        const x=anchor.x+flex+f.x1*b+f.x2*c+f.x3*d+f.offset*16*b+f.sc*(u*23*sin(lag)+sin(PI*u)*11*sin(2*lag+f.ph)+amp*sin(PI*u)*14*sin(lag*1.6+f.ph))+u*u*(f.kx+f.sx)*f.sc
+        const y=anchor.y+f.y1*b+f.y2*c+f.y3*d+f.sc*(u*(36*cos(lag*1.3)+16*sin(lag-8*u))+amp*sin(PI*u)*9*cos(lag*1.3))+u*u*(f.ky+f.sy)*f.sc
+        const z=anchor.z+f.sc*u*(39*sin(lag)+14*cos(lag*1.9))
         const tx=x-lastX,ty=y-lastY,w=f.w*(1-u*.46)/Math.sqrt(tx*tx+ty*ty+.00001)
         if(j===38){f.mx=x;f.my=y}
         pos[k++]=x-ty*w;pos[k++]=y+tx*w;pos[k++]=z

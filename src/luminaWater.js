@@ -34,6 +34,7 @@ export function deepWater(scene,uniforms){
         float sparkle=exp(-dot(dust,dust)*377.)*(.72+.28*sin(.72*uTime+id));
         base+=vec3(.37,.58,1.)*sparkle*smoothstep(.72,1.,grain)*(.129+.14*haze+shaft);
         base+=vec3(.017,.112,.20)*exp(-p.y*2.33-1.25*p.x)+vec3(.11,.3,.45)*shaft;
+        base*=.8+.2*smoothstep(1.,.3,length(p-vec2(.55,.45))); // soft, wide darkening toward the corners
         base=mix(base,vec3(.002,.004,.016)+base*vec3(.22,.117,.21)+vec3(.047,.012,.098)*haze,uNight);
         base+=vec3(.07,.095,.21)*uTide*haze;
         gl_FragColor=vec4(base,1.);
