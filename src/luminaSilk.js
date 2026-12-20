@@ -13,9 +13,11 @@ export function follow(f,dt,vx,vy,K){
   f.svx+=((tx-f.sx)*K-f.svx*C)*h;f.svy+=((ty-f.sy)*K-f.svy*C)*h
   f.sx+=f.svx*h;f.sy+=f.svy*h
 }
-// Suspended oral tissue. The free edges of the short lobes hang across the
-// current; longer lamellae run beneath them. Coordinates are in animal space.
+// The four foreground folds continue past their old tips. Keep the original
+// material coordinate along each fold so the weave flows through the join.
+const foldEnd=1.30
 const silkVertex=`
+const float foldEnd=${foldEnd};
 uniform float uTime,phase,width,lobe;
 uniform vec3 root,c1,c2,tip;
 uniform vec2 drag;
@@ -24,19 +26,22 @@ varying vec3 normalEye;
 varying float depth,strain;
 
 vec3 sheet(float u,float v){
-  // Round only the free corners of the short lobes. Keep the UVs on
-  // the hems so the original light and weave still follow the edges.
-  if(lobe>.5 && u>.75 && abs(v)>.48){
-    float a=(u-.75)/.25,b=(abs(v)-.48)/.52;
-    u=.75+.25*a*sqrt(1.-.48*b*b);
-    v=sign(v)*(.48+.52*b*sqrt(1.-.48*a*a));
-  }
-  float t=uTime*.72,p=phase,s=1.-u;
+  float stem=lobe>.5 ? min(u,1.) : u;
+  float t=uTime*.72,p=phase,s=1.-stem;
   float train=1.-lobe;
   float travel=t-u*mix(6.2,2.65,lobe);
   float flutter=sin(travel+p)+.4*sin(2.12*travel+p*.71);
-  vec3 spine=3.*u*s*s*c1+3.*s*u*u*c2+u*u*u*tip;
-  vec3 tangent=c1*s*s+2.*(c2-c1)*s*u+(tip-c2)*u*u;
+  vec3 spine=3.*stem*s*s*c1+3.*s*stem*stem*c2+stem*stem*stem*tip;
+  vec3 tangent=c1*s*s+2.*(c2-c1)*s*stem+(tip-c2)*stem*stem;
+  if(u>stem){
+    // Integrate a Hermite velocity into the current. Match position,
+    // tangent and curvature at the old tip, including the depth component.
+    float d=u-stem,r=d/(foldEnd-1.);
+    vec3 velocity=3.*(tip-c2),accel=6.*(tip-2.*c2+c1);
+    vec3 delta=normalize(vec3(.74,-.68,.09))*length(tip)-velocity;
+    spine+=d*(velocity+accel*d*(.5-r*(2./3.-.25*r))+delta*r*r*(1.-.5*r));
+    tangent+=(accel*d*(1.-r)*(1.-r)+delta*r*r*(3.-2.*r))/3.;
+  }
   // Ease into the current together, then recover the original long arms.
   // The displacement and its derivative both vanish at the tail join.
   float h=min(u/.54,1.);
@@ -67,8 +72,7 @@ vec3 sheet(float u,float v){
   vec3 origin=mix(tether,vec3(-4.,69.,25.),train*smoothstep(.06,.75,u));
   origin.y+=train*u*4.*sin(1.49*uTime-.6-5.*u);
 
-  // A fan of rounded pleats spreads from a narrow throat. Extra cloth
-  // length at the wavy distal hem curls back in depth, away from the eye.
+  // Let the folds open at their original width before thinning downstream.
   float edge=v*v;
   // Carry the deeper corrugations downstream instead of stacking all
   // the pleats immediately below the attachment.
@@ -82,7 +86,9 @@ vec3 sheet(float u,float v){
   float fine=sin(4.2*flutes+3.*u-travel+fold);
   float wave=sin(29.*u+3.*v-travel+p)+.38*sin(61.*u-3.*v+travel*.7);
   float fringe=frill*(.106*fold+.022*fine+.011*sin(66.*v+7.*u+p));
-  float flare=mix(.155+.845*smoothstep(.01,.414+.034*sin(p),u),.125+.89*pow(u,1.08),lobe);
+  float opening=mix(u,.98,smoothstep(.84,1.12,u));
+  float taper=1.-.61*smoothstep(.99,foldEnd,u);
+  float flare=mix(.155+.845*smoothstep(.01,.414+.034*sin(p),u),(.125+.89*pow(opening,1.08))*taper,lobe);
   float w=width*flare*(1.-train*.68*smoothstep(.38,1.,u))*(1.+pleating*(.1*flutter+.065*wave));
   float theta=turn+roll+.14*fold*pleating+.19*frill*wave;
   float x=v*(1.+.074*wave*edge*pleating)-.064*v*edge*cos(flutes);
@@ -90,13 +96,14 @@ vec3 sheet(float u,float v){
   float b=sin(theta),c=cos(theta);
   vec3 P=side*(x*c-z*b)+across*(x*b+z*c);
   float scallop=sin(v*5.3+travel*.78+p)+.4*sin(v*11.6+1.8*travel+fold);
-  float rollBack=smoothstep(.71,1.,u)*lobe*(1.-.22*edge);
+  float rollBack=smoothstep(.71,1.07,u)*lobe*(1.-.22*edge)*.54*taper;
   P+=axis*(fringe+rollBack*(.225*scallop-.17*edge)+train*edge*(.085*wave+.031*fine));
   P+=across*rollBack*(.32+.24*scallop);
   return origin+spine+P*w;
 }
 void main(){
   q=uv;
+  q.x*=mix(1.,foldEnd,lobe);
   float u=q.x,v=q.y*2.-1.;
   vec3 P=sheet(u,v);
   vec3 a=sheet(u+.00048,v)-P,b=sheet(u,v+.0018)-P;
@@ -106,6 +113,7 @@ void main(){
   gl_Position=projectionMatrix*modelViewMatrix*vec4(P,1.);
 }`
 const silkFragment=`
+const float foldEnd=${foldEnd};
 uniform float phase,uTime,lobe,uTide,uBeat,uNight,charge,uGrow;
 varying vec2 q;
 varying vec3 normalEye;
@@ -132,14 +140,16 @@ void main(){
   float panel=.5+.5*sin(4.*v+p+u*12.+grain);
   float lip=smoothstep(.84,.99,edge);
   float fold=path*path;
-  float distal=smoothstep(.87,1.,u)*lobe;
-  float hem=band(edge-.977,.023)+lobe*band(u-.984+.004*pleat,.015);
-  float curl=band(edge-.925+.021*grain,.016)+lobe*band(u-.958+.011*pleat,.009);
+  float distal=.48*smoothstep(.78,1.12,u)*lobe;
+  // Only the lengthwise edges catch the light. No transverse rim at u=1.
+  float hem=band(edge-.977,.023);
+  float curl=band(edge-.925+.021*grain,.016);
   float speck=pow(.5+.5*sin(u*199.+71.*thread+4.3*pleat),7.)*pow(glints,4.);
   float shine=reflection*(.064+.095*fold)+.127*key+.16*fold*fold;
   float veil=.69+.31*band(strain-.75,.94);
   float light=(.46+.54*nearSide)*veil;
-  float fading=mix(1.-smoothstep(.58,1.,u),1.,lobe);
+  float dissolve=1.-smoothstep(.92+.043*grain,foldEnd,u);
+  float fading=mix(1.-smoothstep(.58,1.,u),dissolve,lobe);
   fading*=mix(.42,1.,smoothstep(.035,.31,u))*(1.-.48*pow(edge,10.));
   float thickness=(.239+.2*path+.114*panel+.067*lip+.07*distal)*light;
   vec3 icy=vec3(.305,.567,1.);
@@ -155,8 +165,7 @@ void main(){
   c+=dye*(.25+.17*glints)*band(u-.097,.115);
   c+=pearl*(.212*curl+.077*caustic+.072*fold*fold)*(.56+.44*nearSide);
   c+=pearl*(shine*.82+lip*.125+hem*.36+distal*.085)*(.23+.77*glints);
-  float point=band(u-.972,.019)*band(sin(v*49.+1.51*pleat),.18);
-  c+=vec3(.99,.754,.53)*(.52*point*lobe+.083*hem*glints);
+  c+=vec3(.99,.754,.53)*(.083*hem*glints);
   c+=vec3(.92,.764,.91)*speck*(.12+.54*lip+.39*distal+.16*key);
   c*=mix(vec3(.97,.98,1.077),vec3(.86,.72,1.1),uNight);
   float energy=.98+.26*uTide+.12*uNight+.19*uBeat+.1*charge+.14*uGrow;
@@ -179,7 +188,7 @@ const trains=[
 export function drapery(group,body,bell,uniforms,random){
   const root=new T.Vector3(),drag=new T.Vector2(),anchor=new T.Vector3()
   const silk=new T.PlaneGeometry(1,1,180,56)
-  const flounce=new T.PlaneGeometry(1,1,76,112)
+  const flounce=new T.PlaneGeometry(1,1,Math.round(76*foldEnd),112)
   for(const [i,c] of trains.entries()){
     const mat=new T.ShaderMaterial({
       uniforms:{...uniforms,root:{value:root},drag:{value:drag},phase:{value:c[10]},lobe:{value:c[11]},
