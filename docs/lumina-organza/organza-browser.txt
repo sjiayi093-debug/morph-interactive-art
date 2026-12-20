@@ -1,0 +1,28 @@
+initial WebGL & camera true
+arrive 1 true
+dive WebGL & camera true
+arrive 2 true
+arrival WebGL & camera true
+rest mantle in frame true
+rest {"projectedBell":[129.14,72.78,1142.07,511.93],"inFrame":true,"viewport":[1672,941],"zoom":1,"growth":1,"meals":0}
+normal steer + 5 moving strings true
+breath mantle in frame true
+breath {"projectedBell":[155.95,60.33,1124.14,518.2],"inFrame":true,"viewport":[1672,941],"zoom":1,"growth":1,"meals":0}
+close WebGL & camera true
+enlarged true
+close mantle in frame true
+close {"projectedBell":[147.33,60.02,1431.11,683.07],"inFrame":true,"viewport":[1672,941],"zoom":1.3598197654045403,"growth":1,"meals":0}
+enlarged steer + 5 moving strings true
+night WebGL & camera true
+night true
+music WebGL & camera true
+five keys true
+fed mantle in frame true
+fed {"projectedBell":[120.32,86.4,1457.76,665.11],"inFrame":true,"viewport":[1672,941],"zoom":1,"growth":1.3408369483563392,"meals":9}
+synthetic meals true
+portrait mantle in frame true
+portrait {"projectedBell":[93.69,341.77,344.08,454.08],"inFrame":true,"viewport":[430,900],"zoom":1,"growth":1,"meals":0}
+arrive 1 true
+return WebGL & camera true
+console true
+errors []

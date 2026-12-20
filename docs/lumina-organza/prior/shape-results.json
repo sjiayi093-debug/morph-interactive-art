@@ -1,0 +1,302 @@
+{
+  "browser": "159.0.8154.108",
+  "viewport": [
+    1672,
+    941
+  ],
+  "dpr": 1.5,
+  "errors": [],
+  "checks": [
+    {
+      "k": "initial WebGL & camera",
+      "p": true
+    },
+    {
+      "k": "arrive 1",
+      "p": true
+    },
+    {
+      "k": "dive WebGL & camera",
+      "p": true
+    },
+    {
+      "k": "arrive 2",
+      "p": true
+    },
+    {
+      "k": "arrival WebGL & camera",
+      "p": true
+    },
+    {
+      "k": "rest mantle in frame",
+      "p": true
+    },
+    {
+      "k": "normal steer + 5 moving strings",
+      "p": true
+    },
+    {
+      "k": "breath mantle in frame",
+      "p": true
+    },
+    {
+      "k": "close WebGL & camera",
+      "p": true
+    },
+    {
+      "k": "enlarged",
+      "p": true
+    },
+    {
+      "k": "close mantle in frame",
+      "p": true
+    },
+    {
+      "k": "enlarged steer + 5 moving strings",
+      "p": true
+    },
+    {
+      "k": "night WebGL & camera",
+      "p": true
+    },
+    {
+      "k": "night",
+      "p": true
+    },
+    {
+      "k": "music WebGL & camera",
+      "p": true
+    },
+    {
+      "k": "five keys",
+      "p": true
+    },
+    {
+      "k": "fed mantle in frame",
+      "p": true
+    },
+    {
+      "k": "synthetic meals",
+      "p": true
+    },
+    {
+      "k": "portrait mantle in frame",
+      "p": true
+    },
+    {
+      "k": "arrive 1",
+      "p": true
+    },
+    {
+      "k": "return WebGL & camera",
+      "p": true
+    },
+    {
+      "k": "console",
+      "p": true
+    }
+  ],
+  "observations": [
+    {
+      "label": "initial",
+      "index": 0,
+      "gl": 0,
+      "camera": "off",
+      "tex": 1,
+      "zoom": 1,
+      "plucks": 0
+    },
+    {
+      "label": "dive",
+      "world": "gaia",
+      "index": 1,
+      "p": 3.6639,
+      "gl": 0,
+      "camera": "off",
+      "night": 0,
+      "tex": 4,
+      "zoom": 1
+    },
+    {
+      "label": "arrival",
+      "world": "lumina",
+      "index": 2,
+      "gl": 0,
+      "camera": "off",
+      "night": 0,
+      "tex": 2,
+      "zoom": 1,
+      "plucks": 0,
+      "pulls": 0
+    },
+    {
+      "label": "rest",
+      "projectedBell": [
+        79.23,
+        76.7,
+        1292.08,
+        667.11
+      ],
+      "inFrame": true,
+      "viewport": [
+        1672,
+        941
+      ],
+      "zoom": 1,
+      "growth": 1,
+      "meals": 0
+    },
+    {
+      "label": "normal",
+      "steer": true,
+      "held": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "err": [
+        6.33747926359618e-9,
+        1.2995304832230659e-10,
+        4.434717260082266e-9,
+        1.2034920282566475e-9,
+        6.367840144072545e-10
+      ],
+      "zoom": 1
+    },
+    {
+      "label": "breath",
+      "projectedBell": [
+        111.09,
+        65.18,
+        1276.52,
+        685.78
+      ],
+      "inFrame": true,
+      "viewport": [
+        1672,
+        941
+      ],
+      "zoom": 1,
+      "growth": 1,
+      "meals": 0
+    },
+    {
+      "label": "close",
+      "world": "lumina",
+      "index": 2,
+      "gl": 0,
+      "camera": "off",
+      "night": 0,
+      "tex": 2,
+      "zoom": 1.359747283263145,
+      "plucks": 0,
+      "pulls": 0
+    },
+    {
+      "label": "close",
+      "projectedBell": [
+        177.93,
+        47.33,
+        1637.35,
+        839.12
+      ],
+      "inFrame": true,
+      "viewport": [
+        1672,
+        941
+      ],
+      "zoom": 1.359747283263145,
+      "growth": 1,
+      "meals": 0
+    },
+    {
+      "label": "enlarged",
+      "steer": true,
+      "held": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "err": [
+        9.420383029201673e-9,
+        3.5567421785565045e-9,
+        6.1454536459670805e-9,
+        6.862054480194502e-9,
+        1.3244820795677015e-8
+      ],
+      "zoom": 1.3599071050537626
+    },
+    {
+      "label": "night",
+      "world": "lumina",
+      "index": 2,
+      "gl": 0,
+      "camera": "off",
+      "night": 0.9288638761378638,
+      "tex": 2,
+      "zoom": 1,
+      "plucks": 0,
+      "pulls": 0
+    },
+    {
+      "label": "music",
+      "world": "lumina",
+      "index": 2,
+      "gl": 0,
+      "camera": "off",
+      "night": 0.9497060254846867,
+      "tex": 2,
+      "zoom": 1,
+      "plucks": 5,
+      "pulls": 0
+    },
+    {
+      "label": "fed",
+      "projectedBell": [
+        156.9,
+        96.85,
+        1668.29,
+        863.24
+      ],
+      "inFrame": true,
+      "viewport": [
+        1672,
+        941
+      ],
+      "zoom": 1,
+      "growth": 1.340324306696924,
+      "meals": 9
+    },
+    {
+      "label": "portrait",
+      "projectedBell": [
+        81.53,
+        344.87,
+        381.88,
+        501.04
+      ],
+      "inFrame": true,
+      "viewport": [
+        430,
+        900
+      ],
+      "zoom": 1,
+      "growth": 1,
+      "meals": 0
+    },
+    {
+      "label": "return",
+      "world": "gaia",
+      "index": 1,
+      "gl": 0,
+      "camera": "off",
+      "night": 0,
+      "tex": 2,
+      "zoom": 1
+    }
+  ]
+}

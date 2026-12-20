@@ -1,0 +1,22 @@
+
+> build
+> vite build
+
+vite v8.4.4 building client environment for production...
+transforming...
+✓ 46 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                             6.08 kB │ gzip:     2.31 kB
+dist/assets/hand.worker-Dtc-N4fG.js                       166.70 kB
+dist/assets/vision_wasm_module_internal-CgkrIvBZ.js       345.26 kB
+dist/assets/vision_wasm_module_internal-UfujEv7M.wasm  13,793.94 kB │ gzip: 3,883.07 kB
+dist/assets/index-DCidu21b.css                             16.54 kB │ gzip:     4.88 kB
+dist/assets/index-DGcT5jQJ.js                             744.26 kB │ gzip:   214.81 kB
+
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 452ms
