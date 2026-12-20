@@ -69,13 +69,7 @@ export function metalSound(createContext=()=>new AudioContext()) {
     filter.Q.value=.4
     filter.connect(master)
     actions=output(filter,.86)
-    const room=ctx.createConvolver()
-    room.buffer=noise(1.25,true)
-    // The white-noise room tail is high-passed so it never leaves a low hiss behind.
-    const roomHigh=ctx.createBiquadFilter()
-    roomHigh.type='highpass';roomHigh.frequency.value=700;roomHigh.Q.value=.7
-    room.connect(roomHigh).connect(output(master,.12))
-    filter.connect(room)
+    // No room reverb: dry sound only, so nothing rings on after a note.
     // No continuous oscillators or wind bed: sound is completely silent
     // between deliberate actions so no low-frequency drone can linger.
   }
