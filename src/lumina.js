@@ -26,18 +26,20 @@ void main(){
   float travel=exp(-wave*wave)*uGlow;
   float phase=a*30.-uTime*1.1+uColor.g*17.;
   float glint=pow(.5+.5*sin(phase+.68*sin(.52*phase+uColor.r)),4.);
-  float core=exp2(-d*d*304.);
-  float halo=exp2(-d*d*4.);
-  float fade=smoothstep(.04,.16,a)*(1.-smoothstep(.78,1.,a));
+  // Keep the luminous core at the exact centre of the picked strip.
+  float width=(1.17-.29*a)+.11*glint+.075*sin(phase*.66);
+  float core=exp2(-d*d*295./(width*width));
+  float halo=exp2(-d*d*5.3);
+  float fade=smoothstep(.056,.19,a)*(1.-smoothstep(.8,1.,a));
   float flow=sin(a*62.+uColor.r*18.-uTime*1.36);
   float fringe=exp2(-pow(abs(crossUV-.41*flow)*4.,2.));
   float sheath=exp2(-d*d*2.6)*glint;
   float hue=.5+.5*sin(a*28.+uTime*.2);
-  vec3 c=mix(uColor,vec3(.95,.97,1.),core*.69);
+  vec3 c=mix(uColor,vec3(.78,.92,1.),core*.5);
   c+=vec3(.26,.37,.51)*fringe*glint;
   vec3 shimmer=mix(vec3(.58,.36,.97),vec3(.27,.71,1.),hue);
-  vec3 extra=shimmer*(fringe*.32*glint+.32*sheath+.09*halo)*smoothstep(0.,.26,1.-d);
-  float light=core*(.88+.5*glint)+halo*(.063+.17*glint+travel*.95);
+  vec3 extra=shimmer*(fringe*.21*glint+.18*sheath+.055*halo)*smoothstep(0.,.26,1.-d);
+  float light=core*(.72+.27*glint)+halo*(.038+.14*glint+travel*.85);
   gl_FragColor=vec4((c*light+extra)*fade*(1.+uGlow*.54+travel),1.);
 }`
 const mistVert=`

@@ -16,26 +16,25 @@ export function deepWater(scene,uniforms){
       }
       void main(){
         vec2 p=vec2(q.x,1.-q.y);
-        float t=uTime*.067;
-        vec2 delta=p-vec2(.35,.32);
-        float haze=exp(-dot(delta,delta)*7.);
-        float x=(p.x-.28*p.y+.07)/(1.+p.y*.95);
-        float caustic=noise(16.*x+t)*.44+noise(x*47.-t)*.26+noise(x*105.+t*.51)*.20+noise(310.*x-t)*.10;
-        float shaft=pow(caustic,4.)*exp(-p.y*4.1)*exp(-19.*(x-.18)*(x-.18));
-        vec3 base=vec3(.0006,.002,.006)+vec3(.018,.07,.138)*haze;
-        base+=vec3(.008,.031,.069)*exp(-8.*length(p-vec2(.75,.6)));
-        base+=vec3(.4,.68,1.)*shaft*.97;
-        base+=vec3(.035,.071,.138)*exp(-p.y*5.5-7.*p.x);
-        vec2 cell=p*vec2(85.,48.);
-        vec2 seed=floor(cell);
-        float id=seed.x+seed.y*85.;
-        float grain=random(id);
-        vec2 dust=fract(cell)-vec2(random(id+12.),random(id+386.));
-        float sparkle=exp(-dot(dust,dust)*377.)*(.72+.28*sin(.72*uTime+id));
-        base+=vec3(.37,.58,1.)*sparkle*smoothstep(.72,1.,grain)*(.129+.14*haze+shaft);
-        base+=vec3(.017,.112,.20)*exp(-p.y*2.33-1.25*p.x)+vec3(.11,.3,.45)*shaft;
-        base=mix(base,vec3(.002,.004,.016)+base*vec3(.22,.117,.21)+vec3(.047,.012,.098)*haze,uNight);
-        base+=vec3(.07,.095,.21)*uTide*haze;
+        float t=uTime*.065;
+        // Light fans out from the broken surface at upper left. The broad
+        // penumbra changes more slowly than the bright folds within it.
+        float x=(p.x-.34*p.y+.067)/(1.+p.y*.83);
+        float caustic=noise(x*17.+.71*t)*.39+noise(x*43.-t)*.29
+          +noise(x*103.+1.12*t)*.21+noise(x*286.-.63*t)*.11;
+        float wave=sin(x*35.+.58*sin(t*4.+x*11.)+t*1.8);
+        float beam=pow(caustic,4.)*(.73+.27*wave);
+        float haze=exp(-7.*dot(p-vec2(.32,.34),p-vec2(.32,.34)));
+        float shafts=beam*exp(-p.y*3.7-13.*(x-.19)*(x-.19));
+        float falloff=exp(-p.y*6.-9.*(p.x-.14)*(p.x-.14));
+        float waterlight=noise(57.*x+noise(13.*x-t)+t);
+        vec3 base=vec3(.0009,.003,.008)+vec3(.013,.053,.104)*haze;
+        base+=vec3(.005,.024,.052)*exp(-9.*length(p-vec2(.63,.55)));
+        base+=vec3(.41,.73,1.)*shafts*(.79+.44*waterlight);
+        base+=vec3(.034,.092,.164)*falloff*(.58+.42*waterlight);
+        base+=vec3(.021,.079,.155)*exp(-p.y*2.66-1.75*p.x);
+        base=mix(base,vec3(.001,.003,.013)+base*vec3(.26,.18,.29)+vec3(.018,.008,.068)*haze,uNight);
+        base+=vec3(.06,.095,.205)*uTide*haze;
         gl_FragColor=vec4(base,1.);
       }`
   }))
@@ -53,10 +52,10 @@ export function motes(geometry,count,random){
     attribute float diameter;
     varying float intensity;
     void main(){
-      float focus=abs(position.z)/115.;
+      float focus=abs(position.z-18.)/139.;
       gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
-      gl_PointSize=diameter*(2.18+focus*2.25);
-      intensity=(.57+diameter*.098)*(1.-focus*.71);
+      gl_PointSize=diameter*(1.7+focus*focus*2.8);
+      intensity=(.52+diameter*.083)*(1.-focus*.86);
     }`,
     fragmentShader:`
     uniform float strength;
@@ -78,14 +77,14 @@ export function medulla(body,uniforms,random){
     for(let i=0,prev=0;i<=10;i++){
       const k=positions.length/3,f=i/10
       if(i){
-        v.x+=(random()-.5)*.66;v.z+=(random()-.5)*.55
-        v.y+=(random()-.44)*.3
+        v.x+=(random()-.5)*.68;v.z+=(random()-.5)*.57
+        v.y+=(random()-.44)*.38
         v.normalize()
         p.addScaledVector(v,len*.1)
         indices.push(prev,prev+1,k,k,prev+1,k+1)
       }
       prev=k
-      const w=width*(1.-.81*f)
+      const w=width*(1.-.68*f)
       side.set(-v.y,v.x,0).normalize()
       for(const a of [-1,1]){
         positions.push(p.x+side.x*a*w,p.y+side.y*a*w,p.z)
@@ -93,14 +92,14 @@ export function medulla(body,uniforms,random){
       }
       if(level>0&&(i===4||i===8)){
         const turn=(i===4?-1:1)*(.37+random()*.64)
-        branch(p,v.clone().applyAxisAngle(new T.Vector3(0,0,1),turn),len*.59,width*.63,level-1,phase+turn)
+        branch(p,v.clone().applyAxisAngle(new T.Vector3(0,0,1),turn),len*.61,width*.69,level-1,phase+turn)
       }
     }
   }
   for(let i=0;i<28;i++){
-    const a=(random()-.5)*2.3
+    const a=(random()-.5)*2.18
     const v=new T.Vector3(Math.sin(a),Math.cos(a),random()*1.7-.74).normalize()
-    branch(new T.Vector3((random()-.5)*25,19+random()*10,(random()-.48)*40),v,39+random()*35,.74+random()*.72,3,i)
+    branch(new T.Vector3((random()-.5)*22,26+random()*13,(random()-.48)*46),v,47+random()*37,.57+random()*.69,3,i)
   }
   const g=new T.BufferGeometry()
   g.setAttribute('position',new T.Float32BufferAttribute(positions,3))
@@ -115,41 +114,61 @@ export function medulla(body,uniforms,random){
         vec3 p=position;
         p.x+=2.6*sin(uTime*.78+p.y*.068+p.z*.05);
         p.z+=3.*sin(p.x*.058-uTime*.7);
-        v=vec3(uv,p.y);
+        v=vec3(uv,p.y+.09*p.z);
         gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
       }`,
     fragmentShader:`
       uniform float uTime,uBeat,uGrow,charge;
       varying vec3 v;
       void main(){
-        float wave=pow(.5+.5*sin(v.z*.12+v.y-2.1*uTime),3.);
-        float a=pow(max(0.,1.-abs(v.x)),1.63)*(.32+.42*wave+.2*uBeat+.1*charge+.03*uGrow);
-        a*=smoothstep(5.,37.,v.z)*(1.-smoothstep(78.,114.,v.z));
-        gl_FragColor=vec4(.56,.5,.98,1.)*a*.5; // calmer centre veins
+        float wave=pow(.5+.5*sin(v.z*.103+.21*v.y-2.27*uTime),4.);
+        float a=pow(max(0.,1.-abs(v.x)),1.27)*(.35+.45*wave+.2*uBeat+.1*charge+.05*uGrow);
+        a*=smoothstep(25.,51.,v.z)*(1.-smoothstep(100.,144.,v.z));
+        gl_FragColor=vec4(.72,.55,1.,1.)*a*.93;
       }`
   }))
   veins.material.forceSinglePass=true
   veins.renderOrder=2
   body.add(veins)
-  const glow=new T.Mesh(new T.PlaneGeometry(310,268),new T.ShaderMaterial({
-    uniforms,transparent:true,depthWrite:false,premultipliedAlpha:true,blending:T.AdditiveBlending,
-    vertexShader:`varying vec2 q;void main(){q=uv-.5;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  // Lobed gastric tissue surrounds the rising canals. Its radial folds have
+  // a real back surface, and compress with the same parent as the two walls.
+  const organ=new T.Mesh(new T.SphereGeometry(1,112,48),new T.ShaderMaterial({
+    uniforms,transparent:true,depthWrite:false,side:T.DoubleSide,premultipliedAlpha:true,
+    vertexShader:`
+      varying vec3 local;
+      varying float thickness;
+      uniform float uTime,uBeat;
+      void main(){
+        vec3 p=position;
+        float a=atan(p.z,p.x+.00001);
+        float s=sin(5.*a+1.6*p.y+.62*sin(p.y*5.+uTime*.53));
+        float fold=cos(11.*a+2.4*p.y-.54*uTime);
+        float lobe=.85+.112*s+.043*fold+.045*sin(uTime*1.18)+.08*uBeat;
+        local=p;
+        thickness=lobe;
+        p.xz*=lobe*(.81+.12*p.y);
+        p.y+=.055*fold*(1.-abs(p.y));
+        p.x+=.09*p.y;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+      }`,
     fragmentShader:`
-    uniform float uTime,uBeat,uGrow,uNight,charge;
-    varying vec2 q;
-    void main(){
-      vec2 p=q;
-      p.x+=.022*sin(13.*p.y+.63*uTime)+.018*cos(17.*p.y-.51*uTime);
-      p.y*=.76;
-      p.x*=1.08+.15*cos(12.*p.y+uTime*.77);
-      float a=dot(p,p);
-      float pool=.4*exp(-a*15.)+.36*exp(-a*65.)+.14*exp(-a*276.);
-      pool*=1.-smoothstep(.32,.5,max(abs(q.x),abs(q.y)));
-      pool*=.74+.12*sin(uTime*1.13)+.26*uBeat+.05*uGrow+.12*uNight+.12*charge;
-      gl_FragColor=vec4(.57,.5,.98,1.)*pool*.5; // softer, wider-feeling core glow
-    }`
+      uniform float uTime,uBeat,uGrow,uNight,charge;
+      varying vec3 local;
+      varying float thickness;
+      void main(){
+        float f=abs(local.z);
+        float caul=exp2(-pow(6.*abs(f-.3),2.));
+        float pulse=.52+.48*cos(5.*local.y-uTime*1.33+thickness);
+        float scatter=(.49*f*f+.048*caul+.64*pow(f,6.))*smoothstep(-.95,-.18,local.y);
+        float light=scatter*(.44+.11*pulse+.13*uBeat+.07*uGrow+.1*uNight+.16*charge);
+        light*=.67+.33*thickness;
+        vec3 tissue=mix(vec3(.48,.36,.98),vec3(.83,.69,1.),pulse);
+        gl_FragColor=vec4(tissue*light*.7,.105*f);
+      }`
   }))
-  glow.position.set(11,49,0)
-  glow.renderOrder=1
-  body.add(glow)
+  organ.material.forceSinglePass=true
+  organ.position.set(7,78,6)
+  organ.scale.set(79,65,61)
+  organ.renderOrder=1.5
+  body.add(organ)
 }
