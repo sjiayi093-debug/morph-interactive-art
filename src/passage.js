@@ -22,7 +22,7 @@ export function passage(renderer,camera,[flower,earth,jelly]){
     }else{
       if(f<.96)flower.update(t,dt)
       earth.update(t,dt,1-MathUtils.smoothstep(f,.72,1))
-      silver(renderer,camera,f)
+      silver(renderer,camera,f,r.reverse)
     }
     if(r.elapsed<5)return null
     if(r.sea)water.release()

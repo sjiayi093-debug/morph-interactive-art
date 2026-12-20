@@ -231,7 +231,7 @@ export function silverPassage(flower,earth){
     lens.updateMatrixWorld()
     return lens
   }
-  return function draw(renderer,camera,raw){
+  return function draw(renderer,camera,raw,reverse=false){
     if(!room)room=bakeRoom(renderer,PASSAGE.envSize)
     uniforms.envMap.value=room.texture
     // Morph clock with an easeInOutCubic blend; camera and bounce keep real time.
@@ -246,8 +246,9 @@ export function silverPassage(flower,earth){
     // An orthographic dolly changes the framing of the entire globe, including
     // the surface annotations, without moving the map under the silver.
     // Landing: settle at 1.05 then come back to exactly 1.
+    // Only when arriving at Gaia (world 1 -> 2). Leaving Gaia (2 -> 1) starts without this pulse.
     const u=Math.max(0,(raw-PASSAGE.bounceFrom)/(1-PASSAGE.bounceFrom))
-    const bounce=1+PASSAGE.bounceAmount*Math.sin(Math.PI*cubic(u))
+    const bounce=reverse?1:1+PASSAGE.bounceAmount*Math.sin(Math.PI*cubic(u))
     pivot.scale.setScalar(T.MathUtils.lerp(1.365*fit,base,ease(f,.31,.975))*bounce)
     uniforms.fit.value=pivot.scale.x
     uniforms.journey.value=f
