@@ -119,9 +119,41 @@ export function lumina(camera,sound){
     return out.set(root.x+x+s.px*offset+(s.kx+s.sx)*k,root.y+carry+y+s.py*offset+(s.ky+s.sy)*k,
       root.z+42+sin(t*4-time*.66+i)*27*t)
   }
+  // Fingertip marker on a held strand: bright dot and a dashed halo ring.
+  const markPos=new Float32Array(6),markAlpha=new Float32Array(2),markSize=new Float32Array(2)
+  const markGeo=new T.BufferGeometry()
+  markGeo.setAttribute('position',new T.BufferAttribute(markPos,3).setUsage(T.DynamicDrawUsage))
+  markGeo.setAttribute('alpha',new T.BufferAttribute(markAlpha,1).setUsage(T.DynamicDrawUsage))
+  markGeo.setAttribute('size',new T.BufferAttribute(markSize,1).setUsage(T.DynamicDrawUsage))
+  const markMat=new T.ShaderMaterial({uniforms:{uPixelRatio:{value:min(globalThis.devicePixelRatio||1,1.5)},uTime:{value:0}},
+    vertexShader:mistVert+'',
+    fragmentShader:`varying float vA;uniform float uTime;
+      void main(){vec2 p=gl_PointCoord-.5;float r=length(p);
+        float dot_=exp(-r*r*70.)*step(vA,1.5);
+        float ang=atan(p.y,p.x)+uTime*.8;
+        float ring=smoothstep(.04,.0,abs(r-.44))*step(.5,fract(ang*3.1831))*step(1.5,vA);
+        float a=(dot_+ring*.6)*min(1.,vA);
+        if(a<.01)discard;
+        gl_FragColor=vec4(vec3(.72,.95,1.)*a,a);}`,
+    transparent:true,depthWrite:false,blending:T.AdditiveBlending})
+  const marker=new T.Points(markGeo,markMat)
+  marker.frustumCulled=false;marker.renderOrder=9;marker.visible=false
+  group.add(marker)
+  function updateMarker(time){
+    const s=strings.find(x=>x.held)
+    marker.visible=!!s
+    if(!s)return
+    stringCenter(s,s.pullT,time,pa)
+    for(let k=0;k<2;k++){markPos[k*3]=pa.x;markPos[k*3+1]=pa.y;markPos[k*3+2]=pa.z+20}
+    markAlpha[0]=.9;markSize[0]=24          // glowing point
+    markAlpha[1]=2.4;markSize[1]=74         // dashed ring (alpha>1.5 selects ring)
+    markMat.uniforms.uTime.value=time
+    markGeo.attributes.position.needsUpdate=markGeo.attributes.alpha.needsUpdate=markGeo.attributes.size.needsUpdate=true
+  }
   const waveDur=s=>.12+.5*s.hitT
   const pa=new T.Vector3(),pb=new T.Vector3(),pc=new T.Vector3(),tan=new T.Vector3(),side=new T.Vector3(),zAxis=new T.Vector3(0,0,1)
   function updateStrings(time,dt){
+    updateMarker(time)
     for(const s of strings){
       s.kx*=exp(-dt*1.4);s.ky*=exp(-dt*1.4)
       if(s.held)s.glow=.45+min(.5,abs(s.pull)/200)
@@ -267,6 +299,14 @@ export function lumina(camera,sound){
   const nightPlane=new T.Mesh(new T.PlaneGeometry(6000,4000),nightMat)
   nightPlane.position.set(836,-470,-260);nightPlane.renderOrder=-10;nightPlane.visible=false
   scene.add(nightPlane)
+  // Sea snow: slow drifting specks, always present (day and night), kept dim.
+  const SNOW=300,snowPos=new Float32Array(SNOW*3),snowSeed=[]
+  for(let i=0;i<SNOW;i++)snowSeed.push({x:(rand()-.5)*1500,y:(rand()-.5)*900,z:(rand()-.5)*220,ph:rand()*6,sp:.25+rand()*.45})
+  const snowGeo=new T.BufferGeometry()
+  snowGeo.setAttribute('position',new T.BufferAttribute(snowPos,3).setUsage(T.DynamicDrawUsage))
+  const snow=motes(snowGeo,SNOW,seeded(311))
+  snow.frustumCulled=false;snow.material.uniforms.strength.value=.38;snow.renderOrder=-5
+  group.add(snow)
   const PLANK=90,plankPos=new Float32Array(PLANK*3),plankSeed=[]
   for(let i=0;i<PLANK;i++)plankSeed.push({x:(rand()-.5)*900,y:(rand()-.5)*600-40,z:(rand()-.5)*160,ph:rand()*6,sp:.4+rand()*.5})
   const plankGeo=new T.BufferGeometry()
@@ -342,7 +382,7 @@ const FOOD=9,MAX_MEALS=8,GROW_STEP=.045,GATHER_WAIT=.4,bellAt={x:-5,y:62}
     addRes(.04)
     respawn(f,false)
     if(stage<MAX_MEALS){
-      stage++;growthWave=0;beat=max(beat,.8);say('luminaGrow',1.4)
+      stage++;growthWave=0;beat=max(beat,.8);if(tideT<0)say('luminaGrow',1.4)
       ring(200+stage*5,18)
     }
   }
@@ -689,6 +729,13 @@ const FOOD=9,MAX_MEALS=8,GROW_STEP=.045,GATHER_WAIT=.4,bellAt={x:-5,y:62}
       plankPos[i*3+2]=p.z
     }
     if(plankton.visible)plankGeo.attributes.position.needsUpdate=true
+    for(let i=0;i<SNOW;i++){
+      const p=snowSeed[i]
+      snowPos[i*3]=p.x+sin(t*.17+p.ph)*20
+      snowPos[i*3+1]=((p.y+450-t*p.sp*6)%900+900)%900-450
+      snowPos[i*3+2]=p.z
+    }
+    snowGeo.attributes.position.needsUpdate=true
     ambient.material.uniforms.strength.value=.55+.35*night
     uniforms.charge.value=res
     // Steer / glide.
@@ -844,7 +891,7 @@ const FOOD=9,MAX_MEALS=8,GROW_STEP=.045,GATHER_WAIT=.4,bellAt={x:-5,y:62}
     get plucks(){return plucks},get echoes(){return echoes},get pulls(){return pulls},get stirs(){return stirs},get tides(){return tides},get nights(){return nights},get night(){return night},
     get pulses(){return pulses},get combo(){return combo},get eaten(){return eaten},get stage(){return stage},get steering(){return !!steer},food,
     get pos(){return {x:group.position.x,y:group.position.y}},get charge(){return res},get charged(){return res>=1},
-    get hint(){return tideT>=0?'luminaTideGo':time<labelUntil?label:res>=1?'luminaTide':null},pluckWord:'luminaPluck',strings,
+    get hint(){return tideT>=0?'luminaTideGo':time<labelUntil&&!(res>=1&&label==='luminaGrow')?label:res>=1?'luminaTide':null},pluckWord:'luminaPluck',strings,
     hasPull:false,handRotation:false,tips:['luminaPoint','luminaStir','luminaPulse','luminaSteer','luminaFeed','luminaNight','luminaPull','luminaZoom'],baseHint:'luminaHover'
   }
 }

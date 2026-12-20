@@ -4,9 +4,11 @@ const {sin,cos,exp,PI}=Math
 // Swim follow-through: each filament is an under-damped spring chasing the opposite of the
 // animal's velocity, so it trails, overshoots a little and settles back after stopping.
 // K (stiffness) differs per filament, so neighbours lag by different amounts and the fringe bends.
+const BASE_X=62,BASE_Y=-8
 export function follow(f,dt,vx,vy,K){
   const C=2*Math.sqrt(K)*.6,lim=150
-  const tx=Math.max(-lim,Math.min(lim,-vx*.55)),ty=Math.max(-lim,Math.min(lim,-vy*.55))
+  // Resting current: filaments are carried to the lower right; swimming drag adds on top.
+  const tx=Math.max(-lim,Math.min(lim,BASE_X-vx*.55)),ty=Math.max(-lim,Math.min(lim,BASE_Y-vy*.55))
   const h=Math.min(dt,.033)
   f.svx+=((tx-f.sx)*K-f.svx*C)*h;f.svy+=((ty-f.sy)*K-f.svy*C)*h
   f.sx+=f.svx*h;f.sy+=f.svy*h
@@ -75,7 +77,7 @@ void main(){
   float lace=pow(.5+.5*sin(103.*v+13.*u+7.*lines-t),7.);
   c+=vec3(.53,.6,1.)*lace*(.019+.15*lip+.038*fold);
   c+=vec3(.87,.73,.76)*pow(lip,4.)*(.2+.24*light)*glints;
-  c*=mix(vec3(.84,.89,1.),vec3(.93,.69,1.12),uNight);
+  c*=mix(vec3(.84,.89,1.),vec3(.93,.69,1.12),uNight)*.92;
   c*=(.72+.43*uTide+.15*uNight+.22*uBeat+.16*charge+.1*uGrow)*(1.-smoothstep(.61,1.,u));
   gl_FragColor=vec4(c,1.);
 }`
@@ -107,7 +109,7 @@ export function drapery(group,body,bell,uniforms,random){
   }
 
   // Both layers of filaments share a single draw call and the same drag field.
-  const tentacles=[],steps=64,total=101,count=total*(steps+1)*2
+  const tentacles=[],steps=64,total=128,count=total*(steps+1)*2
   const pos=new Float32Array(count*3),data=new Float32Array(count*3),index=[]
   for(let i=0;i<total;i++){
     const fine=i%3!==0,fringe=i<38
@@ -117,7 +119,7 @@ export function drapery(group,body,bell,uniforms,random){
     const h=fringe?fraction:random()
     const offset=fringe?(h-.5)*2.1:(random()-.5)*.88
     const length=.76+random()*.51
-    const strength=(fine?.22:.415)*(.43+random())
+    const strength=(fine?.2:.38)*(.3+1.9*random()**3)
     tentacles.push({a,offset,ph:random()*6.28,w:fine?.79:1.25,
       x1:(fringe?-47:-108)+173*h,y1:-100-random()*96,x2:(fringe?61:-24)+251*h,y2:-355+121*h,
       x3:length*(101+544*h),y3:length*(-350+482*h)+90*(random()-.5),

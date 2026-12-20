@@ -15,7 +15,7 @@ export function skeleton(canvas,accent=accents['Liquid Couture']) {
     c.fill()
     return image
   }
-  const tip=sprite('#fff',2.2,4),pinch=sprite(accent,2.7,8)
+  const tip=sprite('#8fe9ff',2.4,6),pinch=sprite(accent,2.7,8)
   let painted=false
   function clear() {
     if(painted) ctx.clearRect(0,0,canvas.width,canvas.height)

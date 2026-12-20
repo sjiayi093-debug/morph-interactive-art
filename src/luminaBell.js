@@ -65,7 +65,7 @@ void main(){
   float curl=band(h-.895+.023*ripple,.041)*(.46+.46*sin(39.*a+roll));
   float hem=(.15*edge+.25*lip+.34*curl)*(.45+.55*scatter);
   float refractLine=band(f-.76-.055*ripple,.059);
-  vec3 blue=vec3(.29,.61,1.),lilac=vec3(.69,.49,1.);
+  vec3 blue=vec3(.36,.55,1.),lilac=vec3(.69,.49,1.);
   float surface=.39+.61*depth;
   float rim=smoothstep(.72,1.,h);
   float gleam=.5+.5*sin(12.*a+roll+7.*h+.46*t);
@@ -106,8 +106,15 @@ void main(){
   col+=vec3(1.,.77,.56)*(pearls*.87+lip*.075*gleam);
   col+=vec3(.35,.54,.98)*pow(scatter,5.)*.24*rim;
   col*=1.-.43*edge*(.57+.43*sin(27.*a+roll*2.+h*26.));
+  // Fine radial ribs from crown to rim, a violet core with branching veins, and a cool rim light.
+  float ribs=filament(q.x*104.+.012*ripple,.022);
+  col+=mix(blue,vec3(.78,.94,1.),.45)*ribs*.075*smoothstep(.05,.3,h)*(1.-.55*smoothstep(.78,1.,h));
+  float core=exp(-h*h*34.);
+  float vein=filament(phi*9.5+.6*sin(h*21.+roll)+.2*ripple,.05)*exp(-h*6.5);
+  col+=vec3(.71,.55,1.)*(core*.2+vein*.5*smoothstep(0.,.04,h));
+  col+=vec3(.78,.94,1.)*pow(f,2.5)*.14*(.4+.6*front);
   col*=surface;
-  if(inner>.5)col=(col*.29+blue*hem*.21+lilac*.059*lace)*(.24+.61*h);
+  if(inner>.5)col=(col*.38+blue*hem*.21+lilac*.059*lace)*(.24+.61*h);
   float pulse=band(h-uWave,.119)*uBeat;
   float tide=band(length(P.xz)/232.-uTideR,.18)*uTide;
   col+=(lilac*(.23*pulse+.058*charge*rim)+blue*(.33*tide+.033*uBeat))*surface;
@@ -115,6 +122,8 @@ void main(){
   col=mix(col,col.bgr*vec3(.55,.64,1.12)+vec3(.035,.01,.13)*surface+vessel*lilac*.28,uNight*.67);
   col+=rim*surface*vec3(.05,.058,.098)*(uNight+uGrow+charge);
   col=col/(1.+.33*max(col-.43,vec3(0.)));
+  col=mix(vec3(dot(col,vec3(.3,.59,.11))),col,.82);
+  {vec3 a=col*(2.51*col+.03)/(col*(2.43*col+.59)+.14);col=mix(col,clamp(a,0.,1.),.4);}
   float coverage=min(.76,max(max(col.r,col.g),col.b)*.59);
   gl_FragColor=vec4(col,coverage);
 }`
