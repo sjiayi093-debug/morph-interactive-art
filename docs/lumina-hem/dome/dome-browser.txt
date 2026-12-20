@@ -1,0 +1,40 @@
+initial WebGL & camera true
+arrive 1 true
+dive WebGL & camera true
+arrive 2 true
+arrival WebGL & camera true
+rest mantle in frame true
+rest crown clears wordmark true
+rest side hems turn in true
+rest {"clearancePx":19.42,"brandBottom":61.55,"tuckModel":[16.89,12.34],"projectedBell":[107.62,80.97,1190.76,572.94],"inFrame":true,"viewport":[1672,941],"zoom":1,"growth":1,"meals":0}
+normal two lip hits and outside miss false
+normal steer + 5 moving strings true
+breath mantle in frame true
+breath crown clears wordmark true
+breath side hems turn in true
+breath {"clearancePx":7.62,"brandBottom":61.55,"tuckModel":[15.56,13.53],"projectedBell":[137.43,69.17,1172.76,583.43],"inFrame":true,"viewport":[1672,941],"zoom":1,"growth":1,"meals":0}
+close WebGL & camera true
+enlarged true
+close mantle in frame true
+close crown clears wordmark true
+close side hems turn in true
+close {"clearancePx":12.33,"brandBottom":61.55,"tuckModel":[15.94,13.16],"projectedBell":[122.06,71.27,1497.38,774.11],"inFrame":true,"viewport":[1672,941],"zoom":1.3598195489932048,"growth":1,"meals":0}
+enlarged two lip hits and outside miss false
+enlarged steer + 5 moving strings true
+night WebGL & camera true
+night true
+music WebGL & camera true
+five keys true
+fed mantle in frame true
+fed crown clears wordmark true
+fed side hems turn in true
+fed {"clearancePx":37.31,"brandBottom":61.55,"tuckModel":[15.94,13.28],"projectedBell":[85.28,97.31,1528.46,748.42],"inFrame":true,"viewport":[1672,941],"zoom":1,"growth":1.3408369483563385,"meals":9}
+synthetic meals true
+portrait mantle in frame true
+portrait crown clears wordmark true
+portrait side hems turn in true
+portrait {"clearancePx":290,"brandBottom":54,"tuckModel":[16.02,13.09],"projectedBell":[87.68,344,357.34,470.82],"inFrame":true,"viewport":[430,900],"zoom":1,"growth":1,"meals":0}
+arrive 1 true
+return WebGL & camera true
+console true
+errors []

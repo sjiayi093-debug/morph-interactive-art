@@ -1,0 +1,332 @@
+{
+  "browser": "159.0.8154.108",
+  "viewport": [
+    1672,
+    941
+  ],
+  "dpr": 1.5,
+  "errors": [],
+  "checks": [
+    {
+      "k": "initial WebGL & camera",
+      "p": true
+    },
+    {
+      "k": "arrive 1",
+      "p": true
+    },
+    {
+      "k": "dive WebGL & camera",
+      "p": true
+    },
+    {
+      "k": "arrive 2",
+      "p": true
+    },
+    {
+      "k": "arrival WebGL & camera",
+      "p": true
+    },
+    {
+      "k": "rest mantle in frame",
+      "p": true
+    },
+    {
+      "k": "rest crown clears wordmark",
+      "p": true
+    },
+    {
+      "k": "rest side hems turn in",
+      "p": true
+    },
+    {
+      "k": "normal two lip hits and outside miss",
+      "p": true
+    },
+    {
+      "k": "normal steer + 5 moving strings",
+      "p": true
+    },
+    {
+      "k": "breath mantle in frame",
+      "p": true
+    },
+    {
+      "k": "breath crown clears wordmark",
+      "p": true
+    },
+    {
+      "k": "breath side hems turn in",
+      "p": true
+    },
+    {
+      "k": "close WebGL & camera",
+      "p": true
+    },
+    {
+      "k": "enlarged",
+      "p": true
+    },
+    {
+      "k": "close mantle in frame",
+      "p": true
+    },
+    {
+      "k": "close crown clears wordmark",
+      "p": true
+    },
+    {
+      "k": "close side hems turn in",
+      "p": true
+    },
+    {
+      "k": "enlarged two lip hits and outside miss",
+      "p": true
+    },
+    {
+      "k": "enlarged steer + 5 moving strings",
+      "p": true
+    },
+    {
+      "k": "start simulated steering",
+      "p": true
+    },
+    {
+      "k": "swim displacement",
+      "p": true
+    },
+    {
+      "k": "reverse steering",
+      "p": true
+    },
+    {
+      "k": "released and all tissue layers present",
+      "p": true
+    },
+    {
+      "k": "glide WebGL & camera",
+      "p": true
+    },
+    {
+      "k": "console",
+      "p": true
+    }
+  ],
+  "observations": [
+    {
+      "label": "initial",
+      "index": 0,
+      "gl": 0,
+      "camera": "off",
+      "tex": 1,
+      "zoom": 1,
+      "plucks": 0
+    },
+    {
+      "label": "dive",
+      "world": "gaia",
+      "index": 1,
+      "p": 3.663899999999998,
+      "gl": 0,
+      "camera": "off",
+      "night": 0,
+      "tex": 4,
+      "zoom": 1
+    },
+    {
+      "label": "arrival",
+      "world": "lumina",
+      "index": 2,
+      "gl": 0,
+      "camera": "off",
+      "night": 0,
+      "tex": 2,
+      "zoom": 1,
+      "plucks": 0,
+      "pulls": 0
+    },
+    {
+      "label": "rest",
+      "clearancePx": 19.37,
+      "brandBottom": 61.55,
+      "tuckModel": [
+        16.85,
+        12.36
+      ],
+      "projectedBell": [
+        107.54,
+        80.92,
+        1191.32,
+        573.41
+      ],
+      "inFrame": true,
+      "viewport": [
+        1672,
+        941
+      ],
+      "zoom": 1,
+      "growth": 1,
+      "meals": 0
+    },
+    {
+      "label": "normal",
+      "steer": true,
+      "edgeHits": [
+        true,
+        true
+      ],
+      "outside": false,
+      "held": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "err": [
+        1.0539555561628333e-8,
+        6.634645055569877e-9,
+        2.2313504377535764e-9,
+        4.536183650927228e-9,
+        7.736543961023301e-9
+      ],
+      "zoom": 1
+    },
+    {
+      "label": "breath",
+      "clearancePx": 6.62,
+      "brandBottom": 61.55,
+      "tuckModel": [
+        15.58,
+        13.53
+      ],
+      "projectedBell": [
+        144.18,
+        68.17,
+        1168.5,
+        584.2
+      ],
+      "inFrame": true,
+      "viewport": [
+        1672,
+        941
+      ],
+      "zoom": 1,
+      "growth": 1,
+      "meals": 0
+    },
+    {
+      "label": "close",
+      "world": "lumina",
+      "index": 2,
+      "gl": 0,
+      "camera": "off",
+      "night": 0,
+      "tex": 2,
+      "zoom": 1.3596711968279687,
+      "plucks": 0,
+      "pulls": 0
+    },
+    {
+      "label": "close",
+      "clearancePx": 16.91,
+      "brandBottom": 61.55,
+      "tuckModel": [
+        16.15,
+        12.94
+      ],
+      "projectedBell": [
+        121.42,
+        75.45,
+        1502.44,
+        777.23
+      ],
+      "inFrame": true,
+      "viewport": [
+        1672,
+        941
+      ],
+      "zoom": 1.3597312291089843,
+      "growth": 1,
+      "meals": 0
+    },
+    {
+      "label": "enlarged",
+      "steer": true,
+      "edgeHits": [
+        true,
+        true
+      ],
+      "outside": false,
+      "held": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "err": [
+        4.793705432604156e-9,
+        6.433088783897034e-9,
+        7.734556828342676e-9,
+        1.0993844667961383e-8,
+        1.4930483516195636e-9
+      ],
+      "zoom": 1.359975588378487
+    },
+    {
+      "label": "swim-start",
+      "ok": true,
+      "pos": {
+        "x": 629.6482723954966,
+        "y": -441.6369219911741
+      },
+      "pulses": 1
+    },
+    {
+      "label": "swim",
+      "pos": {
+        "x": 673.6915544390506,
+        "y": -445.370432160933
+      },
+      "steering": true,
+      "angle": 0.1794937572272279,
+      "folds": 4,
+      "veils": 4
+    },
+    {
+      "label": "turn",
+      "pos": {
+        "x": 616.6162224629546,
+        "y": -457.1282591941547
+      },
+      "steering": true,
+      "angle": 0.35376381398752216,
+      "folds": 4,
+      "veils": 4
+    },
+    {
+      "label": "glide",
+      "pos": {
+        "x": 532.3617776223657,
+        "y": -461.1813579642118
+      },
+      "steering": false,
+      "angle": 0.30291604918153625,
+      "folds": 4,
+      "veils": 4
+    },
+    {
+      "label": "glide",
+      "world": "lumina",
+      "index": 2,
+      "gl": 0,
+      "camera": "off",
+      "night": 0,
+      "tex": 2,
+      "zoom": 1,
+      "plucks": 0,
+      "pulls": 0
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+initial WebGL & camera true
+arrive 1 true
+dive WebGL & camera true
+arrive 2 true
+arrival WebGL & camera true
+rest mantle in frame true
+rest crown clears wordmark true
+rest side hems turn in true
+rest {"clearancePx":19.38,"brandBottom":61.55,"tuckModel":[16.87,12.35],"projectedBell":[107.61,80.92,1190.99,573.16],"inFrame":true,"viewport":[1672,941],"zoom":1,"growth":1,"meals":0}
+normal two lip hits and outside miss true
+normal steer + 5 moving strings true
+breath mantle in frame true
+breath crown clears wordmark true
+breath side hems turn in true
+breath {"clearancePx":7.44,"brandBottom":61.55,"tuckModel":[15.56,13.54],"projectedBell":[138.38,68.99,1172.24,583.53],"inFrame":true,"viewport":[1672,941],"zoom":1,"growth":1,"meals":0}
+close WebGL & camera true
+enlarged true
+close mantle in frame true
+close crown clears wordmark true
+close side hems turn in true
+close {"clearancePx":12.33,"brandBottom":61.55,"tuckModel":[15.94,13.16],"projectedBell":[121.97,71.27,1497.52,774.08],"inFrame":true,"viewport":[1672,941],"zoom":1.3598199815563379,"growth":1,"meals":0}
+enlarged two lip hits and outside miss true
+enlarged steer + 5 moving strings true
+start simulated steering true
+swim {
+  pos: { x: 674.033789696142, y: -445.7212834264217 },
+  steering: true,
+  angle: 0.18095599932911846,
+  folds: 4,
+  veils: 4
+}
+swim displacement true
+turn {
+  pos: { x: 618.2637456792291, y: -457.4383534650255 },
+  steering: true,
+  angle: 0.3535555818829434,
+  folds: 4,
+  veils: 4
+}
+reverse steering true
+glide {
+  pos: { x: 533.9727087604997, y: -461.39282523423105 },
+  steering: false,
+  angle: 0.30515101650138854,
+  folds: 4,
+  veils: 4
+}
+released and all tissue layers present true
+glide WebGL & camera true
+console true
+errors []
