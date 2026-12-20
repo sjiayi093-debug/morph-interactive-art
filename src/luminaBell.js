@@ -113,6 +113,14 @@ void main(){
   float vein=filament(phi*9.5+.6*sin(h*21.+roll)+.2*ripple,.05)*exp(-h*6.5);
   col+=vec3(.71,.55,1.)*(core*.2+vein*.5*smoothstep(0.,.04,h));
   col+=vec3(.78,.94,1.)*pow(f,2.5)*.14*(.4+.6*front);
+  // 1) Key light from the upper left: lit side, shaded side, and a cool rim light on the lit edge.
+  float lit=max(dot(n,normalize(vec3(-.55,.7,.45))),0.);
+  col*=.66+.5*lit;
+  col+=vec3(.78,.94,1.)*pow(f,3.)*.2*smoothstep(-.25,.7,dot(n.xy,vec2(-.6,.55)));
+  // 2) Fake translucency: thin edges glow through, the thick middle stays deeper.
+  float thin=smoothstep(.15,1.,f);
+  col+=vec3(.42,.5,1.)*thin*.09;
+  col*=.88+.12*thin;
   col*=surface;
   if(inner>.5)col=(col*.38+blue*hem*.21+lilac*.059*lace)*(.24+.61*h);
   float pulse=band(h-uWave,.119)*uBeat;
@@ -124,7 +132,7 @@ void main(){
   col=col/(1.+.33*max(col-.43,vec3(0.)));
   col=mix(vec3(dot(col,vec3(.3,.59,.11))),col,.82);
   {vec3 a=col*(2.51*col+.03)/(col*(2.43*col+.59)+.14);col=mix(col,clamp(a,0.,1.),.4);}
-  float coverage=min(.76,max(max(col.r,col.g),col.b)*.59);
+  float coverage=min(.76,max(max(col.r,col.g),col.b)*.59)*(.84+.16*thin);
   gl_FragColor=vec4(col,coverage);
 }`
 

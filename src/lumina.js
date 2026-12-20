@@ -307,6 +307,18 @@ export function lumina(camera,sound){
   const snow=motes(snowGeo,SNOW,seeded(311))
   snow.frustumCulled=false;snow.material.uniforms.strength.value=.38;snow.renderOrder=-5
   group.add(snow)
+  // Out-of-focus foreground specks add depth in front of the animal.
+  const BOKEH=7,bkPos=new Float32Array(BOKEH*3),bkAlpha=new Float32Array(BOKEH).fill(.07),bkSize=new Float32Array(BOKEH),bkSeed=[]
+  for(let i=0;i<BOKEH;i++){bkSeed.push({x:(rand()-.5)*1300,y:(rand()-.5)*800,ph:rand()*6,sp:.3+rand()*.4});bkSize[i]=38+rand()*52}
+  const bkGeo=new T.BufferGeometry()
+  bkGeo.setAttribute('position',new T.BufferAttribute(bkPos,3).setUsage(T.DynamicDrawUsage))
+  bkGeo.setAttribute('alpha',new T.BufferAttribute(bkAlpha,1))
+  bkGeo.setAttribute('size',new T.BufferAttribute(bkSize,1))
+  const bokeh=new T.Points(bkGeo,new T.ShaderMaterial({uniforms:{uPixelRatio:{value:min(globalThis.devicePixelRatio||1,1.5)}},
+    vertexShader:mistVert,fragmentShader:mistFrag.replace('vec3(.88,.8,1.)','vec3(.5,.62,1.)'),
+    transparent:true,depthWrite:false,blending:T.AdditiveBlending}))
+  bokeh.frustumCulled=false;bokeh.renderOrder=10
+  group.add(bokeh)
   const PLANK=90,plankPos=new Float32Array(PLANK*3),plankSeed=[]
   for(let i=0;i<PLANK;i++)plankSeed.push({x:(rand()-.5)*900,y:(rand()-.5)*600-40,z:(rand()-.5)*160,ph:rand()*6,sp:.4+rand()*.5})
   const plankGeo=new T.BufferGeometry()
@@ -736,6 +748,13 @@ const FOOD=9,MAX_MEALS=8,GROW_STEP=.045,GATHER_WAIT=.4,bellAt={x:-5,y:62}
       snowPos[i*3+2]=p.z
     }
     snowGeo.attributes.position.needsUpdate=true
+    for(let i=0;i<BOKEH;i++){
+      const p=bkSeed[i]
+      bkPos[i*3]=p.x+sin(t*.12*p.sp+p.ph)*40
+      bkPos[i*3+1]=((p.y+400-t*p.sp*5)%800+800)%800-400
+      bkPos[i*3+2]=150
+    }
+    bkGeo.attributes.position.needsUpdate=true
     ambient.material.uniforms.strength.value=.55+.35*night
     uniforms.charge.value=res
     // Steer / glide.

@@ -136,14 +136,17 @@ export function drapery(group,body,bell,uniforms,random){
   geo.setAttribute('strand',new T.BufferAttribute(data,3))
   const mat=new T.ShaderMaterial({
     uniforms,side:T.DoubleSide,transparent:true,depthWrite:false,blending:T.AdditiveBlending,
-    vertexShader:`attribute vec3 strand; varying vec3 v;
-      void main(){v=strand;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader:`varying vec3 v;uniform float uTime,uNight,uTide;
+    vertexShader:`attribute vec3 strand; varying vec3 v; varying vec2 depth;
+      void main(){v=strand;depth=position.zy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`varying vec3 v;varying vec2 depth;uniform float uTime,uNight,uTide;
       void main(){
         float l=.7+.3*sin(v.x*19.-uTime+v.z*107.);
         float a=smoothstep(0.,.046,v.x)*(1.-smoothstep(.52,1.,v.x))*v.z;
         vec3 c=mix(vec3(.39,.65,1.),vec3(.68,.48,1.),l);
-        gl_FragColor=vec4(c,a*l*(1.-abs(v.y))*(.81+.71*pow(.5+.5*sin(48.*v.x-uTime*1.21+v.z*83.),5.))*(1.+uNight*.6+2.2*uTide));
+        // Far strands (behind) are dimmer, near ones brighter; everything sinks into the deep toward the bottom.
+        float near=.62+.38*smoothstep(-70.,70.,depth.x);
+        float fog=.5+.5*smoothstep(-480.,-80.,depth.y);
+        gl_FragColor=vec4(c,a*l*near*fog*(1.-abs(v.y))*(.81+.71*pow(.5+.5*sin(48.*v.x-uTime*1.21+v.z*83.),5.))*(1.+uNight*.6+2.2*uTide));
       }`
   })
   mat.forceSinglePass=true
