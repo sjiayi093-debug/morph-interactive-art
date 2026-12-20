@@ -114,8 +114,12 @@ for(const [i,rows] of WORLDS.entries()){
   const en=['Next world','Previous / next world','Previous world'][i]
   const zh=['下一世界','上一世界 / 下一世界','上一世界'][i]
   rows.push(E(0,'wave',en,zh,
-    ['Sweep one open palm quickly left across half the view.','Sweep one open palm quickly across half the view. Left advances, right returns.','Sweep one open palm quickly right across half the view.'][i],
-    ['单手张开，快速向左横挥约半个画面。','单手张开，快速横挥约半个画面。左挥前进，右挥返回。','单手张开，快速向右横挥约半个画面。'][i]))
+    ['Make a V sign (index + middle finger) with one hand and sweep it quickly to the right across half the view.',
+     'Make a V sign (index + middle finger) and sweep quickly across half the view: right goes to the next world, left to the previous one.',
+     'Make a V sign (index + middle finger) with one hand and sweep it quickly to the left across half the view.'][i],
+    ['单手比耶（食指、中指伸直），快速向右滑约半个画面，进入下一世界。',
+     '单手比耶（食指、中指伸直），快速横滑约半个画面：向右进入下一世界，向左回到上一世界。',
+     '单手比耶（食指、中指伸直），快速向左滑约半个画面，回到上一世界。'][i]))
   MS[i].push(KB(keys,en+' · bottom right',zh+' · 右下角'))
   KS[i].push(KB(keys,en,zh))
 }

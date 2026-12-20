@@ -1,11 +1,12 @@
-// The tracker exposes the raw camera palm centre. Only the display is mirrored:
-// increasing camera X means a sweep to the viewer's left (forward).
+// World switch: one hand in a V sign (index + middle up) sweeps sideways.
+// The tracker exposes the raw camera centre; only the display is mirrored, so increasing
+// camera X is a sweep to the viewer's left. Viewer right = next world, viewer left = previous.
 export class WorldSwipe {
   constructor(){this.path=[];this.clear()}
   clear(){this.path.length=0;this.candidate=false}
   sample(hands,time){
     const h=hands[0],path=this.path
-    if(hands.length!==1||!h.form?.spread||h.missing||h.aiming||h.pinched||h.count||h.gap<.74){
+    if(hands.length!==1||!h.form?.victory||h.missing||h.aiming||h.pinched||h.count){
       this.clear()
       return 0
     }
@@ -24,7 +25,7 @@ export class WorldSwipe {
       if(ms>=60&&Math.abs(dx)>.165&&Math.abs(y-a.y)<Math.abs(dx)*.33)this.candidate=true
       if(ms>=145&&path.length-i>=5&&Math.abs(dx)>=.46){
         this.clear()
-        return Math.sign(dx)
+        return -Math.sign(dx)
       }
     }
     return 0
