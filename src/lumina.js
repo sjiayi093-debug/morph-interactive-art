@@ -31,6 +31,7 @@ uniform float uTime;
 uniform float uBeat;
 uniform float uWave;
 uniform float uNight;
+uniform float uGrow;
 uniform float uTide;
 uniform float uTideR;
 varying vec2 vUv;
@@ -59,8 +60,8 @@ void main(){
   col+=lilac*uBeat*.16*(.4+.6*ribs);
   float alpha=.06+.30*fres+.12*rim*rim+.10*ribs+.14*inner+.06*veins+uBeat*.08;
   float tideWave=exp(-pow((rad/230.-uTideR)*5.,2.))*uTide;
-  col+=vec3(.95,.9,1.)*tideWave*.9+aqua*uNight*(.15+fres*.4);
-  alpha=alpha*(1.+.35*uNight)+tideWave*.35;
+  col+=vec3(.95,.9,1.)*tideWave*.9+aqua*uNight*(.15+fres*.4)+lilac*uGrow*.16;
+  alpha=alpha*(1.+.35*uNight)+tideWave*.35+uGrow*.05;
   gl_FragColor=vec4(col*.85,clamp(alpha,.0,.85));
 }`
 const stringVert=`
@@ -99,6 +100,8 @@ export function lumina(camera,sound){
   const group=new T.Group()
   group.position.set(640,-410,0)
   scene.add(group)
+  let gmul=1,ZK=BASE
+  const home={x:640,y:-410}
   // Bell, glow and rim share one tilted body so the dome leans like the reference.
   const body=new T.Group()
   body.rotation.z=.2
@@ -110,7 +113,7 @@ export function lumina(camera,sound){
     .map(([r,y])=>new T.Vector2(r,y))
   const bellGeo=new T.LatheGeometry(new T.SplineCurve(profile).getPoints(90),96)
   const bellMat=new T.ShaderMaterial({
-    uniforms:{uTime:{value:0},uBeat:{value:0},uWave:{value:0},uNight:{value:0},uTide:{value:0},uTideR:{value:0}},
+    uniforms:{uTime:{value:0},uBeat:{value:0},uWave:{value:0},uNight:{value:0},uGrow:{value:0},uTide:{value:0},uTideR:{value:0}},
     vertexShader:bellVert,fragmentShader:bellFrag,
     transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide
   })
@@ -320,11 +323,12 @@ void main(){
     }
   }
 
-  const baseY=group.position.y
   let intent='IDLE',zoom=1,scale=1,handZoom=false,beat=0,waveT=0,plucks=0,time=0
-  let echoes=0,pulls=0,stirs=0,tides=0,nights=0,spawned=0
+  let echoes=0,pulls=0,stirs=0,tides=0,nights=0,pulses=0,eaten=0,stage=0
   const cursor={x:0,y:0,until:-1},arrivals=[],flow={x:0,y:0,dx:0,dy:0,until:-1}
-  let phrase=[],echoQ=[],dustLive=false,flowOn=false,grab=null,tap=null
+  let phrase=[],echoQ=[],dustLive=false,flowOn=false,grab=null,steer=null
+  let pulseOpen=true,closedAt=null,sq=0,sqT=0,reb=0,combo=0,lastPulse=-1e9,pulseCool=-1e9,nightAt=-1e9,nightCool=-1e9,growAnim=0
+  const vel={x:0,y:0}
   let res=0,night=0,nightTarget=0,tideT=-1,tideGlow=0,fistAt=null,fistArmed=true,openAt=null,label='',labelUntil=0
   const palmPrev=new Map()
   const addRes=v=>{
@@ -351,51 +355,46 @@ void main(){
   const plankton=new T.Points(plankGeo,plankMat)
   plankton.frustumCulled=false;plankton.visible=false
   group.add(plankton)
-  // Baby jellyfish released with a quick pinch.
-  const BABIES=8
-  const babyDome=new T.SphereGeometry(1,18,10,0,PI*2,0,PI*.55)
-  const babyCore=new T.SphereGeometry(.38,10,8)
-  const babies=[]
-  for(let k=0;k<BABIES;k++){
-    const grp=new T.Group()
-    const dome=new T.Mesh(babyDome,new T.MeshBasicMaterial({color:k%2?0xc9b6ff:0x9fd8ff,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide}))
-    const core=new T.Mesh(babyCore,new T.MeshBasicMaterial({color:0xf2eaff,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false}))
-    core.position.y=.3
-    grp.add(dome);grp.add(core)
-    const lines=[]
-    for(let m=0;m<5;m++){
-      const pts=new Float32Array(10*3),geo=new T.BufferGeometry()
-      geo.setAttribute('position',new T.BufferAttribute(pts,3).setUsage(T.DynamicDrawUsage))
-      const line=new T.Line(geo,new T.LineBasicMaterial({color:0xd9ccff,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false}))
-      line.frustumCulled=false
-      grp.add(line)
-      lines.push({pts,geo,line})
+  // Glowing plankton drifts in from the right; touching it feeds the jellyfish and makes it grow.
+  const FOOD=9,STAGES=[6,16,30],bellAt={x:-5,y:62}
+  const foodPos=new Float32Array(FOOD*3),foodAlpha=new Float32Array(FOOD),foodSize=new Float32Array(FOOD)
+  const foodGeo=new T.BufferGeometry()
+  foodGeo.setAttribute('position',new T.BufferAttribute(foodPos,3).setUsage(T.DynamicDrawUsage))
+  foodGeo.setAttribute('alpha',new T.BufferAttribute(foodAlpha,1).setUsage(T.DynamicDrawUsage))
+  foodGeo.setAttribute('size',new T.BufferAttribute(foodSize,1).setUsage(T.DynamicDrawUsage))
+  const foodMat=new T.ShaderMaterial({uniforms:{uPixelRatio:{value:min(globalThis.devicePixelRatio||1,1.5)}},
+    vertexShader:mistVert,fragmentShader:mistFrag.replace('vec3(.88,.8,1.)','vec3(.66,1.,.84)'),
+    transparent:true,depthWrite:false,blending:T.AdditiveBlending})
+  const foodPts=new T.Points(foodGeo,foodMat)
+  foodPts.frustumCulled=false;foodPts.renderOrder=8
+  group.add(foodPts)
+  const food=[]
+  function respawn(f,first){
+    f.x=first?-250+rand()*700:330+rand()*220;f.y=-190+rand()*340;f.vx=-(10+rand()*16);f.vy=(rand()-.5)*8
+    f.ph=rand()*6;f.state=0;f.t=0
+  }
+  for(let i=0;i<FOOD;i++){const f={x:0,y:0,vx:0,vy:0,ph:0,state:0,t:0,sx:0,sy:0};respawn(f,true);food.push(f)}
+  function eat(f){
+    if(f.state)return false
+    f.state=1;f.t=0;f.sx=f.x;f.sy=f.y
+    sound.pluck?.((eaten+food.indexOf(f))%5,clamp(f.x/400,-.6,.6),.35,12)
+    emit(f.x,f.y,60,4)
+    return true
+  }
+  function eatAt(px,py,r){
+    for(const f of food)if(!f.state&&hypot(f.x-px,f.y-py)<r)eat(f)
+  }
+  function arrive(f){
+    eaten++;beat=max(beat,.5);waveT=0
+    emit(bellAt.x,bellAt.y,70,5)
+    addRes(.04)
+    respawn(f,false)
+    const next=STAGES.filter(n=>eaten>=n).length
+    if(next>stage){
+      stage=next;beat=1;say('luminaGrow',2.4)
+      sound.crystal?.('pulse')
+      ring(230,28)
     }
-    grp.visible=false;grp.renderOrder=7
-    group.add(grp)
-    babies.push({k,grp,dome,core,lines,alive:false,x:0,y:0,vx:0,vy:0,hx:0,hy:0,ph:k*1.7,flash:0,size:20,age:0,note:k%5})
-  }
-  const waterNote=[0,2,4,1,3]
-  function spawnBaby(x,y){
-    let b=babies.find(m=>!m.alive)
-    if(!b){b=babies[0];for(const m of babies)if(m.age>b.age)b=m}
-    b.alive=true;b.x=b.hx=x;b.y=b.hy=y;b.vx=(rand()-.5)*40;b.vy=30;b.age=0;b.flash=1
-    b.size=16+rand()*8;b.note=waterNote[spawned%5];b.grp.visible=true
-    spawned++
-    sound.pluck?.(b.note,(b.note-2)*.3,.55,7)
-    emit(x,y,70,8)
-    addRes(.1)
-    say('luminaBaby')
-  }
-  function tapAt(x,y){
-    let best=null,bd=44
-    for(const b of babies)if(b.alive){const d=hypot(b.x-x,b.y-y);if(d<bd){bd=d;best=b}}
-    if(best){
-      best.flash=1
-      sound.pluck?.(best.note,(best.note-2)*.3,.7,7)
-      emit(best.x,best.y,70,10)
-      addRes(.05)
-    }else spawnBaby(x,y)
   }
   // Light wave: leaves the plucked point, runs up the string, then lights the bell.
   function pluckString(i,crossT=0.5,pan=null,o={}){
@@ -434,6 +433,7 @@ void main(){
   }
   // Stir: a palm or finger moving through the water drags nearby tentacles and leaves a glowing wake.
   function stirImpulse(px,py,dx,dy){
+    eatAt(px,py,46)
     const sp2=hypot(dx,dy)
     if(sp2<1.2)return
     const R=230
@@ -459,12 +459,13 @@ void main(){
   function toLocal(pt,out){
     camera.updateMatrixWorld()
     unproject(pt,lp)
-    const k=zoom*BASE
+    const k=ZK
     out.x=(lp.x-group.position.x)/k;out.y=(lp.y-group.position.y)/k
     return out
   }
   function toggleNight(){
-    if(tideT>=0)return false
+    if(tideT>=0||time<nightCool)return false
+    nightCool=time+1.2;nightAt=time
     nightTarget=1-nightTarget;nights++
     sound.crystal?.(nightTarget?'night':'day')
     say(nightTarget?'luminaDeep':'luminaDay',2)
@@ -479,7 +480,23 @@ void main(){
     const base=phrase.length>=2?phrase.slice(-5).map(n=>n.i):[0,1,2,3,4]
     echoQ=base.map((i,k)=>({i,crossT:.5,at:time+.05+k*.11,strength:.8}))
     ring(215,30)
-    for(const b of babies)if(b.alive)b.flash=1
+    for(const f of food)eat(f)
+    return true
+  }
+  // Breathing pulse: open and close the hand like the bell; each release jets the jellyfish forward.
+  function pulse(){
+    if(time<pulseCool||tideT>=0)return false
+    pulseCool=time+.25
+    const gap=time-lastPulse
+    combo=gap<1.3?min(6,combo+1):1
+    lastPulse=time;pulses++
+    const p=1+.25*combo
+    reb=1;beat=max(beat,.5)
+    ring(205+combo*14,22)
+    vel.x=clamp(vel.x-45*p,-420,420);vel.y=clamp(vel.y+110*p,-420,420)
+    sound.pluck?.((combo-1)%5,0,.5+.07*combo,0)
+    if(combo>=4)sound.crystal?.('pulse')
+    addRes(.03+.01*combo)
     return true
   }
   const pal={x:0,y:0},pl={x:0,y:0}
@@ -489,7 +506,7 @@ void main(){
       openAt??=ms
       if(res>=1&&ms-openAt>=350){openAt=null;tide()}
     }else openAt=null
-    // Open palm drifting through the water stirs it.
+    // Open palm drifting through the water stirs it (and brushes up plankton).
     for(const h of hands){
       if(h.missing||h.pinched||h.aiming||h.form?.curled||!h.center||!(h.form?.amount>.55)){palmPrev.delete(h.id);continue}
       pal.x=1-h.center.x;pal.y=h.center.y
@@ -498,15 +515,27 @@ void main(){
       if(prev)stirImpulse(pl.x,pl.y,pl.x-prev.x,pl.y-prev.y)
       palmPrev.set(h.id,{x:pl.x,y:pl.y})
     }
-    // A single held fist toggles deep-sea night.
     const h=hands[0]
-    if(hands.length!==1||!h||h.missing||h.pinched||grab){fistAt=null;return}
-    if(h.form?.curled&&h.form.amount<.30){
+    if(hands.length!==1||!h||h.missing||h.pinched||h.aiming||grab||steer){
+      fistAt=null;pulseOpen=true;closedAt=null;sqT=0
+      return
+    }
+    const a=h.form?.amount??1
+    // Close then open quickly = one breath.
+    if(pulseOpen&&a<.38){pulseOpen=false;closedAt=ms}
+    else if(!pulseOpen&&a>.62){
+      pulseOpen=true
+      const dur=ms-closedAt;closedAt=null
+      if(dur>60&&dur<700&&time-nightAt>1.2)pulse()
+    }
+    sqT=(!pulseOpen&&closedAt!==null&&ms-closedAt<900)?1:0
+    // A single held fist toggles deep-sea night.
+    if(h.form?.curled&&a<.30){
       fistAt??=ms
       if(fistArmed&&ms-fistAt>=800){fistArmed=false;toggleNight()}
     }else{
       fistAt=null
-      if(h.form?.amount>.55)fistArmed=true
+      if(a>.55)fistArmed=true
     }
   }
   const wa=new T.Vector3(),wb=new T.Vector3()
@@ -514,18 +543,18 @@ void main(){
     if(point){
       camera.updateMatrixWorld()
       unproject(point,wb)
-      cursor.x=(wb.x-group.position.x)/(zoom*BASE);cursor.y=(wb.y-group.position.y)/(zoom*BASE);cursor.until=time+.7
+      cursor.x=(wb.x-group.position.x)/(ZK);cursor.y=(wb.y-group.position.y)/(ZK);cursor.until=time+.7
     }
-    if(!point||!previous||grab)return 0
+    if(!point||!previous||grab||steer)return 0
     unproject(previous,wa);unproject(point,wb)
-    {const k=zoom*BASE;stirImpulse((wb.x-group.position.x)/k,(wb.y-group.position.y)/k,(wb.x-wa.x)/k,(wb.y-wa.y)/k)}
+    {const k=ZK;stirImpulse((wb.x-group.position.x)/k,(wb.y-group.position.y)/k,(wb.x-wa.x)/k,(wb.y-wa.y)/k)}
     let hits=0
     for(const s of strings){
       if(s.strum>=0&&s.strum<.11)continue
       for(let j=0;j<SEG;j++){
         // string points are group-local; transform to world XY (translation + uniform zoom)
-        const ax=group.position.x+s.world[j*2]*zoom*BASE,ay=group.position.y+s.world[j*2+1]*zoom*BASE
-        const bx=group.position.x+s.world[j*2+2]*zoom*BASE,by=group.position.y+s.world[j*2+3]*zoom*BASE
+        const ax=group.position.x+s.world[j*2]*ZK,ay=group.position.y+s.world[j*2+1]*ZK
+        const bx=group.position.x+s.world[j*2+2]*ZK,by=group.position.y+s.world[j*2+3]*ZK
         if(segIntersect(wa.x,wa.y,wb.x,wb.y,ax,ay,bx,by)){
           const crossT=(j+.5)/SEG
           pluckString(s.i,crossT,(s.i-2)*.3)
@@ -539,68 +568,78 @@ void main(){
   function nearest(x,y){
     let best={i:-1,t:.5,d:1e9}
     for(const s of strings)for(let j=0;j<=SEG;j++){
-      const d=hypot(group.position.x+s.world[j*2]*zoom*BASE-x,group.position.y+s.world[j*2+1]*zoom*BASE-y)
+      const d=hypot(group.position.x+s.world[j*2]*ZK-x,group.position.y+s.world[j*2+1]*ZK-y)
       if(d<best.d)best={i:s.i,t:j/SEG,d}
     }
     return best
   }
-  function pinchDown(d){
-    if(d.source!=='hand'||grab||!d.point)return false
+  function inBell(wx,wy){
+    const dx=((wx-group.position.x)/ZK+5)/236,dy=((wy-group.position.y)/ZK-62)/120
+    return dx*dx+dy*dy<1
+  }
+  // Steer: pinch the bell (or click and drag it) to tow the whole jellyfish; it glides to a stop on release.
+  function steerStart(d){
+    if(steer||grab||!d.point)return false
     camera.updateMatrixWorld()
     unproject(d.point,wa)
-    const k=zoom*BASE
-    tap={id:d.id,at:time,x:(wa.x-group.position.x)/k,y:(wa.y-group.position.y)/k}
+    if(!inBell(wa.x,wa.y))return false
+    steer={id:d.id,ox:wa.x-group.position.x,oy:wa.y-group.position.y,tx:null,ty:null}
+    vel.x=vel.y=0
+    return true
+  }
+  function steerMove(d){
+    if(!steer||d.id!==steer.id)return false
+    if(d.point){
+      camera.updateMatrixWorld()
+      unproject(d.point,wa)
+      steer.tx=wa.x-steer.ox;steer.ty=wa.y-steer.oy
+    }
+    return true
+  }
+  function steerEnd(d){
+    if(!steer||(d&&d.id!==steer.id))return false
+    steer=null
+    return true
+  }
+  function pinchDown(d){
+    if(d.source!=='hand'||grab||steer||!d.point)return false
+    camera.updateMatrixWorld()
+    unproject(d.point,wa)
+    const k=ZK
     const h=nearest(wa.x,wa.y)
-    if(h.i<0||h.d>56*zoom*BASE)return false
+    if(h.i<0||h.d>56*ZK)return steerStart(d)
     const s=strings[h.i]
     grab={id:d.id,i:h.i,p0:((wa.x-group.position.x)*s.px+(wa.y-group.position.y)*s.py)/k}
     s.held=true;s.pull=0;s.pullT=clamp(h.t,.12,.88);s.hitT=h.t;s.strum=-1
     return true
   }
   function pinchMove(d){
+    if(steer&&d.id===steer.id){steerMove(d);return}
     if(!grab||d.id!==grab.id||!d.point)return
     camera.updateMatrixWorld()
     unproject(d.point,wa)
-    const g=strings[grab.i],k=zoom*BASE
+    const g=strings[grab.i],k=ZK
     g.pull=clamp(((wa.x-group.position.x)*g.px+(wa.y-group.position.y)*g.py)/k-grab.p0,-110,110)
   }
   function pinchUp(d){
     if(!d){
       if(grab){const s=strings[grab.i];s.held=false;s.pull=0;grab=null}
-      tap=null
+      steer=null
       return
     }
+    if(steer&&d.id===steer.id){steerEnd(d);return}
     if(grab&&d.id===grab.id){
       const s=strings[grab.i],dist=abs(s.pull),at=s.pullT,pull=s.pull
       s.held=false;s.pull=0
       grab=null
       if(dist>=14){
-        tap=null;pulls++
+        pulls++
         addRes(.1)
         pluckString(s.i,at,null,{lift:min(7,dist/110*7),strength:.6+.4*dist/110,rel:pull*.8})
         return
       }
       s.glow=0
     }
-    tapUp(d)
-  }
-  // A quick pinch (or mouse click) that does not drag releases a baby jellyfish, or taps one.
-  function tapDown(d){
-    if(!d.point)return
-    camera.updateMatrixWorld()
-    unproject(d.point,wa)
-    const k=zoom*BASE
-    tap={id:d.id,at:time,x:(wa.x-group.position.x)/k,y:(wa.y-group.position.y)/k}
-  }
-  function tapUp(d){
-    if(!tap||(d&&d.id!==tap.id))return
-    const t=tap;tap=null
-    if(time-t.at>.5)return
-    if(d?.point){
-      toLocal(d.point,pl)
-      if(hypot(pl.x-t.x,pl.y-t.y)>26)return
-    }
-    tapAt(t.x,t.y)
   }
   function unproject(point,out){
     return out.set(point.x*2-1,1-point.y*2,.5).unproject(camera)
@@ -619,10 +658,12 @@ void main(){
   }
   function reset(){
     zoom=scale=1;beat=0;waveT=0
-    grab=null;tap=null;fistAt=null;fistArmed=true;openAt=null;palmPrev.clear()
+    grab=null;steer=null;fistAt=null;fistArmed=true;openAt=null;palmPrev.clear()
+    vel.x=vel.y=0;group.position.x=home.x;group.position.y=home.y
+    pulseOpen=true;closedAt=null;sq=sqT=reb=0;combo=0;eaten=0;stage=0;gmul=1;growAnim=0
+    for(const f of food)respawn(f,true)
     phrase=[];echoQ=[];arrivals.length=0;cursor.until=-1;flow.until=-1
     res=0;night=nightTarget=0;tideT=-1;tideGlow=0;label=''
-    for(const b of babies){b.alive=false;b.grp.visible=false}
     for(const tn of tentacles){tn.kx=tn.ky=0}
     for(const st of strings){st.kx=st.ky=0}
     for(const s of strings){s.strum=-1;s.glow=0;s.held=false;s.pull=0;s.rel=0}
@@ -663,46 +704,65 @@ void main(){
     }
     ambient.material.opacity=.55+.35*night
     rimRing.material.opacity=.16+.34*res+.1*res*sin(t*4)
-    for(const b of babies){
-      if(!b.alive)continue
-      b.age+=dt;b.flash*=exp(-dt*2.2)
-      if(tideT>=0)b.flash=max(b.flash,tideGlow*.9)
-      const k=b.k
-      const tx=dustLive?cursor.x+cos(b.ph+t*.7)*(80+k*9):b.hx+sin(t*.3+b.ph)*90
-      const ty=dustLive?cursor.y+sin(b.ph*1.3+t*.9)*(55+k*6):b.hy+cos(t*.25+b.ph)*55
-      const pulse=max(0,sin(t*2.6+b.ph))
-      b.vx+=((tx-b.x)*.9-b.vx*2)*dt
-      b.vy+=((ty-b.y)*.9-b.vy*2+pulse*26)*dt
-      b.x=clamp(b.x+b.vx*dt,-320,520);b.y=clamp(b.y+b.vy*dt,-260,200)
-      b.grp.position.set(b.x,b.y,70)
-      b.grp.rotation.z=clamp(b.vx*.004,-.5,.5)
-      const sc=b.size*(1+.1*pulse),a=min(1,b.age*3)
-      b.dome.scale.set(sc,sc*(.75-.12*pulse),sc)
-      b.core.scale.setScalar(sc)
-      b.dome.material.opacity=a*(.2+.4*b.flash+.2*night)
-      b.core.material.opacity=a*(.3+.5*b.flash)
-      for(let m=0;m<b.lines.length;m++){
-        const L=b.lines[m],o=(m-2)*.32
-        L.line.material.opacity=a*(.32+.5*b.flash)
-        for(let j=0;j<10;j++){
-          const f=j/9
-          L.pts[j*3]=(o*sc*.6)+sin(f*4+t*2+b.ph+m)*sc*.22*f
-          L.pts[j*3+1]=-f*sc*1.7
-          L.pts[j*3+2]=cos(f*3+t*1.4+m)*sc*.1*f
-        }
-        L.geo.attributes.position.needsUpdate=true
+    // Steer / glide.
+    {
+      const gx=group.position.x,gy=group.position.y
+      if(steer&&steer.tx!==null){
+        const tx=clamp(steer.tx,430,1010),ty=clamp(steer.ty,-570,-290),e=1-exp(-dt*9)
+        const nx=gx+(tx-gx)*e,ny=gy+(ty-gy)*e
+        vel.x=vel.x*.6+(nx-gx)/dt*.4;vel.y=vel.y*.6+(ny-gy)/dt*.4
+        group.position.x=nx;group.position.y=ny
+        addRes(min(.0006,hypot(vel.x,vel.y)*.0000015))
+      }else if(!steer){
+        vel.x+=(home.x-gx)*dt*.35;vel.y+=(home.y-gy)*dt*.35
+        vel.x*=exp(-dt*1.6);vel.y*=exp(-dt*1.6)
+        group.position.x=clamp(gx+vel.x*dt,430,1010);group.position.y=clamp(gy+vel.y*dt,-570,-290)
+      }
+      const sp3=hypot(vel.x,vel.y)
+      if(sp3>8){
+        const kx=-vel.x/ZK*dt*.35,ky=-vel.y/ZK*dt*.35
+        for(const tn of tentacles){tn.kx=clamp(tn.kx+kx,-150,150);tn.ky=clamp(tn.ky+ky,-150,150)}
+        for(const st of strings){st.kx=clamp(st.kx+kx,-120,120);st.ky=clamp(st.ky+ky,-120,120)}
       }
     }
+    // Breath squash and rebound.
+    sq+=(sqT-sq)*(1-exp(-dt*14));reb*=exp(-dt*5)
+    {
+      const c=sq*.14-reb*.06*cos(t*18),v=sq*.12-reb*.05*cos(t*18)
+      body.scale.set(1-c,BODY_Y*(1+v),1-c)
+    }
+    // Plankton drift, flight into the bell, growth.
+    for(let i=0;i<FOOD;i++){
+      const f=food[i]
+      if(f.state===0){
+        f.x+=f.vx*dt+sin(t*.8+f.ph)*6*dt;f.y+=f.vy*dt+cos(t*.6+f.ph)*5*dt
+        if(f.x<-340)respawn(f,false)
+        foodAlpha[i]=(.7+.3*sin(t*3+f.ph))*(1+.4*night)
+        foodSize[i]=13+3*sin(t*2.4+f.ph)
+      }else{
+        f.t+=dt
+        const u=min(1,f.t/.6),e=u*u*(3-2*u)
+        f.x=f.sx+(bellAt.x-f.sx)*e;f.y=f.sy+(bellAt.y-f.sy)*e+sin(u*PI)*30
+        foodAlpha[i]=1-u*.5;foodSize[i]=15*(1-u*.6)
+        if(u>=1)arrive(f)
+      }
+      foodPos[i*3]=f.x;foodPos[i*3+1]=f.y;foodPos[i*3+2]=60
+    }
+    foodGeo.attributes.position.needsUpdate=true;foodGeo.attributes.alpha.needsUpdate=true;foodGeo.attributes.size.needsUpdate=true
+    gmul+=((1+.05*stage)-gmul)*(1-exp(-dt*1.2))
+    growAnim+=(stage/3-growAnim)*(1-exp(-dt*1.2))
+    bellMat.uniforms.uGrow.value=growAnim
     zoom+=(scale-zoom)*(1-exp(-dt*(handZoom?10:12)))
     beat*=exp(-dt*2.8)
     waveT=min(1,waveT+dt*.9)
-    group.scale.setScalar(zoom*BASE)
+    ZK=zoom*BASE*gmul
+    group.scale.setScalar(ZK)
     bell.rotation.y=sin(t*.2)*.08
     body.rotation.z=.2+sin(t*.35)*.025
     bellMat.uniforms.uTime.value=t
     bellMat.uniforms.uBeat.value=beat
     bellMat.uniforms.uWave.value=waveT
-    coreMat.opacity=.05+.02*sin(t*1.3)+.14*beat+.1*res
+    coreMat.opacity=.05+.02*sin(t*1.3)+.14*beat+.1*res+.05*growAnim
     core.scale.setScalar(1+.05*sin(t*1.7)+.10*beat)
     subCore.scale.setScalar(1+.06*sin(t*2.3+1)+.15*beat)
     rimRing.rotation.z=t*.1
@@ -778,15 +838,16 @@ void main(){
   reset()
   return {
     id:'lumina',scene,update,pointerMove,magnify,reset,freeze,setIntent,cancelFlight(){},
-    sample,pinchDown,pinchMove,pinchUp,tapDown,tapUp,tide,toggleNight,
-    blossom(v){return v<.13?toggleNight():false},scatter(reduced,full){return full?tide():false},
+    sample,pinchDown,pinchMove,pinchUp,steerStart,steerMove,steerEnd,tide,toggleNight,pulse,
+    blossom(v){return v<.13?toggleNight():v>.9?pulse():false},scatter(reduced,full){return full?tide():false},
     rotate(){return false},
     get intent(){return intent},get busy(){return false},get opening(){return 1},
     get pose(){return {angle:0,zoom,bloom:1}},
-    toWorld(lx,ly){return {x:group.position.x+lx*zoom*BASE,y:group.position.y+ly*zoom*BASE}},
+    toWorld(lx,ly){return {x:group.position.x+lx*ZK,y:group.position.y+ly*ZK}},
     get plucks(){return plucks},get echoes(){return echoes},get pulls(){return pulls},get stirs(){return stirs},get tides(){return tides},get nights(){return nights},get night(){return night},
-    get babyCount(){return babies.filter(b=>b.alive).length},get charge(){return res},get charged(){return res>=1},
+    get pulses(){return pulses},get combo(){return combo},get eaten(){return eaten},get stage(){return stage},get steering(){return !!steer},food,
+    get pos(){return {x:group.position.x,y:group.position.y}},get charge(){return res},get charged(){return res>=1},
     get hint(){return tideT>=0?'luminaTideGo':time<labelUntil?label:res>=1?'luminaTide':null},pluckWord:'luminaPluck',strings,
-    hasPull:false,handRotation:false,tips:['luminaPoint','luminaStir','luminaBaby','luminaNight','luminaPull','luminaZoom'],baseHint:'luminaHover'
+    hasPull:false,handRotation:false,tips:['luminaPoint','luminaStir','luminaPulse','luminaSteer','luminaFeed','luminaNight','luminaPull','luminaZoom'],baseHint:'luminaHover'
   }
 }

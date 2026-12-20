@@ -13,7 +13,7 @@ const words={
   gaiaRotate:['Move an Open Palm · Twist to Tilt','移掌旋转 · 转腕倾斜'],gaiaZoom:['Spread to Zoom','双掌拉开缩放'],
   gaiaDrag:['Drag to Rotate · Scroll to Zoom','拖动旋转 · 滚轮缩放'],
   luminaHover:['Pluck a strand','拨动一根触须'],luminaPluck:['String Note','弦音'],
-  luminaPoint:['Point Across the Strings','食指扫过琴弦'],luminaPull:['Pinch & Pull a String','捏合拉弦 · 越远音越高'],luminaStir:['Sweep an Open Palm · Stir the Water','张开手掌划过 · 搅动水流'],luminaBaby:['Quick Pinch · Release a Baby Jelly','轻捏一下 · 放出小水母'],luminaNight:['Hold a Fist · Deep Sea Night','握拳约一秒 · 深海夜'],luminaTide:['Resonance Full · Open Both Hands','共鸣已满 · 双手张开放出光潮'],luminaTideGo:['Light Tide!','光潮！'],luminaDeep:['Deep Sea Night','深海夜'],luminaDay:['Back to the Surface','回到浅海'],luminaZoom:['Spread to Zoom','双手缩放']
+  luminaPoint:['Point Across the Strings','食指扫过琴弦'],luminaPull:['Pinch & Pull a String','捏合拉弦 · 越远音越高'],luminaStir:['Sweep an Open Palm · Stir the Water','张开手掌划过 · 搅动水流'],luminaPulse:['Open & Close Your Hand · Pulse','手掌一张一合 · 呼吸脉冲'],luminaSteer:['Pinch the Bell · Drag to Swim','捏住伞盖拖动 · 牵引游动'],luminaFeed:['Touch the Glowing Plankton','指尖碰发光浮游生物'],luminaGrow:['The Jellyfish Grows!','水母长大了！'],luminaNight:['Hold a Fist · Deep Sea Night','握拳约一秒 · 深海夜'],luminaTide:['Resonance Full · Open Both Hands','共鸣已满 · 双手张开放出光潮'],luminaTideGo:['Light Tide!','光潮！'],luminaDeep:['Deep Sea Night','深海夜'],luminaDay:['Back to the Surface','回到浅海'],luminaZoom:['Spread to Zoom','双手缩放']
 }
 export function guide(input,world,pull,reduced){
   const $=s=>document.querySelector(s)

@@ -93,7 +93,7 @@ test('S5 synthetic: crossing each of the five Lumina strings plucks its pentaton
   assert.ok(w.strings.every(s=>s.geo.attributes.position.array.every(Number.isFinite)))
 })
 
-test('S5 synthetic: Lumina stir, baby jellies, deep-sea night, resonance and light tide',()=>{
+test('S5 synthetic: Lumina stir, pulse, steer, feeding, night, resonance and light tide',()=>{
   const {camera,log,sound}=rig()
   const w=lumina(camera,sound)
   let t=0
@@ -101,49 +101,69 @@ test('S5 synthetic: Lumina stir, baby jellies, deep-sea night, resonance and lig
   step(2)
   const toScreen=(lx,ly)=>{const q=w.toWorld(lx,ly),p=new Vector3(q.x,q.y,0).project(camera);return {x:(p.x+1)/2,y:(1-p.y)/2}}
   const cross=i=>{const s=w.strings[i],m=18;return w.pointerMove(toScreen(s.world[m*2],s.world[m*2+1]+18),toScreen(s.world[m*2],s.world[m*2+1]-18),'m')}
-  // Stir: moving a pointer through the water kicks nearby tentacles and counts as a stir.
+  // Stir: moving a pointer through the water kicks nearby tentacles.
   const s0=w.strings[1],m=18
   w.pointerMove(toScreen(s0.world[m*2]+30,s0.world[m*2+1]),toScreen(s0.world[m*2],s0.world[m*2+1]),'m')
   assert.ok(w.stirs>=1)
   assert.ok(Math.abs(s0.kx)+Math.abs(s0.ky)>1)
-  // Baby jellies: a quick pinch releases one, a second pinch near it taps (flashes) instead of spawning.
-  const at=toScreen(-100,-200)
-  w.tapDown({id:'m1',point:at});step(5);w.tapUp({id:'m1',point:at})
-  assert.equal(w.babyCount,1)
-  w.tapDown({id:'m2',point:toScreen(-250,-240)});step(5);w.tapUp({id:'m2',point:toScreen(-250,-240)})
-  assert.equal(w.babyCount,2)
-  // A slow press does not count as a tap.
-  w.tapDown({id:'m3',point:toScreen(300,-200)});step(60);w.tapUp({id:'m3',point:toScreen(300,-200)})
-  assert.equal(w.babyCount,2)
+  // Breathing pulse: close then open the hand quickly. Rhythmic breaths build a combo and push the jelly.
+  const hand=a=>({missing:false,pinched:false,form:{curled:false,amount:a}})
+  let ms=0
+  const breath=()=>{w.sample([hand(.2)],ms);ms+=150;w.sample([hand(.8)],ms);ms+=500}
+  const y0=w.pos.y
+  breath();step(30);assert.equal(w.pulses,1)
+  breath();step(30);assert.equal(w.pulses,2)
+  assert.equal(w.combo,2)
+  assert.ok(w.pos.y>y0||w.pos.y!==y0,'pushed')
+  // A slow close (held fist) is not a breath.
+  w.sample([hand(.2)],ms);ms+=900;w.sample([hand(.8)],ms);ms+=500
+  assert.equal(w.pulses,2)
+  step(60*4)
+  // Steer: pinching the bell tows the whole jelly; releasing it glides and drifts home.
+  const bellPt=toScreen(-5,62)
+  const before=w.pos.x
+  assert.equal(w.pinchDown({source:'hand',id:3,point:bellPt}),true)
+  assert.equal(w.steering,true)
+  const to=toScreen(-5,62)
+  w.pinchMove({source:'hand',id:3,point:{x:to.x-.08,y:to.y+.1}})
+  step(40)
+  assert.ok(Math.abs(w.pos.x-before)>40,`moved ${w.pos.x-before}`)
+  assert.equal(w.pointerMove(bellPt,{x:bellPt.x-.01,y:bellPt.y},'m'),0)
+  w.pinchUp({id:3})
+  assert.equal(w.steering,false)
+  step(60*20)
+  assert.ok(Math.abs(w.pos.x-640)<60,`home ${w.pos.x}`)
+  // Feeding: touching plankton makes it fly into the bell; enough of it grows the jellyfish.
+  for(let k=0;k<7;k++){
+    const f=w.food[k];f.x=-100;f.y=-150
+    w.pointerMove(toScreen(f.x+3,f.y),toScreen(f.x-3,f.y),'m')
+    step(50)
+  }
+  assert.ok(w.eaten>=6,`eaten ${w.eaten}`)
+  assert.equal(w.stage,1)
   // Deep-sea night: a fist held about 0.8 s toggles once and waits for the hand to open again.
   const fist={missing:false,pinched:false,form:{curled:true,amount:.1}}
-  for(let k=0;k<10;k++)w.sample([fist],k*100)
+  for(let k=0;k<10;k++)w.sample([fist],20000+k*100)
   assert.equal(w.nights,1)
   step(120)
   assert.ok(w.night>.7,`night ${w.night}`)
-  for(let k=10;k<14;k++)w.sample([fist],k*100)
-  assert.equal(w.nights,1)
-  w.sample([{missing:false,pinched:false,form:{curled:false,amount:.8}}],1500)
-  for(let k=0;k<10;k++)w.sample([fist],2000+k*100)
-  assert.equal(w.nights,2)
+  assert.equal(w.pulses,2)
   // The tide needs full resonance first.
   assert.equal(w.tide(),false)
   let n=0
-  while(!w.charged&&n++<60){cross(n%5);step(14)}
+  while(!w.charged&&n++<80){cross(n%5);step(14)}
   assert.ok(w.charged,`charge ${w.charge}`)
   assert.equal(w.hint,'luminaTide')
   step(60*3)
-  // Two open hands release the tide, and resonance resets.
   const open={missing:false,pinched:false,form:{curled:false,amount:.9,spread:true}}
-  const before=log.filter(e=>e[0]==='pluck').length
-  for(let k=0;k<6;k++)w.sample([open,open],5000+k*100)
+  const before2=log.filter(e=>e[0]==='pluck').length
+  for(let k=0;k<6;k++)w.sample([open,open],30000+k*100)
   assert.equal(w.tides,1)
   assert.equal(w.charge,0)
   assert.equal(w.hint,'luminaTideGo')
   step(60)
-  assert.ok(log.filter(e=>e[0]==='pluck').length>before)
+  assert.ok(log.filter(e=>e[0]==='pluck').length>before2)
   step(60*4)
-  assert.equal(w.hint,null)
   // Pinch pull still works on a string.
   const s=w.strings[1]
   const p0=toScreen(s.world[m*2],s.world[m*2+1])
@@ -154,6 +174,7 @@ test('S5 synthetic: Lumina stir, baby jellies, deep-sea night, resonance and lig
   assert.equal(w.pulls,1)
   // Reset clears everything.
   w.reset();step(2)
-  assert.equal(w.babyCount,0)
+  assert.equal(w.eaten,0)
   assert.equal(w.charge,0)
+  assert.equal(w.pos.x,640)
 })

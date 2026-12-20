@@ -125,7 +125,7 @@ if(!gl){
     if(activeIndex===1){if(d.source!=='hand'||input.hands.length===1)hub.world.press(d);return}
     if(d.source==='hand'){if(activeIndex===2)worldList[2].pinchDown?.(d);return}
     const w=worldList[activeIndex]
-    if(activeIndex===2)w.tapDown?.(d)
+    if(activeIndex===2)w.steerStart?.(d)
     lastPoint.set(d.id,d.point)
   }
   function worldMove(d){
@@ -133,11 +133,12 @@ if(!gl){
     if(d.source==='hand'){if(activeIndex===2)worldList[2].pinchMove?.(d);return}
     const w=worldList[activeIndex],prev=lastPoint.get(d.id)
     lastPoint.set(d.id,d.point)
+    if(activeIndex===2&&w.steerMove?.(d))return
     if(w.id==='lumina'&&prev)w.pointerMove(d.point,prev,d.id)
   }
   input.events.addEventListener('pinchStart',e=>worldDown(e.detail))
   input.events.addEventListener('pinchMove',e=>worldMove(e.detail))
-  input.events.addEventListener('pinchEnd',e=>{if(activeIndex===1)hub.world.release(e.detail);if(activeIndex===2)worldList[2].pinchUp?.(e.detail);if(e.detail.source!=='hand'){if(activeIndex===2)worldList[2].tapUp?.(e.detail);lastPoint.delete(e.detail.id)}})
+  input.events.addEventListener('pinchEnd',e=>{if(activeIndex===1)hub.world.release(e.detail);if(activeIndex===2)worldList[2].pinchUp?.(e.detail);if(e.detail.source!=='hand'){if(activeIndex===2)worldList[2].steerEnd?.(e.detail);lastPoint.delete(e.detail.id)}})
   input.events.addEventListener('pointerMove',e=>{
     const d=e.detail,w=worldList[activeIndex]
     if(activeIndex===1){if(d.source!=='hand'||input.hands.length===1)w.point(d);return}
