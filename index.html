@@ -22,35 +22,26 @@
   <div id="cameraError" role="alert" hidden></div>
 </div>
 <strong>MORPH</strong>
-<nav><button type="button" class="sound" aria-pressed="false"><svg viewBox="0 0 54 30" aria-hidden="true"><path d="M2 14v2m5-5v8m5-12v16m5-13v10m5-16v22m5-25v28m5-21v14m5-17v20m5-15v10m5-8v6m5-4v2"/></svg><span>Sound off</span></button>
+<nav><button type="button" class="sound" aria-pressed="true"><svg viewBox="0 0 54 30" aria-hidden="true"><path d="M2 14v2m5-5v8m5-12v16m5-13v10m5-16v22m5-25v28m5-21v14m5-17v20m5-15v10m5-8v6m5-4v2"/></svg><span>Sound on</span></button>
 <button id="full" aria-label="Fullscreen / 全屏"><svg viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></button>
 <button id="menu" aria-label="Menu / 菜单" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M1 8H23M1 16H23"/></svg></button></nav></header>
 <aside hidden>
-  <button id="language">简体中文</button>
+  <button id="language" aria-expanded="false" aria-controls="langList" data-en="Language" data-zh="语言"></button>
+  <div id="langList" class="langs" inert><div><button type="button" data-lang="zh">中文</button><button type="button" data-lang="en">English</button></div></div>
   <button id="reset" data-en="Reset view" data-zh="重置视角"></button>
   <button id="help" aria-expanded="false" aria-controls="instructions" data-en="Gesture guide" data-zh="手势帮助"></button>
   <section id="instructions" hidden>
-    <p data-world="0" data-en="Point to highlight a petal. Pinch and pull. Use both hands on different petals." data-zh="伸食指瞄准高亮花瓣，捏住拉伸。双手可分别拉动两片花瓣。"></p>
-    <p data-world="0" data-en="Spread two open hands, scroll or pinch the screen to zoom. Point to pluck the five stamen tips like a harp. Point both index fingers and draw circles in the same direction anywhere on the flower: the flower turns live while both are circling and settles back to the front when you stop; pinch empty air with both hands and pull apart to draw a silver ribbon." data-zh="双掌拉开合拢、滚轮或触屏双指缩放。伸食指拨动五束花蕊如拨弦。双手同时伸出食指，在花朵任意位置同方向画圈：两手都画圈时银花实时旋转，停下后自动回到正面；双手在空白处各轻轻一捏并拉开，可牵出液态银带。"></p>
-    <p data-world="0" data-en="Hold a fist to condense a mercury orb, then slowly open your hand to burst into bloom. Sweep an open palm sideways to scatter. Full resonance turns the next sweep into a supernova." data-zh="握拳收拢成液态银珠，再慢慢张手绽放。张掌快速横挥，银花散开后自动重组。共鸣积满后，下一次横挥触发超新星。"></p>
-    <p data-world="1" hidden data-en="Move one open palm or drag in any direction to rotate. Twist your wrist to tilt. Spread two hands, scroll or pinch to zoom." data-zh="张开单掌移动或用鼠标向任意方向拖动旋转，转腕调整倾斜。双掌拉开合拢、滚轮或触屏双指缩放。"></p>
-    <p data-world="1" hidden data-en="Trace the surface with one finger or hover the mouse for an aurora. Tap or briefly pinch two points within 8 seconds to link them." data-zh="伸食指或移动鼠标划出极光。短捏或轻点触发脉冲，8 秒内再选另一点连线。"></p>
-    <p data-world="1" hidden data-en="Hold one fist for 0.8 s to change the light. Point near a floating crystal to attract it." data-zh="单手握拳 0.8 秒切换昼夜。食指靠近外围晶体可吸引它。"></p>
-    <p data-world="1" hidden data-en="Hold both fists for 1.2 s, then open both hands together to reform the crystal. Zoom past 1.8× to explore the core." data-zh="双拳保持 1.2 秒后同时张开，触发水晶解构重组。放大至 1.8 倍以上逐渐显现内核。"></p>
+    <div id="gestureList"></div>
     <button id="rebirth" data-world="1" hidden data-en="Crystal Rebirth" data-zh="解构重组"></button>
     <button id="gaiaCore" data-world="1" hidden data-en="Core / Surface" data-zh="内核 / 表层"></button>
     <button id="gaiaNight" data-world="1" hidden data-en="Day / Night" data-zh="切换昼夜"></button>
     <button id="clearLinks" data-world="1" hidden data-en="Clear links" data-zh="清除连线"></button>
-    <p data-world="1" hidden data-en="Drag with mouse or finger to orbit. ← → turn, + − zoom, 0 resets the opening view." data-zh="鼠标或手指拖动旋转视角；← → 转向，+ − 缩放，0 重置回初始构图。"></p>
-    <p data-world="2" hidden data-en="Sweep an open palm through the water to stir the tentacles and brush up glowing plankton; feeding makes the jellyfish grow. Pluck the five bright strands with your index finger; pinch one and pull for a higher note." data-zh="张开手掌划过水面搅动触须、碰到发光浮游生物，喂得越多水母越大。食指扫过五根亮触须拨音，捏住一根拉开再松手音更高。">Sweep an open palm through the water to stir the tentacles and brush up glowing plankton; feeding makes the jellyfish grow. Pluck the five bright strands with your index finger; pinch one and pull for a higher note.</p>
-    <p data-world="2" hidden data-en="Open and close your hand like the bell to pulse and swim; keep the rhythm for combos. Pinch the bell and drag to tow the jellyfish. Hold a fist for deep-sea night. When resonance is full, open both hands for a light tide." data-zh="手掌一张一合像伞盖呼吸，节奏连上有连击。捏住伞盖拖动可牵引水母游动。握拳约一秒进入深海夜。共鸣满了双手张开放出光潮。">Open and close your hand like the bell to pulse and swim; keep the rhythm for combos. Pinch the bell and drag to tow the jellyfish. Hold a fist for deep-sea night. When resonance is full, open both hands for a light tide.</p>
     <div class="nudge">
       <button data-world="0,1" data-action="rotate" data-step="-.52" title="Circle with index finger left / 食指画圈左转" aria-label="Turn left · circle with index finger / 左转 · 食指画圈">↶</button>
       <button data-world="0,1" data-action="rotate" data-step=".52" title="Circle with index finger right / 食指画圈右转" aria-label="Turn right · circle with index finger / 右转 · 食指画圈">↷</button>
       <button data-action="zoom" data-step=".88" aria-label="Zoom out / 缩小">−</button>
       <button data-action="zoom" data-step="1.14" aria-label="Zoom in / 放大">+</button>
     </div>
-    <p class="gesture-note" data-world="0" hidden data-en="Rotate: point both index fingers and trace same-direction circles anywhere on the flower — the flower turns only while both hands circle and eases to the front when you stop (the matching rotate key lights while turning), or tap the keys. One index finger alone does not turn it." data-zh="旋转：双手同时伸出食指在花朵任意位置同方向画圈，只有两手都在画圈时银花才实时旋转，停下后自动回到正面（旋转时对应旋转键点亮）；单手食指不旋转，也可直接点按旋转键。"></p>
     <label data-world="0"><span data-en="Bloom · F / B" data-zh="开合 · F / B"></span><input id="opening" type="range" min="0" max="100" value="100"></label>
     <button data-world="0" data-action="wave" data-en="Scatter · W" data-zh="散开重组 · W"></button>
     <button id="dual" data-world="0" aria-pressed="false" data-en="Two-finger pull" data-zh="双指独立拉伸"></button>
@@ -58,6 +49,5 @@
 </aside>
 <main role="status"></main>
 <footer><div><small class="stage" id="stage">01 / 03</small><h1 id="worldTitle" data-en="Liquid Couture" data-zh="液态银花">Liquid Couture</h1></div>
-<div class="guide"><svg viewBox="0 0 66 58" aria-hidden="true"><path d="M2 43c8-5 11-27 19-32l18-6c5-1 9 2 11 6M19 13l26-2q5 0 8 4l8 10M19 14l23 2q5 .5 9 3l10 6c4 4 0 7-4 5l-14-5-8 1-4 5 6 6 10-1 9-6q6-2 5 3c-5 3-5 7-10 9l-15 4-17 10M25 11l11-6 7 1"/><circle cx="61" cy="29" r="3"/></svg><span id="hint">Pinch &amp; Pull</span></div>
 <div class="steps"><button id="left" aria-label="Previous world / 上一世界">←</button><button id="right" aria-label="Next world / 下一世界">→</button></div></footer>
 <script type="module" src="/src/main.js"></script></body></html>

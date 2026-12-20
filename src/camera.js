@@ -9,9 +9,6 @@ const messages={
   stop:['Turn camera off','彻底关闭摄像头'],fold:['Hide preview · tracking stays on','隐藏预览，继续识别'],
   show:['Show camera preview','展开摄像头预览'],live:['LIVE','实时'],
   tracking:['Hand detected','已识别手部'],seeking:['Show your hand','请将手放入画面'],
-  mouse:['Drag a petal','拖动花瓣'],
-  touch:['Touch & Pull','轻触并拉伸'],
-  hand:['Pinch & Pull','捏合并拉伸'],
   denied:['Camera access denied. Allow video in site settings or drag a petal.','摄像头权限被拒绝。可在网站设置中允许视频，或拖动花瓣。'],
   busy:['Camera busy or unavailable. Close other camera apps or drag a petal.','摄像头被占用或无法读取。请关闭其他相机应用，或拖动花瓣。'],
   missing:['No camera found. Connect a camera or drag a petal.','未找到摄像头。请连接设备，或拖动花瓣。'],
@@ -49,7 +46,6 @@ export function setupCamera(input) {
     $('pending').textContent=$('pending').hidden?'':tr(state)
     $('cameraError').textContent=error?tr(error):''
     $('cameraError').hidden=!error
-    $('hint').textContent=tr(live()?'hand':touch.matches?'touch':'mouse')
     label('enable','off')
     label('stop','stop')
     label('fold','fold')

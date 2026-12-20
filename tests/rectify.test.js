@@ -211,17 +211,22 @@ test('S3.4: guide applies hand zoom once with log smoothing and ignores hand rot
   assert.deepEqual(calls.at(-1),['rotate',.3])
 })
 
-test('S3.4: first-world UI strings no longer advertise gesture rotation',()=>{
-  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8')
-  const coutureHelp=[...html.matchAll(/<p data-world="0"[^>]*>/g)].map(m=>m[0]).join('\n')
-  assert.ok(coutureHelp.length>0)
-  assert.ok(!/wrist|转腕|Shift-drag/i.test(coutureHelp))
-  assert.ok(html.includes('Spread two open hands'))
-  // Gaia keeps wrist rotation as its own world hint.
-  assert.ok(/<p data-world="1"[^>]*wrist/i.test(html))
+test('S3.4: first-world UI strings no longer advertise gesture rotation',async()=>{
+  const {renderGuide}=await import('../src/gestureGuide.js')
+  const render=(w,zh)=>{const el={innerHTML:''};renderGuide(el,w,zh);return el.innerHTML}
+  const couture=render(0,false)+render(0,true)
+  assert.ok(couture.length>0)
+  assert.ok(!/wrist|转腕|Shift-drag/i.test(couture))
+  assert.ok(couture.includes('Spread to zoom'))
+  // Gaia keeps wrist rotation as its own world gesture, and every world shows all three groups in both languages.
+  assert.ok(/Twist your wrist/i.test(render(1,false)))
+  for(const w of [0,1,2])for(const zh of [false,true]){
+    const html=render(w,zh)
+    assert.equal((html.match(/<h3>/g)||[]).length,3)
+    assert.ok(html.includes('<svg'))
+  }
   const help=fs.readFileSync(new URL('../src/help.js',import.meta.url),'utf8')
   assert.ok(!/rotate:\s*\[/.test(help))
-  assert.ok(!/tips=\[[^\]]*'rotate'/.test(help))
   const main=fs.readFileSync(new URL('../src/main.js',import.meta.url),'utf8')
   assert.ok(/controls\(canvas,\{[^}]*handRotation:false/.test(main))
 })

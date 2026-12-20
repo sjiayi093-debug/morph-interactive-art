@@ -6,18 +6,47 @@ import {lumina} from './lumina.js'
 import {bindPull} from './bindPull.js'
 import {metalSound} from './metalSound.js'
 import {controls} from './input.js'
+import {renderGuide} from './gestureGuide.js'
 import {setupCamera} from './camera.js'
+const LANG_KEY='morph-lang'
+const store={
+  get(k){try{return localStorage.getItem(k)}catch{return null}},
+  set(k,v){try{localStorage.setItem(k,v)}catch{}}
+}
+if(store.get(LANG_KEY)==='zh')document.documentElement.lang='zh-CN'
 const audio=metalSound(),sound=document.querySelector('.sound')
+// Sound starts on. Browsers only allow audio after a gesture, so the first click, touch or key
+// resumes it, unless the visitor has switched it off themselves.
+let userMuted=false,autoTries=0,autoStart=null
+const soundOn=()=>audio.enabled||(!userMuted&&autoTries<6)
 function audioLabel(){
   const zh=document.documentElement.lang!=='en'
-  const text=audio.enabled?(zh?'声音开':'Sound on'):(zh?'声音关':'Sound off')
+  const on=soundOn()
+  const text=on?(zh?'声音开':'Sound on'):(zh?'声音关':'Sound off')
   sound.querySelector('span').textContent=text
-  sound.setAttribute('aria-pressed',String(audio.enabled))
+  sound.setAttribute('aria-pressed',String(on))
   sound.setAttribute('aria-label',text)
 }
+const gestureEvents=['pointerdown','pointerup','touchend','click','keydown']
+function tryAutoSound(){
+  if(userMuted||audio.enabled||autoStart)return
+  autoTries++
+  autoStart=audio.toggle().catch(()=>false).then(()=>{
+    autoStart=null
+    if(audio.enabled||autoTries>=6)for(const n of gestureEvents)window.removeEventListener(n,tryAutoSound,true)
+    audioLabel()
+  })
+}
+if(!userMuted)for(const n of gestureEvents)window.addEventListener(n,tryAutoSound,true)
 sound.onclick=async()=>{
-  try { await audio.toggle();audioLabel() }
-  catch { sound.title='Sound unavailable / 声音不可用' }
+  try{
+    if(autoStart)await autoStart
+    const turnOn=!audio.enabled
+    await audio.toggle()
+    userMuted=!turnOn
+    for(const n of gestureEvents)window.removeEventListener(n,tryAutoSound,true)
+    audioLabel()
+  }catch{ sound.title='Sound unavailable / 声音不可用' }
 }
 let updateCamera
 const $=s=>document.querySelector(s)
@@ -36,7 +65,8 @@ function translate(zh){
   document.querySelectorAll('[data-en]').forEach(el=>el.textContent=zh?el.dataset.zh:el.dataset.en)
   updateCamera?.()
   audioLabel()
-  $('#language').textContent=zh?'English':'简体中文'
+  for(const b of document.querySelectorAll('#langList [data-lang]'))b.setAttribute('aria-current',String((b.dataset.lang==='zh')===zh))
+  renderGuide($('#gestureList'),activeIndex,zh)
 }
 function refreshWorldUI(){
   const zh=document.documentElement.lang!=='en'
@@ -49,7 +79,17 @@ function refreshWorldUI(){
   })
   translate(zh)
 }
-$('#language').onclick=()=>translate(document.documentElement.lang==='en')
+function langOpen(open){
+  $('#language').setAttribute('aria-expanded',String(open))
+  $('#langList').classList.toggle('open',open)
+  $('#langList').inert=!open
+}
+$('#language').onclick=()=>langOpen($('#language').getAttribute('aria-expanded')!=='true')
+for(const b of document.querySelectorAll('#langList [data-lang]'))b.onclick=()=>{
+  const zh=b.dataset.lang==='zh'
+  store.set(LANG_KEY,zh?'zh':'en')
+  translate(zh)
+}
 function toggle(open){
   panel.hidden=!open
   $('#menu').setAttribute('aria-expanded',String(open))
