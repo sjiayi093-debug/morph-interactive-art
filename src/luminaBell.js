@@ -203,7 +203,7 @@ export function mantle(body,uniforms){
         const radius=r*(1+w*lobe)+w*(warp*3.1+beat*3.6)+lip*(3.2*crest+3.4*ruffle)+turn*(5*warp-1.4)
         // Slightly wider on the left and a smaller rightward shift: both sides read alike, but not mirror-identical.
         p[k]=c*radius*WIDTH*(1+.048*Math.max(-c,0)-.03*Math.max(c,0))+32*(1-r/248)+7*u*lip*beat
-        p[k+1]=y+lift*lip+2.75*w*warp+u*beat*1.8+u*(1.7*sin(7*a+5*u+.37*time)+1.16*sin(13*a+9*u-.46*time))+lip*lip*3.8*cos(roll+u*12)+lip*(radial+.54*warp)+turn*(13+1.6*warp)+turn*(-9*Math.max(s,0)-2*Math.max(s,0)*sin(3*a+.4)) // let the face toward the viewer (s>0) hang a little longer; the far lip stays as originally
+        p[k+1]=y+lift*lip+2.75*w*warp+u*beat*1.8+u*(1.7*sin(7*a+5*u+.37*time)+1.16*sin(13*a+9*u-.46*time))+lip*lip*3.8*cos(roll+u*12)+lip*(radial+.54*warp)+turn*(13+1.6*warp)+turn*(-13*Math.max(s,0)-2.5*Math.max(s,0)*sin(3*a+.4)) // let the face toward the viewer (s>0) hang a little longer; the far lip stays as originally
         p[k+2]=s*radius*.94*WIDTH
       }
     }
