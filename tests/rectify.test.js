@@ -224,12 +224,19 @@ test('S3.4: first-world UI strings no longer advertise gesture rotation',async()
     const html=render(w,zh)
     assert.equal((html.match(/<h3>/g)||[]).length,3)
     assert.ok(html.includes('<svg'))
-    // S5.6: every world adds its own mouse & keyboard section after the gesture groups.
-    assert.ok(html.includes(zh?'鼠标与键盘帮助':'Mouse &amp; Keyboard'))
-    assert.ok((html.match(/<kbd>/g)||[]).length>=6)
+    // Gesture list holds gestures only; mouse and keyboard rows live in their own folds.
+    assert.ok(!html.includes('<kbd>')&&!html.includes('Mouse:')&&!html.includes('鼠标：'))
+    const {renderMouse,renderKeys}=await import('../src/gestureGuide.js')
+    const m={innerHTML:''},k={innerHTML:''}
+    renderMouse(m,w,zh);renderKeys(k,w,zh)
+    assert.ok(m.innerHTML.includes('<kbd>'))
+    assert.ok((k.innerHTML.match(/<kbd>/g)||[]).length>=5)
   }
-  assert.ok(render(2,false).includes('<kbd>G</kbd>'))
-  assert.ok(!render(1,false).includes('<kbd>W</kbd>'))
+  const keys=(w)=>{const k={innerHTML:''};import('../src/gestureGuide.js').then(m=>m.renderKeys(k,w,false));return k}
+  const {renderKeys:rk}=await import('../src/gestureGuide.js')
+  const k2={innerHTML:''},k1={innerHTML:''};rk(k2,2,false);rk(k1,1,false)
+  assert.ok(k2.innerHTML.includes('<kbd>G</kbd>'))
+  assert.ok(!k1.innerHTML.includes('<kbd>W</kbd>'))
   const help=fs.readFileSync(new URL('../src/help.js',import.meta.url),'utf8')
   assert.ok(!/rotate:\s*\[/.test(help))
   const main=fs.readFileSync(new URL('../src/main.js',import.meta.url),'utf8')

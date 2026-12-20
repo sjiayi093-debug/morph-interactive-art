@@ -6,7 +6,7 @@ import {lumina} from './lumina.js'
 import {bindPull} from './bindPull.js'
 import {metalSound} from './metalSound.js'
 import {controls} from './input.js'
-import {renderGuide} from './gestureGuide.js'
+import {renderGuide,renderMouse,renderKeys} from './gestureGuide.js'
 import {setupCamera} from './camera.js'
 const LANG_KEY='morph-lang'
 const store={
@@ -67,6 +67,8 @@ function translate(zh){
   audioLabel()
   for(const b of document.querySelectorAll('#langList [data-lang]'))b.setAttribute('aria-current',String((b.dataset.lang==='zh')===zh))
   renderGuide($('#gestureList'),activeIndex,zh)
+  renderMouse($('#mouseList'),activeIndex,zh)
+  renderKeys($('#keyList'),activeIndex,zh)
 }
 function refreshWorldUI(){
   const zh=document.documentElement.lang!=='en'
@@ -74,7 +76,7 @@ function refreshWorldUI(){
   $('#stage').textContent=String(activeIndex+1).padStart(2,'0')+' / 03'
   const title=$('#worldTitle'),current=worldMeta[activeIndex]
   title.dataset.en=current.en;title.dataset.zh=current.zh
-  document.querySelectorAll('#instructions [data-world]').forEach(el=>{
+  document.querySelectorAll('#mouseHelp [data-world]').forEach(el=>{
     el.hidden=!el.dataset.world.split(',').includes(String(activeIndex))
   })
   translate(zh)

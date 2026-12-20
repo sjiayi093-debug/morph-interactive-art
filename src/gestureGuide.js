@@ -69,31 +69,38 @@ const WORLDS=[[
   E(2,'hold','Deep-sea night','深海夜','Hold one fist for about a second; do it again to return.','单手握拳约 1 秒进入深海夜，再握一次回到浅海。','Key: F','键盘：F'),
   E(2,'tide','Light tide','光潮','At full resonance stop zooming and hold both palms open.','满共鸣后停止缩放，保持双掌张开释放光潮。','Key: W','键盘：W')
 ]]
-// Mouse & keyboard help: only what each world really supports without a camera.
+// Mouse / touch help and keyboard help: only what each world really supports without a camera.
 const KB=(keys,en,zh)=>({keys,t:T(en,zh)})
-const KM=[[
+const MS=[[
   KB(['Drag'],'Pull a petal; release to let it spring back','拖动花瓣拉伸，松开回弹'),
   KB(['Hover'],'Sweep across the stamen tips to play the harp','悬停扫过花蕊尖拨弦'),
   KB(['Click ×2'],'Two empty spots draw a silver ribbon','连点两处空白，拉出银丝桥'),
-  KB(['Scroll'],'Zoom in or out','缩放'),
+  KB(['Scroll'],'Zoom in or out (touch: pinch)','缩放（触屏：双指捏合）'),
+  KB(['Buttons'],'↶ ↷ turn · Bloom slider · Scatter · Two-finger pull (touch)','↶ ↷ 旋转 · 开合滑块 · 散开重组 · 双指独立拉伸（触屏）')
+],[
+  KB(['Drag'],'Turn the globe; up and down tilts it','转动地球，上下拖动调整倾斜'),
+  KB(['Hover'],'Leave an aurora; move near a crystal to attract it','划过留下极光，靠近晶体会被吸引'),
+  KB(['Click'],'Send an energy pulse; click two points to link them','轻点发出脉冲，连点两处连线'),
+  KB(['Scroll'],'Zoom (touch: pinch); past 1.8× you enter the core','缩放（触屏：双指捏合），超过 1.8 倍进入内核'),
+  KB(['Buttons'],'↶ ↷ turn · Core / Surface · Day / Night · Rebirth · Clear links','↶ ↷ 旋转 · 内核 / 表层 · 切换昼夜 · 解构重组 · 清除连线')
+],[
+  KB(['Hold bell'],'Hold the bell and move to steer; release to glide','按住伞盖移动引导游动，松开滑行'),
+  KB(['Sweep'],'Cross the bright strands to play; press one and pull sideways for a higher note','划过亮触须弹奏，按住侧拉音更高'),
+  KB(['Hover'],'Move through the water to stir; rest on an empty spot about 0.4 s to gather the lights','在水中移动带出水流；停在空白处约 0.4 秒聚拢绿光'),
+  KB(['Scroll'],'Zoom (touch: pinch)','缩放（触屏：双指捏合）'),
+  KB(['Buttons'],'Breathing pulse · Change depth · Light tide','呼吸脉冲 · 切换深浅海 · 光潮')
+]]
+const KS=[[
   KB(['←','→'],'Turn the flower','旋转花朵'),
   KB(['+','−'],'Zoom','缩放'),
   KB(['F','B'],'Close into a mercury orb · bloom','收拢成银珠 · 绽放'),
   KB(['W'],'Scatter and reform','散开重组'),
   KB(['0'],'Reset view','重置视角')
 ],[
-  KB(['Drag'],'Turn the globe; up and down tilts it','转动地球，上下拖动调整倾斜'),
-  KB(['Hover'],'Leave an aurora; move near a crystal to attract it','划过留下极光，靠近晶体会被吸引'),
-  KB(['Click'],'Send an energy pulse; two clicks link two points','轻点发出脉冲，连点两处连线'),
-  KB(['Scroll'],'Zoom; past 1.8× you enter the core','缩放，超过 1.8 倍进入内核'),
   KB(['←','→'],'Turn the globe','旋转地球'),
   KB(['+','−'],'Zoom','缩放'),
   KB(['0'],'Reset view','重置视角')
 ],[
-  KB(['Hold bell'],'Hold the bell and move to steer; release to glide','按住伞盖移动引导游动，松开滑行'),
-  KB(['Sweep'],'Cross the bright strands to play; press one and pull sideways for a higher note','划过亮触须弹奏，按住侧拉音更高'),
-  KB(['Hover'],'Move through the water to stir; rest beside a light to gather it','在水中移动带出水流，停在绿光旁聚灵'),
-  KB(['Scroll'],'Zoom','缩放'),
   KB(['1','–','5'],'Play the five strands','弹奏五根触须'),
   KB(['G'],'Gather lights · press again to feed','聚灵，再按一次喂食'),
   KB(['B'],'Breathing pulse','呼吸脉冲'),
@@ -102,7 +109,7 @@ const KM=[[
   KB(['+','−'],'Zoom','缩放'),
   KB(['0'],'Reset view','重置视角')
 ]]
-const KEYZH={Drag:'拖动',Hover:'悬停',Click:'点击','Click ×2':'连点两下',Scroll:'滚轮','Hold bell':'按住伞盖',Sweep:'划过'}
+const KEYZH={Drag:'拖动',Hover:'悬停',Click:'点击','Click ×2':'连点两下',Scroll:'滚轮','Hold bell':'按住伞盖',Sweep:'划过',Buttons:'按钮'}
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')
 export function renderGuide(el,world,zh){
   if(!el)return
@@ -110,15 +117,14 @@ export function renderGuide(el,world,zh){
   el.innerHTML=G.map((g,gi)=>{
     const rows=list.filter(e=>e.g===gi)
     if(!rows.length)return ''
-    return `<h3>${esc(g[zh?'zh':'en'])}</h3>`+rows.map(e=>`<div class="gi"><svg viewBox="0 0 64 56" aria-hidden="true">${ICON[e.icon]()}</svg><div><b>${esc(e.name[zh?'zh':'en'])}</b><span>${esc(e.desc[zh?'zh':'en'])}</span>${e.alt?`<small>${esc(e.alt[zh?'zh':'en'])}</small>`:''}</div></div>`).join('')
-  }).join('')+keyboard(world,zh)
+    return `<h3>${esc(g[zh?'zh':'en'])}</h3>`+rows.map(e=>`<div class="gi"><svg viewBox="0 0 64 56" aria-hidden="true">${ICON[e.icon]()}</svg><div><b>${esc(e.name[zh?'zh':'en'])}</b><span>${esc(e.desc[zh?'zh':'en'])}</span></div></div>`).join('')
+  }).join('')
   void i
 }
-function keyboard(world,zh){
-  const rows=KM[world]||[]
-  if(!rows.length)return ''
+function list(rows,zh){
   const L=zh?'zh':'en'
   const key=k=>k==='–'?'<i>–</i>':`<kbd>${esc(zh&&KEYZH[k]||k)}</kbd>`
-  return `<section class="km"><h3 class="km-h">${zh?'鼠标与键盘帮助':'Mouse &amp; Keyboard'}</h3><dl>`+
-    rows.map(r=>`<dt>${r.keys.map(key).join('')}</dt><dd>${esc(r.t[L])}</dd>`).join('')+'</dl></section>'
+  return '<dl class="km">'+rows.map(r=>`<dt>${r.keys.map(key).join('')}</dt><dd>${esc(r.t[L])}</dd>`).join('')+'</dl>'
 }
+export function renderMouse(el,world,zh){if(el)el.innerHTML=list(MS[world]||[],zh)}
+export function renderKeys(el,world,zh){if(el)el.innerHTML=list(KS[world]||[],zh)}

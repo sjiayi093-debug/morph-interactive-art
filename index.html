@@ -29,9 +29,11 @@
   <button id="language" aria-expanded="false" aria-controls="langList" data-en="Language" data-zh="语言"></button>
   <div id="langList" class="langs" inert><div><button type="button" data-lang="zh">中文</button><button type="button" data-lang="en">English</button></div></div>
   <button id="reset" data-en="Reset view" data-zh="重置视角"></button>
-  <button id="help" aria-expanded="false" aria-controls="instructions" data-en="Gesture guide" data-zh="手势帮助"></button>
-  <section id="instructions" hidden>
-    <div id="gestureList"></div>
+  <button id="help" class="fold" aria-expanded="false" aria-controls="gestureHelp" data-en="Gesture guide" data-zh="手势帮助"></button>
+  <section id="gestureHelp" class="hsec" hidden><div id="gestureList"></div></section>
+  <button id="helpMouse" class="fold" aria-expanded="false" aria-controls="mouseHelp" data-en="Mouse guide" data-zh="鼠标帮助"></button>
+  <section id="mouseHelp" class="hsec" hidden>
+    <div id="mouseList"></div>
     <button id="rebirth" data-world="1" hidden data-en="Crystal Rebirth" data-zh="解构重组"></button>
     <button id="gaiaCore" data-world="1" hidden data-en="Core / Surface" data-zh="内核 / 表层"></button>
     <button id="gaiaNight" data-world="1" hidden data-en="Day / Night" data-zh="切换昼夜"></button>
@@ -49,6 +51,8 @@
     <button data-world="0" data-action="wave" data-en="Scatter · W" data-zh="散开重组 · W"></button>
     <button id="dual" data-world="0" aria-pressed="false" data-en="Two-finger pull" data-zh="双指独立拉伸"></button>
   </section>
+  <button id="helpKeys" class="fold" aria-expanded="false" aria-controls="keyHelp" data-en="Keyboard guide" data-zh="键盘帮助"></button>
+  <section id="keyHelp" class="hsec" hidden><div id="keyList"></div></section>
 </aside>
 <main role="status"></main>
 <footer><div><small class="stage" id="stage">01 / 03</small><h1 id="worldTitle" data-en="Liquid Couture" data-zh="液态银花">Liquid Couture</h1></div>

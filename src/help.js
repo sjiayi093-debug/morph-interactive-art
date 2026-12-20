@@ -1,6 +1,6 @@
 export function guide(input,world,pull,reduced){
   const $=s=>document.querySelector(s)
-  const slider=$('#opening'),help=$('#help'),guide=$('#instructions')
+  const slider=$('#opening'),guide=$('#mouseHelp')
   const camera=$('#camera'),dual=$('#dual')
   let lastSlide=-1
   const free=()=>!pull.held&&!world.busy
@@ -30,9 +30,13 @@ export function guide(input,world,pull,reduced){
     if(d.reason==='reset')world.reset()
     else if(['suspended','blur'].includes(d.reason)&&!pull.held){world.cancelFlight?.();world.freeze?.()}
   })
-  help.onclick=()=>{
-    guide.hidden=!guide.hidden
-    help.setAttribute('aria-expanded',String(!guide.hidden))
+  // Three sibling folds (gesture / mouse / keyboard), each opens on its own; all start closed.
+  for(const [btn,sec] of [['#help','#gestureHelp'],['#helpMouse','#mouseHelp'],['#helpKeys','#keyHelp']]){
+    const b=$(btn),section=$(sec)
+    b.onclick=()=>{
+      section.hidden=!section.hidden
+      b.setAttribute('aria-expanded',String(!section.hidden))
+    }
   }
   dual.onclick=()=>{
     if(input.touching)return
