@@ -24,14 +24,33 @@ varying vec3 normalEye;
 varying float depth,strain;
 
 vec3 sheet(float u,float v){
+  // Round only the free corners of the short lobes. Keep the UVs on
+  // the hems so the original light and weave still follow the edges.
+  if(lobe>.5 && u>.75 && abs(v)>.48){
+    float a=(u-.75)/.25,b=(abs(v)-.48)/.52;
+    u=.75+.25*a*sqrt(1.-.48*b*b);
+    v=sign(v)*(.48+.52*b*sqrt(1.-.48*a*a));
+  }
   float t=uTime*.72,p=phase,s=1.-u;
   float train=1.-lobe;
   float travel=t-u*mix(6.2,2.65,lobe);
   float flutter=sin(travel+p)+.4*sin(2.12*travel+p*.71);
+  vec3 spine=3.*u*s*s*c1+3.*s*u*u*c2+u*u*u*tip;
+  vec3 tangent=c1*s*s+2.*(c2-c1)*s*u+(tip-c2)*u*u;
+  // Ease into the current together, then recover the original long arms.
+  // The displacement and its derivative both vanish at the tail join.
+  float h=min(u/.54,1.);
+  float ease=1.-h*h*(3.-2.*h);
+  float bend=train*(72.+.66*c1.x);
+  spine.x-=bend*u*ease;
+  tangent.x-=bend*(ease-6.*h*h*(1.-h))/3.;
+  vec3 axis=normalize(tangent);
+  // Measure along the unperturbed arm so the shorter lobes and longer
+  // lamellae share one gradual opening, even when the animal changes course.
+  float reach=length(spine.xy);
+  float unfold=smoothstep(34.,192.+16.*sin(p),reach);
   float swell=smoothstep(.04,.77,u);
   float bow=smoothstep(.025,.42,u);
-  vec3 spine=3.*u*s*s*c1+3.*s*u*u*c2+u*u*u*tip;
-  vec3 axis=normalize(c1*s*s+2.*(c2-c1)*s*u+(tip-c2)*u*u);
   vec3 side=normalize(vec3(-axis.y,axis.x,0.));
   vec3 across=cross(axis,side);
 
@@ -39,7 +58,9 @@ vec3 sheet(float u,float v){
   // their shared attachment while the long arms drift into deeper water.
   float swellPhase=(11.6+2.6*train)*u-travel+.51*p;
   float wake=sin(swellPhase)+.39*cos(1.69*swellPhase+p);
-  spine+=side*bow*((4.5+9.8*train)*wake+flutter*(4.+6.4*train));
+  float current=(4.5+9.8*train)*wake+flutter*(4.+6.4*train);
+  float flow=sin(t-.023*reach+.23*sin(p));
+  spine+=side*bow*mix(6.5*flow+.14*current,current,unfold);
   spine.z+=u*(15.+24.*train)*sin(p+travel);
   spine.xy+=drag*u*u*(.14+.86*train);
   vec3 tether=root+vec3(4.,40.,-1.);
@@ -49,25 +70,28 @@ vec3 sheet(float u,float v){
   // A fan of rounded pleats spreads from a narrow throat. Extra cloth
   // length at the wavy distal hem curls back in depth, away from the eye.
   float edge=v*v;
-  float frill=lobe*swell+train*edge;
+  // Carry the deeper corrugations downstream instead of stacking all
+  // the pleats immediately below the attachment.
+  float pleating=mix(.34,1.,unfold);
+  float frill=(lobe*swell+train*edge)*pleating;
   float turn=.48*sin(6.5*u-travel+p)+.44*cos(5.2*u-travel*.62+p*.6);
-  turn*=.39+.68*train;
+  turn*=(.39+.68*train)*(.65+.35*unfold);
   float roll=(.26+.39*lobe+.45*swell)*v+.12*sin(p+travel);
   float flutes=v*(5.8+2.55*u)+p+.65*sin(7.*u-travel+.8*v);
   float fold=sin(flutes)+.37*sin(2.12*flutes+p+2.4*u);
   float fine=sin(4.2*flutes+3.*u-travel+fold);
   float wave=sin(29.*u+3.*v-travel+p)+.38*sin(61.*u-3.*v+travel*.7);
   float fringe=frill*(.106*fold+.022*fine+.011*sin(66.*v+7.*u+p));
-  float flare=mix(.155+.845*smoothstep(.01,.31,u),.125+.89*pow(u,.97),lobe);
-  float w=width*flare*(1.-train*.68*smoothstep(.38,1.,u))*(1.+.1*flutter+.065*wave);
-  float theta=turn+roll+.14*fold+.19*frill*wave;
-  float x=v*(1.+.074*wave*edge)-.064*v*edge*cos(flutes);
-  float z=.196*fold+.022*fine+.17*wave*edge+fringe;
+  float flare=mix(.155+.845*smoothstep(.01,.414+.034*sin(p),u),.125+.89*pow(u,1.08),lobe);
+  float w=width*flare*(1.-train*.68*smoothstep(.38,1.,u))*(1.+pleating*(.1*flutter+.065*wave));
+  float theta=turn+roll+.14*fold*pleating+.19*frill*wave;
+  float x=v*(1.+.074*wave*edge*pleating)-.064*v*edge*cos(flutes);
+  float z=.196*fold+(.022*fine+.17*wave*edge)*pleating+fringe;
   float b=sin(theta),c=cos(theta);
   vec3 P=side*(x*c-z*b)+across*(x*b+z*c);
   float scallop=sin(v*5.3+travel*.78+p)+.4*sin(v*11.6+1.8*travel+fold);
-  float rollBack=smoothstep(.76,1.,u)*lobe;
-  P+=axis*(fringe+rollBack*(.28*scallop-.29*edge)+train*edge*(.085*wave+.031*fine));
+  float rollBack=smoothstep(.71,1.,u)*lobe*(1.-.22*edge);
+  P+=axis*(fringe+rollBack*(.225*scallop-.17*edge)+train*edge*(.085*wave+.031*fine));
   P+=across*rollBack*(.32+.24*scallop);
   return origin+spine+P*w;
 }
@@ -146,10 +170,10 @@ const trains=[
   [ 38,-138,-48, 211,-301,-82, 588, -49, -60, 46, 4.29,0],
   [ -8,-163, 16, 166,-266, 27, 526,-196,   4, 46,  .38,0],
   [-16,-184, 23,  95,-265, 71, 483,-233,  54, 47, 5.71,0],
-  [  7, -63, 22,  52,-110, 52,  98,-138,  47, 57, 2.85,1],
-  [ -6, -61,  7,  10,-134, 83,  38,-158,  85, 52,  .26,1],
-  [-10, -43, 27, -11, -85, 67, -22,-115, 111, 43, 5.07,1],
-  [  8, -39, 46,  31, -83, 79,  53,-109, 124, 38, 1.56,1]
+  [ -5, -68, 22,  58,-139, 52, 136,-174,  47, 57, 2.85,1],
+  [-16, -83,  7,  16,-169, 83,  88,-207,  85, 52,  .26,1],
+  [-15, -47, 27, -19,-101, 67,  -3,-134, 111, 43, 5.07,1],
+  [ -3, -50, 46,  24,-109, 79,  71,-152, 124, 38, 1.56,1]
 ]
 
 export function drapery(group,body,bell,uniforms,random){
