@@ -1,3 +1,4 @@
+import {comet} from './gaiaComet.js'
 import * as T from 'three'
 
 export function beacon(size,color=0x78dfff){
@@ -36,17 +37,7 @@ export function sky(scene,pivot,material){
   ring.rotation.order='ZXY'
   ring.rotation.z=.278
   ring.rotation.x=-1.215
-  const track=new T.Mesh(new T.TorusGeometry(459,1.25,8,384),
-    new T.MeshBasicMaterial({color:0xe1edff,transparent:true,opacity:.84,depthWrite:false}))
-  track.renderOrder=6
-  ring.add(track)
-  const node=beacon(79)
-  ring.add(node)
-  const satellites=[node,beacon(24),beacon(18)]
-  ring.add(...satellites.slice(1))
-  const halo=new T.Mesh(new T.RingGeometry(21,22,72,1),new T.MeshBasicMaterial({color:0x86e8ff,transparent:true,opacity:.67,depthWrite:false}))
-  halo.renderOrder=8
-  pivot.add(halo)
+  const {track,node,halo,update:moveComet}=comet(ring,pivot)
   const shards=[],ball=new T.SphereGeometry(1,48,30)
   for(const [x,y,z,r] of [[-507,-8,52,18],[418,284,-105,10],[447,-186,93,19],[-480,-55,-42,4.2],[394,-239,26,5.4],[258,17,404,4.5]]){
     const m=new T.Mesh(ball,material)
@@ -91,16 +82,9 @@ export function sky(scene,pivot,material){
   function update(t,dt){
     if(!grip)ringTime+=(t-previous)*(nodeOver?.13:1)
     previous=t
-    const size=grip?1.65:nodeOver?1.35:1
-    node.scale.setScalar(size)
-    halo.scale.setScalar(size)
+    moveComet(ringTime,dt,nodeOver,grip)
     dust.position.set(pivot.position.x,pivot.position.y,0)
     dust.rotation.z=.004*t
-    for(let i=0;i<satellites.length;i++){
-      const a=-1.126+i*2.35+ringTime*(.105+.042*i)
-      satellites[i].position.set(459*Math.cos(a),459*Math.sin(a),0)
-    }
-    halo.position.copy(node.position).applyQuaternion(ring.quaternion)
     for(const [i,s] of shards.entries()){
       const a=t*(.46+i*.033)+i*1.6
       goal.set(s.x+9*Math.sin(a),s.y+14*Math.cos(a),s.z+33*Math.cos(a*.71))
@@ -113,5 +97,5 @@ export function sky(scene,pivot,material){
     }
   }
   return {ring,shards,halo,node,track,dust,update,aim,tilt,nearNode,reset,
-    set grip(v){grip=v},get attracted(){return !!attracted}}
+    set grip(v){if(grip&&!v)nodeOver=false;grip=v},get attracted(){return !!attracted}}
 }
