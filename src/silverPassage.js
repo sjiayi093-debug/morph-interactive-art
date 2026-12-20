@@ -1,6 +1,32 @@
 import * as T from 'three'
 import {silverLighting} from './silver.js'
 
+// Flower -> liquid silver -> Gaia. All tunable values live here.
+// The passage clock f runs 0..1 over the shared 5 s journey (1 s = .2).
+export const PASSAGE={
+  // 1. Camera: a perspective lens matched to the orthographic frame at both ends.
+  pushIn:.12,          // extra zoom at the peak of the push (0 = off)
+  yawDeg:6,            // swing around the vertical axis at the peak, degrees (0 = off)
+  perspective:.42,     // how much depth the lens adds at the peak (0 = flat)
+  lensEnd:.88,         // f where push/yaw/perspective have eased back to the Gaia frame
+  // 2. Generated environment (dark room + bright strips), baked once.
+  envSize:256,         // cube face size; 128 on weak devices
+  envStrength:.34,     // reflection added to the silver
+  envSpin:1.1,         // radians the reflections slide across the whole passage
+  // 3. Motion curve: squeeze, then swell into the globe.
+  easeMix:.6,          // blend of easeInOutCubic into the morph clock (0 = old timing)
+  squeeze:.08,         // inward contraction of the flower before it swells
+  squeezePeak:.18,     // f at full contraction
+  squeezeRelease:.32,  // f where the contraction has fully released
+  // 4. Ocean seeps along the folds first.
+  seep:.07,            // how much earlier grooves turn blue (in f)
+  grooveTint:.16,      // faint blue glint inside grooves before the water arrives
+  // 6. Landing bounce.
+  bounceFrom:.88,      // f where the bounce starts (4.4 s)
+  bounceAmount:.05     // peak overscale (1.05 -> 1)
+}
+// Low-power fallback: envSize 128, yawDeg 0, perspective 0. Everything else costs no extra draw calls.
+
 // Fluid coordinates are shared by neighbouring rails. The petal clock delays
 // the free edges but vanishes completely once the moving weld has passed.
 const common=`
@@ -9,9 +35,10 @@ uniform vec3 center;
 uniform float fit;
 uniform mat3 toLocal;
 uniform sampler2D terrain;
+uniform float squeeze;
 varying vec3 surface,incident,axis,slope;
 varying vec2 rail;
-varying float melted;
+varying float melted,crease;
 vec2 atlas(vec3 p){
   return vec2(.5+atan(p.x,p.z)/6.2831853,.5+asin(clamp(p.y,-1.,1.))/3.14159265);
 }
@@ -28,6 +55,8 @@ void main(){
   float f=journey,r=uv.x,t=f*5.;
   rail=uv;
   vec3 old=(modelMatrix*vec4(position,1.)).xyz;
+  // Gather in before the swell: the whole flower contracts towards its heart.
+  old.xy=center.xy+(old.xy-center.xy)*(1.-squeeze);
   incident=normalMatrix*normal;
   float az=sector.x+sector.y*(uv.y-.5);
   float lag=.5+.30*sin(sector.x*2.+.35)+.20*cos(sector.x*3.-.7);
@@ -59,6 +88,7 @@ void main(){
   vec3 relief=texture2D(terrain,atlas(toLocal*axis)).rgb;
   float liftMap=dot(relief,vec3(2.7,4.8,4.1))*smoothstep(.415,.646,f);
   float wave=silk(p,t);
+  crease=wave*fluid;
   vec2 dx=vec2(.003,0.);
   vec2 grad=vec2(silk(p+dx,t)-silk(p-dx,t),silk(p+dx.yx,t)-silk(p-dx.yx,t))/.006;
   float crown=exp2(-100.*(melted-.77)*(melted-.77))*rib;
@@ -74,6 +104,14 @@ void main(){
   gl_Position=projectionMatrix*viewMatrix*vec4(surface,1.);
 }`
 const fragmentShader=common+silverLighting+`
+uniform samplerCube envMap;
+uniform float envStrength,envTurn,seep,grooveTint;
+vec3 roomLight(vec3 n){
+  vec3 r=reflect(vec3(0.,0.,-1.),n);
+  float c=cos(envTurn),s=sin(envTurn);
+  r.xz=mat2(c,-s,s,c)*r.xz;
+  return textureCube(envMap,r).rgb;
+}
 void main(){
   float f=journey, t=f*5.;
   vec3 p=normalize(axis),src=normalize(incident);
@@ -107,18 +145,50 @@ void main(){
   vec3 col=mix(silver,alloy,join);
   // Ocean breaks through the thinnest parts first. A moving meniscus picks
   // up the studio highlights, then recedes as the live water takes over.
-  float arrival=.544+.095*rail.x+.048*flow.x+.023*flow.y+.027*h.b;
-  arrival=max(.534,arrival);
+  float groove=smoothstep(.1,1.,-crease);
+  float arrival=.544+.095*rail.x+.048*flow.x+.023*flow.y+.027*h.b-seep*groove;
+  arrival=max(.534-seep,arrival);
   float wet=smoothstep(arrival,arrival+.145,f);
   float clear=mix(wet,smoothstep(.69,.927,f+.025*flow.z),land);
   col+=vec3(.09,.183,.252)*pool*4.*wet*(1.-wet)*(.42+soft(r.y-.38,.23));
+  // Blue first gathers in the folds, then spreads out of them.
+  col+=vec3(.05,.16,.34)*grooveTint*groove*smoothstep(.4,.56,f)*(1.-wet);
+  // Baked room reflections slide over the metal as the lens swings.
+  vec3 nn=normalize(mix(n,m,join));
+  col+=roomLight(nn)*envStrength*(.45+.55*pow(1.-abs(nn.z),2.))*(1.-clear);
   gl_FragColor=vec4(col,(1.-clear)*opacity);
 }`
 
 const ease=(x,a,b)=>T.MathUtils.smoothstep(x,a,b)
+const cubic=x=>{x=Math.min(1,Math.max(0,x));return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2}
+
+// A dark studio with a few soft bright strips, rendered once into a cube map.
+function bakeRoom(renderer,size){
+  const room=new T.Scene()
+  room.add(new T.Mesh(new T.SphereGeometry(10,48,24),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,
+    vertexShader:`varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`varying vec3 d;
+      float strip(float x,float w){return exp(-x*x/(w*w));}
+      void main(){
+        vec3 n=normalize(d);
+        vec3 c=mix(vec3(.012,.016,.026),vec3(.05,.06,.085),.5+.5*n.y);
+        c+=vec3(.95,.97,1.)*strip(n.y-.55,.06)*smoothstep(-.2,.6,n.x+.3);
+        c+=vec3(.55,.75,1.)*strip(n.x+.62,.05)*smoothstep(-.4,.4,n.y);
+        c+=vec3(.9,.82,.7)*.55*strip(n.z-.7+.25*n.x,.07);
+        c+=vec3(.4,.55,.8)*.3*strip(n.y+.35,.12);
+        gl_FragColor=vec4(c,1.);
+      }`})))
+  const target=new T.WebGLCubeRenderTarget(size,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
+  new T.CubeCamera(.1,100,target).update(renderer,room)
+  return target
+}
 export function silverPassage(flower,earth){
   const uniforms={journey:{value:0},center:{value:earth.pivot.position},fit:{value:1},
-    terrain:earth.layers.uniforms.terrain,toLocal:{value:new T.Matrix3()}}
+    terrain:earth.layers.uniforms.terrain,toLocal:{value:new T.Matrix3()},
+    squeeze:{value:0},envMap:{value:null},envStrength:{value:PASSAGE.envStrength},envTurn:{value:0},
+    seep:{value:PASSAGE.seep},grooveTint:{value:PASSAGE.grooveTint}}
+  let room=null
+  const lens=new T.PerspectiveCamera(30,1,1,10000),pivotY=new T.Vector3()
   const petals=flower.surfaces.map(mesh=>{
     const {position:p,uv}=mesh.geometry.attributes
     const end=p.count-1
@@ -137,13 +207,48 @@ export function silverPassage(flower,earth){
       uniforms:{...p.original.uniforms,...uniforms,sector:{value:new T.Vector2(phase+i*arc,p.dir*arc)}}})
   }
   const trim=[...new Set(flower.ornaments.objects.map(m=>m.material))]
-  return function draw(renderer,camera,f){
+  // Perspective lens that equals the orthographic frame when depth is 0.
+  function lensFor(camera,f){
+    const k=Math.sin(Math.PI*cubic(f/PASSAGE.lensEnd))*(f<PASSAGE.lensEnd?1:0)
+    if(k<.002)return camera
+    const zoom=camera.zoom*(1+PASSAGE.pushIn*k)
+    const h=(camera.top-camera.bottom)/zoom,w=(camera.right-camera.left)/zoom
+    const depth=Math.max(.004,PASSAGE.perspective*k)
+    const focal=h*1.025/depth
+    lens.fov=2*Math.atan(h/(2*focal))*180/Math.PI
+    lens.aspect=w/h
+    const cx=camera.position.x+(camera.left+camera.right)*.5/camera.zoom
+    const cy=camera.position.y+(camera.top+camera.bottom)*.5/camera.zoom
+    // Swing around the vertical axis through the globe's centre.
+    const yaw=PASSAGE.yawDeg*Math.PI/180*k
+    pivotY.copy(earth.pivot.position)
+    const ox=cx-pivotY.x,oz=focal
+    lens.position.set(pivotY.x+ox*Math.cos(yaw)+oz*Math.sin(yaw),cy,-ox*Math.sin(yaw)+oz*Math.cos(yaw))
+    lens.rotation.set(0,yaw,0)
+    lens.near=Math.max(.5,focal-3400)
+    lens.far=focal+5600
+    lens.updateProjectionMatrix()
+    lens.updateMatrixWorld()
+    return lens
+  }
+  return function draw(renderer,camera,raw){
+    if(!room)room=bakeRoom(renderer,PASSAGE.envSize)
+    uniforms.envMap.value=room.texture
+    // Morph clock with an easeInOutCubic blend; camera and bounce keep real time.
+    const f=T.MathUtils.lerp(raw,cubic(raw),PASSAGE.easeMix)
+    const view=lensFor(camera,raw)
+    uniforms.envTurn.value=PASSAGE.envSpin*raw
+    uniforms.squeeze.value=PASSAGE.squeeze*(raw<PASSAGE.squeezePeak?cubic(raw/PASSAGE.squeezePeak)
+      :1-cubic((raw-PASSAGE.squeezePeak)/(PASSAGE.squeezeRelease-PASSAGE.squeezePeak)))
     const {pivot,orbit,space}=earth
     const base=pivot.scale.x
     const fit=Math.min((camera.right-camera.left)/985,(camera.top-camera.bottom)/941)
     // An orthographic dolly changes the framing of the entire globe, including
     // the surface annotations, without moving the map under the silver.
-    pivot.scale.setScalar(T.MathUtils.lerp(1.365*fit,base,ease(f,.31,.975)))
+    // Landing: settle at 1.05 then come back to exactly 1.
+    const u=Math.max(0,(raw-PASSAGE.bounceFrom)/(1-PASSAGE.bounceFrom))
+    const bounce=1+PASSAGE.bounceAmount*Math.sin(Math.PI*cubic(u))
+    pivot.scale.setScalar(T.MathUtils.lerp(1.365*fit,base,ease(f,.31,.975))*bounce)
     uniforms.fit.value=pivot.scale.x
     uniforms.journey.value=f
     orbit.updateMatrix()
@@ -152,7 +257,7 @@ export function silverPassage(flower,earth){
     const opacity=space.dust.material.opacity
     space.dust.material.opacity=opacity*stars
     for(const {m,r} of space.shards)m.scale.set(r,r*1.83,r*.97).multiplyScalar(stars)
-    if(f>=.52)renderer.render(earth.scene,camera)
+    if(f>=.52)renderer.render(earth.scene,view)
     for(const {m,r} of space.shards)m.scale.set(r,r*1.83,r*.97)
     space.dust.material.opacity=opacity
     pivot.scale.setScalar(base)
@@ -170,7 +275,7 @@ export function silverPassage(flower,earth){
       mat.transparent=true
       mat.uniforms.opacity.value=1-ease(f,.035,.245)
     }
-    try{renderer.render(flower.scene,camera)}
+    try{renderer.render(flower.scene,view)}
     finally{
       renderer.autoClear=auto
       for(const p of petals)p.mesh.material=p.original
