@@ -14,8 +14,8 @@ void main(){
   vec3 p=position;
   // A lining that nearly meets the turned lip, with a wider cavity above it.
   float seam=1.-smoothstep(.87,1.,uv.y);
-  p-=normal*inner*(2.4+seam*(9.+3.*sin(uv.x*31.416+uv.y*6.)));
-  p.y-=inner*seam*5.;
+  p-=normal*inner*(2.4+seam*(7.+2.5*sin(uv.x*31.416+uv.y*6.)));
+  p.y-=inner*seam*4.;
   P=p;
   N=normalize(normalMatrix*normal);
   gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
@@ -63,16 +63,16 @@ void main(){
   // Smooth, low-frequency modulation instead of fine speckle: big calm reflections.
   float calm=.5+.5*sin(3.*a+4.*h+.2*roll);
   float light=(left*.22+key*.59+strip*.61+.06*sparkle)*(.55+.45*calm);
-  float lip=band(h-.965-.009*roll,.023);
+  float lip=band(h-.965-.009*roll,.03);
   float curl=band(h-.895+.023*ripple,.041)*(.46+.46*sin(39.*a+roll));
-  float hem=(.15*edge+.25*lip+.34*curl)*(.45+.55*scatter);
+  float hem=(.15*edge+.25*lip+.34*curl)*(.45+.55*scatter)*.75;
   float refractLine=band(f-.76-.055*ripple,.059);
   vec3 blue=vec3(.36,.55,1.),lilac=vec3(.69,.49,1.);
   float surface=.39+.61*depth;
   float rim=smoothstep(.72,1.,h);
   float gleam=.5+.5*sin(12.*a+roll+7.*h+.46*t);
   float bead=band(sin(47.*a+roll+2.*ripple),.21)*band(h-.933,.012);
-  float glint=band(h-.952-.024*roll,.005)+.6*band(h-.921+.016*ripple,.008);
+  float glint=band(h-.952-.024*roll,.007)+.6*band(h-.921+.016*ripple,.011);
   // Reflected light is modulated by the depth and roughness of each fold.
   vec3 glass=mix(vec3(.023,.046,.105),vec3(.102,.088,.23),.48+.29*roll);
   vec3 col=glass*(.23+.39*front+.32*gleam);
@@ -147,7 +147,7 @@ void main(){
   col*=.84+.1*thin; // keep the clearer middle from reading as milky
   // Transparency follows thickness: looking straight through the middle is clearest, the oblique
   // silhouette is denser. The cap is lower so the background, arms and inner wall show through.
-  float coverage=min(.56,max(max(col.r,col.g),col.b)*.5)*(.72+.28*thin);
+  float coverage=min(.56,max(max(col.r,col.g),col.b)*.5)*(.72+.28*thin)*(1.-.35*smoothstep(.95,1.,h));
   gl_FragColor=vec4(col,coverage);
 }`
 
