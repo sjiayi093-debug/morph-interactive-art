@@ -23,7 +23,15 @@ export function handForm(h){
   const reach=q=>Math.hypot((thumb.x-q.x)*r,thumb.y-q.y,(thumb.z-q.z)*r)/w
   const raised=reach(p[5])>.48 && (reach(p[0])>1.18 || reach(p[9])>.88)
   const pointing=a>.56 && (b+c+d)/3<.58
-  return {amount,pointing,curled:!raised&&(b+c+d)/3<.34&&a<.43,spread:Math.min(a,b,c,d)>.59&&amount>.78}
+  // Hitchhiker fist: four fingers folded, thumb stretched out sideways. thumbX is the thumb's
+  // horizontal reach in camera-image units of palm length (+ = camera right = viewer's left on the
+  // mirrored display); thumbOut is how far the thumb tip is from the index knuckle.
+  const ip=h.points,ir=h.ratio||1
+  const palm=Math.hypot((ip[0].x-ip[9].x)*ir,ip[0].y-ip[9].y)||1e-6
+  const tx=(ip[4].x-ip[5].x)*ir/palm,ty=(ip[4].y-ip[5].y)/palm
+  const folded=(a+b+c+d)/4<.36&&Math.max(a,b,c,d)<.5
+  const thumbSide=folded&&Math.hypot(tx,ty)>.85&&Math.abs(tx)>.7&&Math.abs(ty)<Math.abs(tx)*.75
+  return {amount,pointing,thumbSide,thumbX:tx,curled:!raised&&(b+c+d)/3<.34&&a<.43,spread:Math.min(a,b,c,d)>.59&&amount>.78}
 }
 
 export class HandFormControl {

@@ -26,8 +26,8 @@ const ICON={
   fistopen:()=>H('fist',32,30,.8,'m-a')+H('palm',32,30,.8,'m-b')+rip(32,28,6,.6),
   breath:()=>H('fist',32,30,.8,'m-a')+H('palm',32,30,.8,'m-b')+rip(32,28,8,1.2)+rip(32,28,8,2),
   wave:()=>H('palm',32,29,.82,'m-slide fast')+dash('M12 51q10-5 20 0t20 0'),
-  // Back of the hand: palm outline plus knuckle dots. Left hand goes back (<-), right hand goes forward (->).
-  backhand:()=>H('palm',17,29,.5,'m-nod','<circle cx="16" cy="18" r="1.3"/><circle cx="22" cy="16" r="1.3"/><circle cx="28" cy="15" r="1.3"/><circle cx="33" cy="18" r="1.3"/>')+H('palm',47,29,.5,'m-nod','<circle cx="16" cy="18" r="1.3"/><circle cx="22" cy="16" r="1.3"/><circle cx="28" cy="15" r="1.3"/><circle cx="33" cy="18" r="1.3"/>')+dash('M8 6 3 10l5 4')+dash('M56 6l5 4-5 4'),
+  // Fist with the thumb stretched out sideways: left thumb = previous world, right thumb = next.
+  thumbside:()=>H('fist',17,31,.5,'m-nod','<path d="M13 34H2M2 34l4-4M2 34l4 4"/>')+H('fist',47,31,.5,'m-nod','<path d="M35 34h11M46 34l-4-4M46 34l-4 4"/>'),
   twofists:()=>H('fist',17,31,.5,'m-a')+H('fist',47,31,.5,'m-a')+H('palm',17,31,.5,'m-b')+H('palm',47,31,.5,'m-b')+`<circle class="ring" cx="32" cy="29" r="22"/>`,
   drag:()=>`<g class="m m-drag"><ellipse class="faint" cx="30" cy="27" rx="16" ry="9"/>${H('pinch',30,35,.62)}</g>`,
   stir:()=>H('palm',32,28,.78,'m-slide')+dash('M8 50q6-5 12 0t12 0 12 0 12 0','flow'),
@@ -115,15 +115,15 @@ for(const [i,rows] of WORLDS.entries()){
   const keys=i===0?['→']:i===2?['←']:['←','→']
   const en=['Next world','Previous / next world','Previous world'][i]
   const zh=['下一世界','上一世界 / 下一世界','上一世界'][i]
-  rows.push(E(0,'backhand',
-    ['Switch world · right-hand back → next','Switch world · left / right hand back','Switch world · left-hand back → previous'][i],
-    ['切换世界 · 右手露手背 → 下一世界','切换世界 · 左手 / 右手露手背','切换世界 · 左手露手背 ← 上一世界'][i],
-    ['Show the back of one open right hand to the camera and hold it for a moment to go to the next world.',
-     'Show the back of one open hand and hold it for a moment: right hand goes to the next world, left hand to the previous one.',
-     'Show the back of one open left hand to the camera and hold it for a moment to go back to the previous world.'][i],
-    ['单手五指张开，把右手手背对着镜头，稳住片刻，进入下一世界。',
-     '单手五指张开，手背对着镜头，稳住片刻：右手进入下一世界，左手回到上一世界。',
-     '单手五指张开，把左手手背对着镜头，稳住片刻，回到上一世界。'][i]))
+  rows.push(E(0,'thumbside',
+    ['Switch world · thumb right → next','Switch world · thumb left / right','Switch world · thumb left ← previous'][i],
+    ['切换世界 · 拇指向右 → 下一世界','切换世界 · 拇指向左 / 向右','切换世界 · 拇指向左 ← 上一世界'][i],
+    ['Make a fist with one hand and stretch the thumb out to the right. Hold for a moment to go to the next world.',
+     'Make a fist with one hand and stretch the thumb out sideways, then hold: right goes to the next world, left to the previous one.',
+     'Make a fist with one hand and stretch the thumb out to the left. Hold for a moment to go back to the previous world.'][i],
+    ['单手握拳，拇指向右侧伸出，稳住片刻，进入下一世界。',
+     '单手握拳，拇指向侧面伸出并稳住片刻：向右进入下一世界，向左回到上一世界。',
+     '单手握拳，拇指向左侧伸出，稳住片刻，回到上一世界。'][i]))
   MS[i].push(KB(keys,en+' · bottom right',zh+' · 右下角'))
   KS[i].push(KB(keys,en,zh))
 }
