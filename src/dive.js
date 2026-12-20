@@ -234,7 +234,27 @@ export function dive(earth,jelly){
     try{look(renderer,earth)}
     finally{orbit.quaternion.copy(pose)}
   }
-  function subsurface(renderer,camera,f){
+  // Return shot (Lumina to Gaia): the eye rises towards the surface at full scale, so the animal drifts
+  // out through the bottom of the frame on its own momentum and is hidden only once fully out of shot.
+  function ascent(renderer,camera,f){
+    const exit=1-ease(f,.62,.99)
+    if(exit<=.0005)return renderer.render(jelly.scene,camera)
+    const g=jelly.group
+    const focal=frame(camera,1.-ease(f,.7,.985))
+    home.copy(g.position);scale.copy(g.scale)
+    const angle=g.rotation.z
+    const span=camera.right-camera.left,height=camera.top-camera.bottom
+    lens.position.z=focal
+    g.position.x=home.x+exit*.05*span
+    g.position.y=home.y-exit*2.7*height
+    g.scale.y*=1+.09*Math.sin(exit*Math.PI)
+    g.rotation.z-=.16*exit
+    g.visible=exit<.999
+    try{look(renderer,jelly)}
+    finally{g.visible=true;g.position.copy(home);g.scale.copy(scale);g.rotation.z=angle}
+  }
+  function subsurface(renderer,camera,f,reverse){
+    if(reverse)return ascent(renderer,camera,f)
     if(f>=.985)return renderer.render(jelly.scene,camera)
     const g=jelly.group,swim=ease(f,.512,.987)
     const focal=frame(camera,1.-ease(f,.63,.985))
@@ -254,9 +274,9 @@ export function dive(earth,jelly){
     try{look(renderer,jelly)}
     finally{g.position.copy(home);g.scale.copy(scale);g.rotation.z=angle}
   }
-  function draw(renderer,camera,f){
+  function draw(renderer,camera,f,reverse=false){
     if(f<=.253)return surface(renderer,camera,f)
-    if(f>=.846)return subsurface(renderer,camera,f)
+    if(f>=.846)return subsurface(renderer,camera,f,reverse)
     renderer.getDrawingBufferSize(size)
     uniforms.f.value=f
     const factor=Math.min(1,1920/size.x,1360/size.y)
@@ -271,7 +291,7 @@ export function dive(earth,jelly){
       if(f>.295){
         below.setSize(w,h)
         renderer.setRenderTarget(below)
-        subsurface(renderer,camera,f)
+        subsurface(renderer,camera,f,reverse)
       }
     }finally{renderer.setRenderTarget(previous)}
     uniforms.above.value=f<.405?above.texture:below.texture

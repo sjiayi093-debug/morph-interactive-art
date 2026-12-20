@@ -716,7 +716,7 @@ const FOOD=9,MAX_MEALS=8,GROW_STEP=.045,GATHER_WAIT=.4,bellAt={x:-5,y:62}
   }
   function freeze(){scale=zoom}
   function setIntent(next){intent=next}
-  function update(t,dt,arrival=1){
+  function update(t,dt,arrival=1,rise=0){
     time=t
     dustLive=t<cursor.until
     flowOn=t<flow.until
@@ -809,7 +809,7 @@ const FOOD=9,MAX_MEALS=8,GROW_STEP=.045,GATHER_WAIT=.4,bellAt={x:-5,y:62}
       body.position.set(3*sin(t*.54)+lean,11+4.2*sin(t*1.49-.62)+3.1*sin(t*.63)-54*close,0)
       body.rotation.set(-.145+.021*sin(t*.77),.11*sin(t*.42),.231+turn+.018*sin(t*.52))
       bell.shape(t,close)
-      silk.update(t,dt,vel.x/ZK-180*(1-arrival),vel.y/ZK+100*(1-arrival))
+      silk.update(t,dt,vel.x/ZK-180*(1-arrival),vel.y/ZK+100*(1-arrival)+360*rise*(1-rise*.4))
       bellAt.x=silk.root.x;bellAt.y=silk.root.y+15
     }
     gatherStep(dt)
