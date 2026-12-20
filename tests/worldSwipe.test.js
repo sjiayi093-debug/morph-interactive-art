@@ -39,8 +39,11 @@ test('thumb-out fist synthetic: thumb to viewer right = next, to viewer left = p
   assert.deepEqual(run({thumbDx:1.2}),[-1])
 })
 
-test('thumb-out fist synthetic: needs a steady hold and cools down',()=>{
-  assert.deepEqual(run({thumbDx:-1.2},{ms:300}),[])
+test('thumb-out fist synthetic: fires within ~100 ms, ignores a single frame, then cools down',()=>{
+  assert.deepEqual(run({thumbDx:-1.2},{ms:33}),[])
+  assert.deepEqual(run({thumbDx:-1.2},{ms:100}),[1])
+  assert.deepEqual(run({thumbDx:-.6},{ms:300}),[1])
+  assert.deepEqual(run({thumbDx:.6},{ms:300}),[-1])
   const swipe=new WorldSwipe(),at=[]
   for(let t=0;t<=3300;t+=33){if(swipe.sample([hand({thumbDx:-1.2})],t))at.push(t)}
   assert.ok(at.length>=2&&at[1]-at[0]>=THUMB.cooldown)

@@ -29,8 +29,9 @@ export function handForm(h){
   const ip=h.points,ir=h.ratio||1
   const palm=Math.hypot((ip[0].x-ip[9].x)*ir,ip[0].y-ip[9].y)||1e-6
   const tx=(ip[4].x-ip[5].x)*ir/palm,ty=(ip[4].y-ip[5].y)/palm
-  const folded=(a+b+c+d)/4<.36&&Math.max(a,b,c,d)<.5
-  const thumbSide=folded&&Math.hypot(tx,ty)>.85&&Math.abs(tx)>.7&&Math.abs(ty)<Math.abs(tx)*.75
+  // Deliberately loose: mostly-closed fingers and a thumb that points more sideways than up/down.
+  const folded=(a+b+c+d)/4<.5&&a<.62
+  const thumbSide=folded&&Math.abs(tx)>.45&&Math.abs(ty)<Math.abs(tx)*1.3
   return {amount,pointing,thumbSide,thumbX:tx,curled:!raised&&(b+c+d)/3<.34&&a<.43,spread:Math.min(a,b,c,d)>.59&&amount>.78}
 }
 
