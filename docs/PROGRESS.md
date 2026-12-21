@@ -1,3 +1,10 @@
+# S7.6.4 · 修复主线程直连模型加载失败（vision_wasm_internal）· 2026-12-21
+
+- **根因**：MediaPipe 在主线程通过普通 `<script>` 标签加载 WASM 引导脚本，而此前沿用了给 ES Module Worker 用的 `vision_wasm_module_internal.js`，导致语法冲突并回退提示“手部模型不可用”。
+- **修复**（`src/camera.js`）：改用同 npm 包内面向主线程的 `vision_wasm_internal.js` 与 `vision_wasm_internal.wasm`，重新构建并推送 GitHub Pages 自动部署。真机复测标为 **PENDING**。
+
+---
+
 # S7.6.3 · 主线程直读 `<video>` GPU 推理架构切换 · 2026-12-21
 
 - **架构切换**（`src/camera.js`）：经本人确认采用“主线程直读 `<video>` GPU 推理”方案，彻底移除 `createImageBitmap` 像素拷贝与 Web Worker 跨线程 `postMessage` 传输延迟；按需懒加载 `@mediapipe/tasks-vision`，保留 GPU→CPU 自动回退与单调递增时间戳保护；`<canvas id="bones">` 直接按 `videoWidth × videoHeight` 1:1 绘点，不延迟摄像头画面、不降 3D 画质；保留 `src/hand.worker.js` 未删。

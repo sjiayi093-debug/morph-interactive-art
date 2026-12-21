@@ -1,7 +1,7 @@
 import {lifecycle} from './metrics.js'
 import {skeleton} from './overlay.js'
-import wasmLoader from '@mediapipe/tasks-vision/vision_wasm_module_internal.js?url'
-import wasmBinary from '@mediapipe/tasks-vision/vision_wasm_module_internal.wasm?url'
+import wasmLoader from '@mediapipe/tasks-vision/vision_wasm_internal.js?url'
+import wasmBinary from '@mediapipe/tasks-vision/vision_wasm_internal.wasm?url'
 
 const messages={
   off:['Enable Camera','开启摄像头'],
