@@ -1,3 +1,9 @@
+# S7.1 · 已部署到 Cloudflare · 2026-12-21
+
+经本人确认发布到 Cloudflare：https://morph-art.morph-interactive-art.workers.dev/ （免费档，Workers 静态资源）。线上核对：安全头（CSP、Permissions-Policy 等）生效，模型、贴图、音频、许可文件均 200，页面加载无控制台报错。部署工具会自动改 package.json、vite.config.js 并加入依赖，已全部撤回，项目依赖不变；部署用 npx wrangler，未写入项目。未验证：线上摄像头手势、Safari 与手机真机、公开传播。未接统计，仓库仍未公开。
+
+---
+
 # S7.1 · 本机构建与手机尺寸实测 · 2026-12-21
 
 npm run build 通过；MORPH_BASE=/morph/ 子路径构建通过，页面、贴图、手部模型路径均带前缀。预览页以 390×844 手机尺寸检查：布局无横向溢出，菜单内部可滚动，摄像头提示语正常，连续切到第三世界转场完成，控制台无报错。限制：本机未装 Xcode，无法用 iOS Safari 模拟器；此为 Chrome 的手机尺寸模拟，不能代表 Safari 与真机触屏、声音。`_headers` 只有真实托管才生效，未验证。未部署。
