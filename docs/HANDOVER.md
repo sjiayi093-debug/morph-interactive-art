@@ -1,3 +1,9 @@
+# S7.2 · 可选 GA4 统计 · 2026-12-21
+
+停在 S7.2。代码 0c29d42。线上仍为 S7.1。需要站点所有者提供 GA4 网站数据流的 G- 衡量 ID，或自行设置 VITE_GA4_MEASUREMENT_ID。GA4 后台配置、测试及部署均待单独授权。菜单「统计与隐私」默认不采集。合成、真人及线上收数均 PENDING。[指标口径、配置与隐私边界](S7.2-GA4.md)。仅记录，未测试、未部署、未推送。
+
+---
+
 # S7.1 · 已部署到 Cloudflare · 2026-12-21
 
 经本人确认发布到 Cloudflare：https://morph-art.morph-interactive-art.workers.dev/ （免费档，Workers 静态资源）。线上核对：安全头（CSP、Permissions-Policy 等）生效，模型、贴图、音频、许可文件均 200，页面加载无控制台报错。部署工具会自动改 package.json、vite.config.js 并加入依赖，已全部撤回，项目依赖不变；部署用 npx wrangler，未写入项目。未验证：线上摄像头手势、Safari 与手机真机、公开传播。未接统计，仓库仍未公开。

@@ -1,3 +1,9 @@
+# S7.2 · 可选 GA4 统计 · 2026-12-21
+
+可选接入 Google Analytics 4 标准版及 Google tag。仅同意后从 Google 异步加载，不打包分发第三方标签，不新增依赖。第三方服务遵循 [Google Analytics 服务条款](https://marketingplatform.google.com/about/analytics/terms/us/) 与 [Google 隐私政策](https://policies.google.com/privacy)。实际站点适用条款、披露及留存设置待所有者确认。[指标口径、配置与隐私边界](S7.2-GA4.md)。仅记录，未测试、未部署、未推送。
+
+---
+
 # S1
 - https://github.com/mrdoob/three.js · three 0.187.0 · MIT · 渲染与 ParametricGeometry，未改库源码。
 - https://github.com/vitejs/vite · vite 8.4.4 · MIT · 仅开发构建。
