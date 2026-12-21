@@ -91,7 +91,7 @@ test at tests/worlds.test.js:48:1
 
   5 !== 6
 
-      at TestContext.<anonymous> (file:///Users/user/Documents/AI-PM-Projects/morph-interactive-art/tests/worlds.test.js:79:10)
+      at TestContext.<anonymous> (file://<project>/tests/worlds.test.js:79:10)
       at Test.runInAsyncScope (node:async_hooks:226:14)
       at Test.run (node:internal/test_runner/test:1402:25)
       at Test.processPendingSubtests (node:internal/test_runner/test:974:18)

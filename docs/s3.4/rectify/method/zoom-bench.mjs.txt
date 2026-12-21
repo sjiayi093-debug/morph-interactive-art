@@ -6,7 +6,7 @@ const dir=process.argv[2]
 const mod=async f=>import(pathToFileURL(path.join(dir,'src',f)).href)
 const {Gestures}=await mod('gestures.js')
 const {couture}=await mod('couture.js')
-const {OrthographicCamera}=await import(pathToFileURL('/Users/user/Documents/AI-PM-Projects/morph-interactive-art/node_modules/three/build/three.module.js').href)
+const {OrthographicCamera}=await import(pathToFileURL('<project>/node_modules/three/build/three.module.js').href)
 
 function sample(x=.5,y=.45,amount=1,pinch=false,angle=0) {
   const p=Array.from({length:21},()=>({x:1-x,y:y+.12,z:0}))
