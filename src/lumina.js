@@ -114,7 +114,7 @@ export function lumina(camera,sound){
   // Minimum projected reaches of the five steady-flow tip waves in b6f9031
   // over the same cycle, before any steering, stirring or pulling.
   const minReach=[577.53138939,545.48066106,523.92678667,514.2432114,517.12815816]
-  const extensionRange=.8464 // Two successive 8% reductions above minReach.
+  const extensionRange=.829472 // 0.92 × 0.92 × 0.98 above minReach.
   const restWave=new T.Vector3()
   function stringWave(s,t,time,out){
     const lag=time*.78-t*5.3+s.ph
