@@ -19,7 +19,7 @@ export function advanceHand(hand,dt,preview,now=null) {
   const shown=hand.screen
   if(hand.missing) return
   const age=now!=null&&hand.sampleTime!=null?Math.max(0,now-hand.sampleTime):0
-  const horizon=Math.min(age,48) // cap prediction to 48 ms to avoid overshoot
+  const horizon=Math.min(age,55) // cap prediction to 55 ms to compensate inference without overshoot
   const ratio=hand.ratio||1
   for(let i=0;i<21;i++) {
     if(i!==8 && !preview) continue
@@ -29,11 +29,11 @@ export function advanceHand(hand,dt,preview,now=null) {
     if(horizon>0 && v) {
       const spd=Math.hypot(v.x*ratio,v.y)
       // Zero prediction when still; smoothly engage above micro-jitter speed.
-      const gain=Math.max(0,Math.min(1,(spd-.00018)/.00045))
+      const gain=Math.max(0,Math.min(1,(spd-.00014)/.00036))
       if(gain>0) {
         let px=v.x*horizon*gain,py=v.y*horizon*gain
         const mag=Math.hypot(px*ratio,py)
-        if(mag>.055) { const s=.055/mag; px*=s; py*=s }
+        if(mag>.06) { const s=.06/mag; px*=s; py*=s }
         tx=Math.max(0,Math.min(1,tx+px))
         ty=Math.max(0,Math.min(1,ty+py))
       }
@@ -45,11 +45,15 @@ export function advanceHand(hand,dt,preview,now=null) {
     } else {
       const d=Math.hypot(dx*ratio,dy)
       if(d<.0003) continue
-      const r=d/.018
-      const tau=4+8/(1+r*r)
-      const k=-Math.expm1(-Math.min(50,Math.max(0,dt))/tau)
-      p.x+=dx*k
-      p.y+=dy*k
+      // Direct lock on real movement (zero secondary lag); tiny micro-smoothing only when nearly still.
+      if(d>.003) {
+        p.x=tx
+        p.y=ty
+      } else {
+        const k=-Math.expm1(-Math.min(50,Math.max(0,dt))/4)
+        p.x+=dx*k
+        p.y+=dy*k
+      }
     }
   }
   hand.snap=false

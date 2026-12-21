@@ -30,7 +30,7 @@ self.onmessage=async ({data})=>{
       },{
         baseOptions:{modelAssetPath:data.model||absolute('/hand/hand_landmarker.task'),delegate:data.delegate},
         runningMode:'VIDEO',numHands:2,
-        minHandDetectionConfidence:.55,minHandPresenceConfidence:.55,minTrackingConfidence:.5
+        minHandDetectionConfidence:.45,minHandPresenceConfidence:.45,minTrackingConfidence:.45
       })
       self.postMessage({type:'ready'})
     } else if(data.type==='close') {

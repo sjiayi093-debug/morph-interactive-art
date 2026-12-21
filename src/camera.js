@@ -38,6 +38,7 @@ export function setupCamera(input) {
     $('fold').hidden=state!=='open'
     $('show').hidden=state!=='hidden'
     $('live').hidden=state!=='open'
+    if($('perfReadout')) $('perfReadout').hidden=state!=='open'
     $('pending').hidden=!['waiting','loading'].includes(state)
     $('enableText').textContent=tr('off')
     $('disclosure').textContent=tr('ask')
@@ -186,6 +187,14 @@ export function setupCamera(input) {
       if(data.inferMs!=null) s.inferMs=s.count?s.inferMs*.82+data.inferMs*.18:data.inferMs
       if(gap>0&&gap<1500)s.gap=s.gap?s.gap*.82+gap*.18:gap
       s.count=(s.count||0)+1
+      if(s.count%4===0 && $('perfReadout')) {
+        const fps=s.gap?Math.round(1000/s.gap):0
+        const inf=s.inferMs!=null?Math.round(s.inferMs):0
+        const e2e=Math.round(s.lag)
+        const text=`${s.delegate} ${fps}Hz · 推理${inf}ms · 总${e2e}ms`
+        $('perfReadout').textContent=text
+        window.__morphStats={delegate:s.delegate,inferHz:fps,inferMs:inf,e2eMs:e2e,w:s.w,h:s.h}
+      }
       const stale=Math.min(250,Math.max(150,s.lag*1.6+20))
       input.setGrace?.(Math.min(250,Math.max(150,(s.gap||0)*2.4)))
       const current=data.epoch===s.epoch && !document.hidden && lag<stale

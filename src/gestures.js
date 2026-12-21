@@ -3,7 +3,7 @@ import {Wave} from './wave.js'
 import {handForm,HandFormControl} from './handForm.js'
 // Coordinates used by consumers are normalized to the mirrored view.
 // Screen distances are measured in video-height units, independent of CSS size.
-export const defaults = { enter: .28, exit: .42, confirm: 2, grace: 150, jump: .45 }
+export const defaults = { enter: .32, exit: .45, confirm: 1, grace: 150, jump: .48 }
 const distance = (a,b,ratio) => Math.hypot((a.x-b.x)*ratio,a.y-b.y)
 const wrap = d => Math.atan2(Math.sin(d),Math.cos(d))
 
@@ -29,8 +29,8 @@ function filterLandmarks(h,raw,captureTime,ratio,fresh) {
     const dx=r.x-f.x,dy=r.y-f.y
     const dtSec=dt/1000
     const speed=Math.hypot(dx*ratio,dy)/dtSec // normalized units per SECOND
-    // Low cutoff when still (strong anti-jitter), high cutoff on gesture switch/fast motion (near-zero lag).
-    const cutoff=2.4+28*speed
+    // Low cutoff when still (anti-jitter), aggressive ramp on any real motion (near-zero lag).
+    const cutoff=3.5+45*speed
     const tau=1/(2*Math.PI*cutoff)
     const alpha=1/(1+tau/dtSec)
     const nx=f.x+dx*alpha,ny=f.y+dy*alpha,nz=f.z+(r.z-f.z)*alpha
