@@ -126,7 +126,7 @@ export function setupCamera(input) {
   }
   async function grabAndSend(s,mediaTime) {
     if(s!==session || s.busy || s.grabbing || document.hidden || video.readyState<2) return
-    const minInterval=(touch.matches?.038:.028)+(s.lag>65?.014:0)
+    const minInterval=(touch.matches?.028:.014)+(s.lag>75?.014:0)
     if(s.mediaTime===mediaTime || (mediaTime>s.mediaTime && mediaTime-s.mediaTime<minInterval)) return
     s.mediaTime=mediaTime
     s.grabbing=true

@@ -3,7 +3,7 @@ import {Wave} from './wave.js'
 import {handForm,HandFormControl} from './handForm.js'
 // Coordinates used by consumers are normalized to the mirrored view.
 // Screen distances are measured in video-height units, independent of CSS size.
-export const defaults = { enter: .28, exit: .42, confirm: 2, grace: 150, jump: .34 }
+export const defaults = { enter: .28, exit: .42, confirm: 2, grace: 150, jump: .45 }
 const distance = (a,b,ratio) => Math.hypot((a.x-b.x)*ratio,a.y-b.y)
 const wrap = d => Math.atan2(Math.sin(d),Math.cos(d))
 
@@ -27,18 +27,19 @@ function filterLandmarks(h,raw,captureTime,ratio,fresh) {
       continue
     }
     const dx=r.x-f.x,dy=r.y-f.y
-    const speed=Math.hypot(dx*ratio,dy)/dt // normalized units per ms
-    // Low cutoff when still (strong anti-jitter), high cutoff when moving fast (near-zero lag).
-    const cutoff=1.6+26*speed
-    const tau=1000/(2*Math.PI*cutoff)
-    const alpha=1/(1+tau/dt)
+    const dtSec=dt/1000
+    const speed=Math.hypot(dx*ratio,dy)/dtSec // normalized units per SECOND
+    // Low cutoff when still (strong anti-jitter), high cutoff on gesture switch/fast motion (near-zero lag).
+    const cutoff=2.4+28*speed
+    const tau=1/(2*Math.PI*cutoff)
+    const alpha=1/(1+tau/dtSec)
     const nx=f.x+dx*alpha,ny=f.y+dy*alpha,nz=f.z+(r.z-f.z)*alpha
     const ivx=(nx-f.x)/dt,ivy=(ny-f.y)/dt
     // Rapidly damp velocity on direction reversal or near-stop to prevent overshoot.
     const dot=ivx*v.x+ivy*v.y
-    if(speed<.00018 || dot<0) {
-      v.x=ivx*.25
-      v.y=ivy*.25
+    if(speed<.18 || dot<0) {
+      v.x=ivx*.2
+      v.y=ivy*.2
     } else {
       v.x=v.x*.42+ivx*.58
       v.y=v.y*.42+ivy*.58
@@ -284,7 +285,7 @@ export class Gestures {
           this.wave.clear()
           return visible
         }
-        if(!a.form?.spread || a.gap<.68){
+        if((!a.form?.spread && !(a.form?.amount>.58)) || a.gap<.56){
           this.wave.clear()
           this.mode('AIMING')
           return visible

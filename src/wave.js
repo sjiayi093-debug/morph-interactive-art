@@ -1,30 +1,46 @@
-// A wave translates the palm, not just the fingertip. Reject wrist turns and reversals.
+// A wave translates the palm, not just the fingertip. Reject wrist turns and jitter,
+// while cleanly isolating each single-direction sweep so one deliberate wave triggers immediately.
 export class Wave {
   constructor(){this.path=[];this.until=0}
   clear(){this.path.length=0}
   sample(hand,now){
-    if(!hand.form?.spread || hand.gap<.5 || now<this.until){this.clear();return false}
+    if((!hand.form?.spread && !(hand.form?.amount>.56)) || hand.gap<.46 || now<this.until){this.clear();return false}
     const path=this.path,last=path.at(-1)
-    if(last&&(last.id!==hand.id||now-last.t>200))this.clear()
+    if(last&&(last.id!==hand.id||now-last.t>240))this.clear()
     path.push({id:hand.id,t:now,x:hand.center.x,y:hand.center.y,a:hand.angle})
-    while(now-path[0].t>340)path.shift()
-    // Idle time before a sweep should not lower the measured speed.
-    while(path.length>3 && Math.abs(path[1].x-path[0].x)<.006)path.shift()
-    const first=path[0],ms=now-first.t,dx=Math.abs(first.x-hand.center.x)
-    // Three camera samples at 30 Hz span about 67 ms. A quick sweep
-    // must still travel a quarter of the frame across at least two steps.
-    if(path.length<3||ms<60||dx<.24||dx*1000/ms<.6)return false
+    while(now-path[0].t>420)path.shift()
+    if(path.length<3)return false
+    // Isolate the latest single-direction stroke from the most recent turning point
+    // so a wind-up or previous return swing never poisons the current sweep.
+    const end=path[path.length-1]
+    const prev=path[path.length-2]
+    const dir=Math.sign(end.x-prev.x)
+    if(!dir)return false
+    let startIdx=path.length-2
+    for(let i=path.length-2;i>0;i--){
+      const step=(path[i].x-path[i-1].x)*dir
+      if(step<-.012)break
+      startIdx=i-1
+    }
+    // Trim leading idle frames before the stroke actually starts moving.
+    while(startIdx<path.length-2 && (path[startIdx+1].x-path[startIdx].x)*dir<.005)startIdx++
+    const first=path[startIdx],ms=now-first.t,dx=Math.abs(end.x-first.x)
+    if(path.length-startIdx<3||ms<50||dx<.17||dx*1000/ms<.48)return false
     if(ms<75){
-      const dir=Math.sign(hand.center.x-first.x)
-      if(!path.some(p=>(p.x-first.x)*dir>.018&&(hand.center.x-p.x)*dir>.018))return false
+      let hasMid=false
+      for(let i=startIdx+1;i<path.length-1;i++){
+        const p=path[i]
+        if((p.x-first.x)*dir>.014&&(end.x-p.x)*dir>.014){hasMid=true;break}
+      }
+      if(!hasMid)return false
     }
     let walk=0
-    for(let i=1;i<path.length;i++){
+    for(let i=startIdx+1;i<path.length;i++){
       const p=path[i],da=p.a-first.a
-      if(Math.abs(p.y-first.y)>.24||Math.abs(Math.atan2(Math.sin(da),Math.cos(da)))>.48)return false
+      if(Math.abs(p.y-first.y)>.28||Math.abs(Math.atan2(Math.sin(da),Math.cos(da)))>.72)return false
       walk+=Math.abs(p.x-path[i-1].x)
     }
-    if(dx<.88*walk)return false
+    if(dx<.78*walk)return false
     this.clear()
     // Debounce the return stroke only. The flower owns the full cooldown
     // and starts it only when a flight actually launches.
