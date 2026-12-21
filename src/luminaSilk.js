@@ -57,7 +57,7 @@ export function follow(f,dt,vx,vy,K){
   f.svx+=((tx-f.sx)*K-f.svx*C)*h;f.svy+=((ty-f.sy)*K-f.svy*C)*h
   f.sx+=f.svx*h;f.sy+=f.svy*h
 }
-// The four foreground folds continue past their old tips. Keep the original
+// The foreground folds continue past their old tips. Keep the original
 // material coordinate along each fold so the weave flows through the join.
 const foldEnd=1.30
 const silkVertex=`
@@ -228,8 +228,8 @@ const trains=[
   [-16,-184, 23,  95,-265, 71, 483,-233,  54, 47, 5.71,0],
   [ -5, -68, 22,  58,-139, 52, 136,-174,  47, 57, 2.85,1],
   [-16, -83,  7,  16,-169, 83,  88,-207,  85, 52,  .26,1],
-  [-15, -47, 27, -19,-101, 67,  -3,-134, 111, 43, 5.07,1],
-  [ -3, -50, 46,  24,-109, 79,  71,-152, 124, 38, 1.56,1]
+  // Ease the front edge left near the throat, keeping its tip and phase.
+  [ -9, -50, 46,  21,-109, 79,  71,-152, 124, 38, 1.56,1]
 ]
 
 export function drapery(group,body,bell,uniforms,random){
