@@ -1,3 +1,9 @@
+# S7.3 · Pages 直传包已准备，待本人发布 · 2026-12-21
+
+下一步由本人登录 Cloudflare，选 Workers & Pages → Create application → Pages → Drag and drop，确认免费档后上传本地 private/S7.3-pages/MORPH-Pages.zip 并正式发布。建议名称 morph-art，实际域名待平台分配。仅上传静态包，不接入 Git。原 Workers 站 https://morph-art.morph-interactive-art.workers.dev/ 保留，本次未复核。新域名确定后，GA4 需另行更新 src/analytics.js 的 host、配置衡量 ID 后重新构建。 未登录、未授权、未上传、未部署、未推送。未做额外测试，手机与电脑实机、线上响应头和正式链接均待验收。[Cloudflare 直传说明](https://developers.cloudflare.com/pages/get-started/direct-upload/)。
+
+---
+
 # S7.2 · 可选 GA4 统计 · 2026-12-21
 
 停在 S7.2。代码 0c29d42。线上仍为 S7.1。需要站点所有者提供 GA4 网站数据流的 G- 衡量 ID，或自行设置 VITE_GA4_MEASUREMENT_ID。GA4 后台配置、测试及部署均待单独授权。菜单「统计与隐私」默认不采集。合成、真人及线上收数均 PENDING。[指标口径、配置与隐私边界](S7.2-GA4.md)。仅记录，未测试、未部署、未推送。
