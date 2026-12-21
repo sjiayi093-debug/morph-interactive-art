@@ -106,7 +106,7 @@ export function lumina(camera,sound){
     strings.push({i,geo,mat,mesh,ph:i*1.3,
       kx:0,ky:0,sx:0,sy:0,svx:0,svy:0,px:0,py:1,strum:-1,glow:0,hitT:.5,held:false,pull:0,pullT:.5,rel:0,world:new Float32Array((SEG+1)*2)})
   }
-  const idleAmplitude=.6
+  const idleAmplitude=.6,restLength=.92,stretchAmplitude=.70
   // Rest poses in seconds of the original wave. For each string maximize
   // projected root-to-tip distance in steady flow over the 400π s cycle
   // (root.y = 38, drift = STRANDS.baseX/baseY). Never advance the live clock.
@@ -119,23 +119,33 @@ export function lumina(camera,sound){
         +sin(t*PI)*3.8*sin(lag*1.2-15*t),
       sin(t*4-time*.66+s.i)*27*t)
   }
+  // Fixed root-to-tip axis of each extended pose in the viewing plane.
+  const strandPoses=strings.map(s=>{
+    const i=s.i,x0=(i-2)*26,x3=446+i*34,y3=-325+i*87
+    const tip=stringWave(s,1,extendedPose[i],restWave)
+    const axis=new T.Vector2(x3-x0+STRANDS.baseX+tip.x,y3+STRANDS.baseY+tip.y).normalize()
+    return {x0,x3,y3,axis}
+  })
   function stringCenter(s,t,time,out){
     const vib=s.strum>=0?exp(-s.strum*4.4)*(sin(s.strum*44.+t*PI*2.2)*22*sin(PI*min(1,t*1.3))+s.rel*sin(PI*min(1,t*1.3))*cos(s.strum*44.)):0
     const pt=s.pullT,tent=s.held?(t<pt?t/pt:(1-t)/(1-pt)):0
     const i=s.i,v=1-t,b=3*v*v*t,c=3*v*t*t,d=t*t*t
-    const x1=-138+i*57,y1=-201+i*21,x2=54+i*53,y2=-351+i*41,x3=446+i*34,y3=-325+i*87
-    // Scale only the autonomous motion about the original extended shape.
+    const x1=-138+i*57,y1=-201+i*21,x2=54+i*53,y2=-351+i*41
+    const {x0,x3,y3,axis}=strandPoses[i]
     stringWave(s,t,extendedPose[i],restWave)
-    stringWave(s,t,time,out).lerp(restWave,1-idleAmplitude)
-    const x=(i-2)*26*v*v+x1*b+x2*c+x3*d+out.x
-    const y=y1*b+y2*c+y3*d+out.y
-    // The upper part is tethered. A stir bends the free end much more than
-    // the segment under the finger, while a direct pull is unattenuated.
+    stringWave(s,t,time,out).sub(restWave).multiplyScalar(idleAmplitude)
+    // Reduce just the axial oscillation. Leave sideways and depth motion intact.
+    const axial=(out.x*axis.x+out.y*axis.y)*(stretchAmplitude-1)
     const k=t**2.8,offset=vib+tent*s.pull
     const {root}=silk
-    const carry=(38-root.y)*t
-    return out.set(root.x+x+s.px*offset+(s.kx+s.sx)*k,root.y+carry+y+s.py*offset+(s.ky+s.sy)*k,
-      root.z+42+out.z)
+    // Shorten the resting shape about its own anchor, including steady current.
+    // Add swimming drag, stirring and direct pulls at their original strength.
+    const x=x0*(v*v-1)+x1*b+x2*c+x3*d+restWave.x+STRANDS.baseX*k
+    const y=y1*b+y2*c+y3*d+restWave.y+STRANDS.baseY*k
+    return out.set(
+      root.x+x0+restLength*x+out.x+axis.x*axial+s.px*offset+(s.kx+s.sx-STRANDS.baseX)*k,
+      root.y+(38-root.y)*t+restLength*y+out.y+axis.y*axial+s.py*offset+(s.ky+s.sy-STRANDS.baseY)*k,
+      root.z+42+restLength*restWave.z+out.z)
   }
   // Fingertip marker on a held strand: bright dot and a dashed halo ring.
   const markPos=new Float32Array(6),markAlpha=new Float32Array(2),markSize=new Float32Array(2)
