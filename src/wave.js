@@ -5,7 +5,7 @@ export class Wave {
   sample(hand,now){
     if(!hand.form?.spread || hand.gap<.5 || now<this.until){this.clear();return false}
     const path=this.path,last=path.at(-1)
-    if(last&&(last.id!==hand.id||now-last.t>130))this.clear()
+    if(last&&(last.id!==hand.id||now-last.t>200))this.clear()
     path.push({id:hand.id,t:now,x:hand.center.x,y:hand.center.y,a:hand.angle})
     while(now-path[0].t>340)path.shift()
     // Idle time before a sweep should not lower the measured speed.
@@ -13,15 +13,15 @@ export class Wave {
     const first=path[0],ms=now-first.t,dx=Math.abs(first.x-hand.center.x)
     // Three camera samples at 30 Hz span about 67 ms. A quick sweep
     // must still travel a quarter of the frame across at least two steps.
-    if(path.length<3||ms<60||dx<.25||dx*1000/ms<.85)return false
+    if(path.length<3||ms<60||dx<.24||dx*1000/ms<.6)return false
     if(ms<75){
       const dir=Math.sign(hand.center.x-first.x)
-      if(!path.some(p=>(p.x-first.x)*dir>.025&&(hand.center.x-p.x)*dir>.025))return false
+      if(!path.some(p=>(p.x-first.x)*dir>.018&&(hand.center.x-p.x)*dir>.018))return false
     }
     let walk=0
     for(let i=1;i<path.length;i++){
       const p=path[i],da=p.a-first.a
-      if(Math.abs(p.y-first.y)>.17||Math.abs(Math.atan2(Math.sin(da),Math.cos(da)))>.48)return false
+      if(Math.abs(p.y-first.y)>.24||Math.abs(Math.atan2(Math.sin(da),Math.cos(da)))>.48)return false
       walk+=Math.abs(p.x-path[i-1].x)
     }
     if(dx<.88*walk)return false

@@ -246,7 +246,7 @@ export class Gestures {
           this.wave.clear()
           return visible
         }
-        if(!a.form?.spread || a.gap<.74){
+        if(!a.form?.spread || a.gap<.68){
           this.wave.clear()
           this.mode('AIMING')
           return visible
