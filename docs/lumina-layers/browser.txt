@@ -1,0 +1,13 @@
+rest layers true
+rest webgl & camera true
+rest {"fps":60.00231669176416,"p95":16.799999999999272,"max":16.80000000000291,"frames":259,"submits":259,"plucks":0}
+contract layers true
+contract webgl & camera true
+contract {"fps":60.01500375093752,"p95":16.700000000000728,"max":16.700000000000728,"frames":24,"submits":24,"plucks":0}
+bell contracted true
+pluck layers true
+pluck webgl & camera true
+pluck {"fps":40.91095049774994,"p95":33.400000000001455,"max":33.400000000001455,"frames":60,"submits":60,"plucks":1}
+third string triggered once true
+console true
+errors []

@@ -1,0 +1,130 @@
+{
+  "browser": "159.0.8154.108",
+  "viewport": [
+    1672,
+    941
+  ],
+  "dpr": 1.5,
+  "errors": [],
+  "checks": [
+    {
+      "k": "only 3 short lobes hidden, 4 original long meshes drawn",
+      "p": true
+    },
+    {
+      "k": "5 strings",
+      "p": true
+    },
+    {
+      "k": "console",
+      "p": true
+    }
+  ],
+  "observations": [
+    {
+      "before": [
+        {
+          "phase": 2.11,
+          "order": 1.61,
+          "lobe": 0,
+          "visible": true,
+          "drawn": 0
+        },
+        {
+          "phase": 4.29,
+          "order": 1.6600000000000001,
+          "lobe": 0,
+          "visible": true,
+          "drawn": 0
+        },
+        {
+          "phase": 0.38,
+          "order": 1.7100000000000002,
+          "lobe": 0,
+          "visible": true,
+          "drawn": 0
+        },
+        {
+          "phase": 5.71,
+          "order": 1.7600000000000002,
+          "lobe": 0,
+          "visible": true,
+          "drawn": 0
+        },
+        {
+          "phase": 2.85,
+          "order": 1.81,
+          "lobe": 1,
+          "visible": true,
+          "drawn": 0
+        },
+        {
+          "phase": 0.26,
+          "order": 1.86,
+          "lobe": 1,
+          "visible": true,
+          "drawn": 0
+        },
+        {
+          "phase": 1.56,
+          "order": 1.9100000000000001,
+          "lobe": 1,
+          "visible": true,
+          "drawn": 0
+        }
+      ],
+      "hidden": [
+        {
+          "phase": 2.11,
+          "order": 1.61,
+          "lobe": 0,
+          "visible": true,
+          "drawn": 1
+        },
+        {
+          "phase": 4.29,
+          "order": 1.6600000000000001,
+          "lobe": 0,
+          "visible": true,
+          "drawn": 1
+        },
+        {
+          "phase": 0.38,
+          "order": 1.7100000000000002,
+          "lobe": 0,
+          "visible": true,
+          "drawn": 1
+        },
+        {
+          "phase": 5.71,
+          "order": 1.7600000000000002,
+          "lobe": 0,
+          "visible": true,
+          "drawn": 1
+        },
+        {
+          "phase": 2.85,
+          "order": 1.81,
+          "lobe": 1,
+          "visible": false,
+          "drawn": 0
+        },
+        {
+          "phase": 0.26,
+          "order": 1.86,
+          "lobe": 1,
+          "visible": false,
+          "drawn": 0
+        },
+        {
+          "phase": 1.56,
+          "order": 1.9100000000000001,
+          "lobe": 1,
+          "visible": false,
+          "drawn": 0
+        }
+      ],
+      "strings": 5
+    }
+  ]
+}
