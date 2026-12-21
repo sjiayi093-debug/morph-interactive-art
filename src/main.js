@@ -1,3 +1,5 @@
+import {analytics} from './analytics.js'
+import {lifecycle,play} from './metrics.js'
 import {passage} from './passage.js'
 import {WorldSwipe} from './worldSwipe.js'
 import {guide} from './help.js'
@@ -246,6 +248,7 @@ if(!gl){
   function setWorld(next){
     if(hub.busy||hub.world.tideActive||pull.held||input.touching||input.hands.some(h=>h.pinched))return false
     if(!journey.begin(activeIndex,next))return false
+    lifecycle('depart')
     toggle(false)
     const route=journey.current
     document.body.classList.add('travelling')
@@ -266,6 +269,7 @@ if(!gl){
   const inactive=document.querySelectorAll('#camera,nav,aside,footer,#scene')
   function arrive(next){
     activeIndex=next
+    lifecycle('arrive',next)
     input.lock(false)
     const w=hub.world
     input.setHandRotation(w.id==='gaia'?'trackball':!!w.handRotation)
@@ -279,7 +283,11 @@ if(!gl){
   $('#rebirth').onclick=()=>{if(activeIndex===1)hub.world.rebirth()}
   $('#gaiaCore').onclick=()=>{if(activeIndex===1)hub.world.magnify((hub.world.pose.zoom>2.1?1:2.45)/hub.world.pose.zoom)}
   $('#gaiaNight').onclick=()=>{if(activeIndex===1)hub.world.toggleNight()}
-  $('#clearLinks').onclick=()=>{if(activeIndex===1&&!hub.busy)hub.world.paths.clear()}
+  $('#clearLinks').onclick=()=>{
+    if(activeIndex!==1||hub.busy)return
+    if(hub.world.paths.count||hub.world.paths.pending)play('clear_links')
+    hub.world.paths.clear()
+  }
   window.addEventListener('keydown',e=>{
     if(journey.current||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.target.matches('input,textarea'))return
     if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
@@ -299,6 +307,7 @@ if(!gl){
   window.addEventListener('pagehide',()=>{activePull?.reset?.();audio.silence()})
   window.addEventListener('pageshow',audio.resume)
   const shown=input.shown
+  try{analytics()}catch{/* Optional metrics must not block the artwork. */}
   const monitorView=setupCamera(input)
   updateCamera=monitorView.view
   if(import.meta.env.DEV) {

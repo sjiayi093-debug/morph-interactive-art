@@ -1,3 +1,4 @@
+import {inputSource} from './metrics.js'
 import {follow,advanceHand} from './motion.js'
 import {Gestures} from './gestures.js'
 
@@ -29,6 +30,8 @@ export function controls(canvas,{pullOnly=false,expressive=false,handRotation=tr
   const lastDots=dots.map(()=>({}))
   function emit(name,data) {
     if(locked)return
+    if(name==='handSample')inputSource('hand')
+    else if(data.source)inputSource(data.source)
     events.dispatchEvent(new CustomEvent(name,{detail:data}))
   }
   const gestures=new Gestures(emit,{expressive,handRotation})

@@ -1,3 +1,4 @@
+import {play} from './metrics.js'
 import {trackball} from './gaiaTrackball.js'
 import {nucleus} from './gaiaCrystal.js'
 import {holds} from './gaiaHolds.js'
@@ -27,6 +28,7 @@ export function gaia(camera,sound){
     if(owner||busy||cooldown>0)return false
     freeze()
     gate.reset()
+    play('rebirth')
     phase=0;busy=true;resolved=false;cooldown=7
     sound.crystal?.('gatherCore')
     return true
@@ -53,6 +55,7 @@ export function gaia(camera,sound){
   const radius=()=>clamp(25/pivot.scale.x,15,52)
   function toggleNight(){
     if(busy||owner||gate.dual)return
+    play('day_night')
     nightTarget=1-nightTarget
     signal(nightTarget?'night':'day',1.65)
     sound.crystal?.(nightTarget?'night':'day')
@@ -112,6 +115,7 @@ export function gaia(camera,sound){
     if(hovered){
       stopAuroraSound()
       if(hovered==='gravity'&&previous!==hovered)sound.crystal?.('gravity',d.point.x-.5)
+      if(hovered==='gravity')play('gravity',true,d.source)
       signal(hovered,.48)
       return
     }
@@ -119,7 +123,7 @@ export function gaia(camera,sound){
     if(hit){
       pause()
       paths.localUp.set(0,1,0).applyQuaternion(inverse)
-      paths.trail.add(hit,now)
+      if(paths.trail.add(hit,now))play('aurora',true,d.source)
       signal('aurora',.45)
       if(d.source==='hand'||d.source==='mouse')auroraSlide(d)
       else stopAuroraSound()
@@ -138,6 +142,7 @@ export function gaia(camera,sound){
     if(Math.hypot(p.x-o.start.x,p.y-o.start.y)>(o.source==='hand'?.054:.009))o.moved=true
     if(o.moved && o.source!=='hand'){
       const t=performance.now(),r=377*pivot.scale.x
+      if(o.last.x!==p.x||o.last.y!==p.y)play('rotate',true,o.source)
       ball.pointer(o.last,p,(camera.right-camera.left)/r,(camera.top-camera.bottom)/r,(t-o.stamp)/1000)
       o.stamp=t
     }
@@ -150,7 +155,10 @@ export function gaia(camera,sound){
     if(d.interrupted)freeze()
     else if(o.moved&&o.source!=='hand')ball.release()
     if(!busy&&!d.interrupted&&!o.moved&&o.hit&&now-o.at<.46){
-      signal(paths.tap(o.hit,now,(o.start.x-.5)*1.5))
+      const result=paths.tap(o.hit,now,(o.start.x-.5)*1.5)
+      play('pulse',false,o.source)
+      if(result==='link')play('link',false,o.source)
+      signal(result)
     }
   }
   function cancel(){stopAuroraSound();owner=null;gate.reset();space.aim(null);hovered='';paths.trail.end();freeze()}
@@ -161,6 +169,7 @@ export function gaia(camera,sound){
   function rotate(d){
     if(busy||owner||gate.dual||intent==='ZOOM'||intent==='AIMING')return false
     pause()
+    if(d)play('rotate',true)
     ball.rotate(clamp(d,-.9,.9))
   }
   function drag(dx,dy=0){
@@ -172,7 +181,10 @@ export function gaia(camera,sound){
     if(busy||owner||gate.dual||!Number.isFinite(r)||r<=0)return false
     pause()
     handZoom=hand
-    scale=clamp(scale*r,.65,2.8)
+    const next=clamp(scale*r,.65,2.8)
+    if(Math.abs(next-scale)>.002)play('zoom',true)
+    if(scale<=1.8&&next>1.8)play('core',true)
+    scale=next
     ball.stop()
   }
   function reset(){

@@ -1,3 +1,4 @@
+import {play} from './metrics.js'
 import * as T from 'three'
 import {bloom} from './luminaBloom.js'
 import {mantle} from './luminaBell.js'
@@ -306,6 +307,7 @@ export function lumina(camera,sound){
         f.follow=true;count++
       }
       if(!count)return
+      play('gather',false,focus.source)
       gather={x:pl.x,y:pl.y,at:time,hand:focus.source==='hand'}
       sound.crystal?.('gravity',0,true)
     }
@@ -421,6 +423,7 @@ const FOOD=9,MAX_MEALS=8,GROW_STEP=.045,GATHER_WAIT=.4,bellAt={x:-5,y:62}
   for(let i=0;i<FOOD;i++){const f={x:0,y:0,vx:0,vy:0,ph:0,state:0,t:0,sx:0,sy:0};respawn(f,true);food.push(f)}
   function eat(f){
     if(f.state)return false
+    if(tideT<0)play('feed',false,focus?.source)
     f.follow=false;f.brushed=null;f.state=1;f.t=0;f.sx=f.x;f.sy=f.y
     if(time-collectionTone>.15){
       collectionTone=time
@@ -450,9 +453,11 @@ const FOOD=9,MAX_MEALS=8,GROW_STEP=.045,GATHER_WAIT=.4,bellAt={x:-5,y:62}
     if(o.echo)echoes++
     else{
       plucks++
+      if(!o.rel)play('pluck')
       phrase.push({i,at:time,crossT})
       if(phrase.length>8)phrase.shift()
       chain=i!==lastNote&&time-lastAt<1.7?min(5,chain+1):1
+      if(chain===2)play('resonance')
       lastAt=time;lastNote=i
       addRes(.04+.033*(chain-1))
     }
@@ -502,6 +507,7 @@ const FOOD=9,MAX_MEALS=8,GROW_STEP=.045,GATHER_WAIT=.4,bellAt={x:-5,y:62}
       s.size=2+rand()*3.4;s.bright=.6+rand()*.4
     }
     stirs++
+    play('current',true)
     addRes(min(.0012,sp2*.00008))
   }
   const lp=new T.Vector3()
@@ -515,6 +521,7 @@ const FOOD=9,MAX_MEALS=8,GROW_STEP=.045,GATHER_WAIT=.4,bellAt={x:-5,y:62}
   function toggleNight(){
     if(grab||steer||tideT>=0||time<nightCool)return false
     nightCool=time+1.2;nightAt=time
+    play('depth')
     nightTarget=1-nightTarget;nights++;depthNote=.65
     sound.crystal?.(nightTarget?'night':'day',0,true)
     say(nightTarget?'luminaDeep':'luminaDay',2)
@@ -524,6 +531,7 @@ const FOOD=9,MAX_MEALS=8,GROW_STEP=.045,GATHER_WAIT=.4,bellAt={x:-5,y:62}
   // Light tide: the full-resonance finale.
   function tide(){
     if(res<1||tideT>=0||steer||grab)return false
+    play('tide')
     dropFocus();tideT=0;res=0;chain=0;lastAt=-9;tides++;beat=1
     sound.crystal?.('resolve',0,true)
     const base=phrase.length>=2?phrase.slice(-5).map(n=>n.i):[0,1,2,3,4]
@@ -538,6 +546,7 @@ const FOOD=9,MAX_MEALS=8,GROW_STEP=.045,GATHER_WAIT=.4,bellAt={x:-5,y:62}
     pulseCool=time+.25
     const gap=time-lastPulse
     combo=gap<1.3?min(6,combo+1):1
+    play('breath')
     lastPulse=time;pulses++
     const p=1+.25*combo
     reb=1;beat=max(beat,.5)
@@ -663,6 +672,7 @@ const FOOD=9,MAX_MEALS=8,GROW_STEP=.045,GATHER_WAIT=.4,bellAt={x:-5,y:62}
       camera.updateMatrixWorld()
       unproject(d.point,wa)
       steer.tx=wa.x-steer.ox;steer.ty=wa.y-steer.oy
+      if(!steer.guided&&hypot(steer.tx,steer.ty)>7){steer.guided=true;play('swim',false,d.source)}
     }
     return true
   }
@@ -710,6 +720,7 @@ const FOOD=9,MAX_MEALS=8,GROW_STEP=.045,GATHER_WAIT=.4,bellAt={x:-5,y:62}
       grab=null
       if(dist>=14){
         pulls++
+        play('string_pull',false,d.source)
         addRes(.1)
         pluckString(s.i,at,null,{lift:min(7,dist/110*7),strength:.6+.4*dist/110,rel:pull*.8})
         return
@@ -734,7 +745,9 @@ const FOOD=9,MAX_MEALS=8,GROW_STEP=.045,GATHER_WAIT=.4,bellAt={x:-5,y:62}
     if(abs(storedZoom)>.024){zoomTime=time;storedZoom=0;openAt=null}
     dropFocus()
     handZoom=hand
-    scale=clamp(scale*r,.78,1.36)
+    const next=clamp(scale*r,.78,1.36)
+    if(abs(next-scale)>.002)play('zoom',true)
+    scale=next
   }
   function reset(){
     dropFocus();idleAge=swim=turn=effort=chain=storedZoom=dwellAfter=0

@@ -1,8 +1,9 @@
+import {lifecycle} from './metrics.js'
 import {skeleton} from './overlay.js'
 
 const messages={
   off:['Enable Camera','开启摄像头'],
-  ask:['Video only. Hand tracking runs on your device and no video is uploaded. Usage metrics sent to Google are blocked.','仅使用摄像头画面，手势在你的设备上识别，画面不会上传。向 Google 发送使用统计的请求已被拦截。'],
+  ask:['Video only. Hand tracking runs on your device and no video is uploaded. Camera access does not enable analytics. See Analytics & privacy.','仅使用摄像头画面，手势在你的设备上识别，画面不会上传。开启摄像头不会自动同意统计。可在菜单「统计与隐私」中管理。'],
   allow:['Continue','继续开启'],cancel:['Cancel','取消'],
   waiting:['Allow video in your browser','请在浏览器中允许视频权限'],
   loading:['Loading hand model…','正在加载手部模型…'],
@@ -152,6 +153,7 @@ export function setupCamera(input) {
     if(data.type==='error') return retry(s)
     if(data.type==='ready') {
       s.ready=true
+      if(!s.reported){s.reported=true;lifecycle('camera')}
       if(state!=='hidden') state='open'
       view()
     } else {
@@ -219,6 +221,7 @@ export function setupCamera(input) {
   }
   async function open() {
     if(session) return
+    lifecycle('attempt')
     if(!navigator.mediaDevices?.getUserMedia) return close('unsupported')
     const s={epoch:0}
     session=s

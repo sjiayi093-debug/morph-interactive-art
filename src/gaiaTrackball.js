@@ -1,3 +1,4 @@
+import {play} from './metrics.js'
 import {Quaternion,Vector3,Euler,MathUtils} from 'three'
 
 const V=()=>new Vector3(),Q=()=>new Quaternion()
@@ -64,6 +65,8 @@ export function trackball(view){
     time=ms
     const translate=d>.0018,turn=Math.abs(twist)>.009
     if(!translate&&!turn){velocity.multiplyScalar(.35);return}
+    if(translate)play('rotate',true,'hand')
+    if(turn)play('tilt',true,'hand')
     const nx=translate?px:x,ny=translate?py:y
     arc(x*1.72,y*1.72,nx*1.72,ny*1.72,turn?twist*.78:0,2.05,Math.max(.016,dt))
     x=nx;y=ny

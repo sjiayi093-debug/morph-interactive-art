@@ -1,3 +1,4 @@
+import {play,currentSource} from './metrics.js'
 import {preselection} from './preselection.js'
 import {scatter} from './scatter.js'
 import * as T from 'three'
@@ -110,6 +111,7 @@ export function couture(camera,sound,marker,second) {
     sound.pluck?.(best,(tips[best].x-.5)*1.6,.9)
     addCharge(.11)
     plucks++
+    play('stamen')
     fireEcho(.72)
     return true
   }
@@ -119,6 +121,7 @@ export function couture(camera,sound,marker,second) {
     if(ribbonPoints.size===2&&!ribbonActive){
       const [p1,p2]=[...ribbonPoints.values()]
       ribbonActive=true;ribbonMax=0
+      play('ribbon')
       cancelCircles()
       ribbonFx.start(screenToWorld(p1,worldA),screenToWorld(p2,worldB))
       sound.cue?.('ribbon')
@@ -293,6 +296,8 @@ export function couture(camera,sound,marker,second) {
       hit=h
       hover(null)
       h.object.userData.grip(h)
+      play('petal_pull')
+      if(slots.every(s=>s.held))play('dual_pull')
       return true
     }
     function move(p) {
@@ -365,6 +370,7 @@ export function couture(camera,sound,marker,second) {
   function scatterNow(reduced,supernova=false){
     const isSuper=!!supernova&&charge>=1
     if(slots.some(s=>s.held)||bloom<.86||ribbonActive||!flight.start(reduced,isSuper))return false
+    play(isSuper?'supernova':'scatter')
     hover(null)
     freeze()
     if(isSuper){
@@ -377,16 +383,20 @@ export function couture(camera,sound,marker,second) {
   let reachedClosed=false
   const clamp=T.MathUtils.clamp
   function freeze(){if(!circleSettling)turn=angle;scale=zoom;open=bloom}
-  function rotate(d){turn=angle+clamp(turn-angle+d,-.68,.68)}
+  function rotate(d){if(d)play('rotate',true);turn=angle+clamp(turn-angle+d,-.68,.68)}
   let handZoom=false
   function magnify(r,hand=false){
     handZoom=hand
-    scale=clamp(scale*r,.65,2.2)
+    const next=clamp(scale*r,.65,2.2)
+    if(Math.abs(next-scale)>.002)play('zoom',true)
+    scale=next
   }
+  let bloomSource
   function blossom(value){
+    bloomSource=currentSource()
     open=clamp(value,0,1)
-    if(open<.12&&!reachedClosed){sound.cue('close');reachedClosed=true;addCharge(.07)}
-    if(open>.78&&reachedClosed){sound.cue('bloom');reachedClosed=false;addCharge(.07)}
+    if(open<.12&&!reachedClosed){play('close');sound.cue('close');reachedClosed=true;addCharge(.07)}
+    if(open>.78&&reachedClosed){play('bloom');sound.cue('bloom');reachedClosed=false;addCharge(.07)}
   }
   function reset(){
     handZoom=false;flight.clear();turn=0;angle=Math.atan2(Math.sin(angle),Math.cos(angle));open=scale=1;bloomVel=0;reachedClosed=false
@@ -452,6 +462,7 @@ export function couture(camera,sound,marker,second) {
         orbPrimed=false
         if(orb.burst(1)){
           burstCount++
+          play('burst',false,bloomSource)
           sound.burst?.()
           addCharge(.1)
           fireEcho(1.05)

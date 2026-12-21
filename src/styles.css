@@ -222,3 +222,9 @@ body[data-target="0"]:before{background:radial-gradient(ellipse at 42% 48%,#292b
 body[data-target="1"]:before{background:radial-gradient(ellipse at 50% 46%,#0a1a32 0,#04101f 33%,#01050a 58%,#000 81%)}
 body[data-target="2"]:before{background:radial-gradient(ellipse at 40% 38%,#0e1a3a55 0,transparent 60%),linear-gradient(#0a1a2e,#050d1a 48%,#02050c)}
 @keyframes waterColor{0%,20%{opacity:0}76%,100%{opacity:1}}
+
+/* Opt-in settings live inside the existing menu. */
+#privacyDetails{max-height:none;overflow:visible}
+#statsOptions{display:flex;gap:8px;margin-bottom:8px}
+#statsOptions button{flex:1;border:1px solid #ffffff40;border-radius:8px}
+#statsOptions button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}

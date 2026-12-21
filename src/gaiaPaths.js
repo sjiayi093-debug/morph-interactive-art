@@ -102,6 +102,7 @@ function aurora(parent,localUp){
       count=Math.min(size,count+1)
     }
     dirty=true
+    return !start
   }
   function update(now){
     while(count&&now-birth[(head-count+1+size)%size]>3.1){count--;dirty=true}
