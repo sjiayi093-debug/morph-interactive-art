@@ -2,6 +2,8 @@
 
 当前入口包含 Liquid Couture / 液态银花（01）、Gaia / 水晶地球（02，S4 完整升级：Natural Earth 银色浮雕大陆/琉璃海洋、极光、脉冲、连线、昼夜、引力场、星环控制、水晶解构重组、星球内核，详见 [docs/s4/README.md](docs/s4/README.md)）、Lumina / 流光水母（03），底部左右箭头切换。在项目根目录使用 `npm ci` 与 `npm run dev`，打开终端显示的本机地址。默认英文、静音、摄像头关闭；点击 Enable Camera 阅读提示并继续后才会申请视频权限。− 隐藏画面并继续识别，× 完全关闭。鼠标拖动、滚轮、键盘和触屏都可独立体验；摄像头手势说明见游戏内「Gesture guide / 手势帮助」。完整验收步骤与状态见 [docs/HANDOVER.md](docs/HANDOVER.md)，证据见 [docs/s4-s6/README.md](docs/s4-s6/README.md) 与 [docs/s3.5/README.md](docs/s3.5/README.md)。
 
+推荐使用桌面版 Chrome 体验摄像头手势；Safari 16.4+ 理论支持，未实测。不支持时仍可用鼠标、触屏和键盘。部署时用能设响应头的托管，`public/_headers` 已含安全头；子路径部署设 `MORPH_BASE`。
+
 ## 历史说明
 
 ### MORPH / S2 · 本地手势输入（历史）

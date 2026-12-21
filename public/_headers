@@ -1,0 +1,5 @@
+/*
+  Content-Security-Policy: connect-src 'self'; worker-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:
+  Permissions-Policy: microphone=(), camera=(self)
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer

@@ -15,16 +15,16 @@
 
 注：`dist/` 已被 .gitignore，部署前需重新构建，非代码缺陷。
 
-## 待本人决策（DECIDE）
+## 决策结果（2026-12-21，本人按建议拍板）
 
-1. **托管与安全头**：现有 CSP 和 Permissions-Policy 只在 dev/preview 生效。GitHub Pages 等静态托管无法设响应头，摄像头保护只剩 Worker 内的外联拦截。选项：A 用能设头的托管（Cloudflare Pages/Netlify 免费档）；B 在 index.html 加 `<meta>` CSP（不能限制 Permissions-Policy）。建议 A。
-2. **MediaPipe 遥测提示语**：开摄像头前的说明已披露指标上报会被拦截，措辞偏技术。是否简化为面向访客的话，属文案取舍。
-3. **Safari 摄像头手势**：依赖 OffscreenCanvas 与模块 Worker（Safari 16.4+）。更老版本只提示不可用并退回鼠标。是否在页面上声明"推荐 Chrome"待定。Safari 与 iOS 真机均未实测，PENDING。
-4. **首屏体积**：`gaia-relief.png` 1.9 MB 在进入页面时加载；手部模型 7.8 MB 与 WASM 13.8 MB 仅在开摄像头后加载。是否压缩或延迟加载浮雕需权衡画质。
-5. **自适应分辨率**：摄像头开启且 Gaia 拖慢手部模型时，会降分辨率，仍慢则降到 30 FPS。属已验收的体验取舍，未改，只记录。
-6. **键盘冲突**：菜单打开时，字母键（F/B/W/J/L）与 Lumina 弹奏键仍会触发动作；Lumina 中 B/W 同时是弹奏键与呼吸/光潮快捷键。需决定是否菜单打开时屏蔽。
-7. **窄屏**：手机宽度下摄像头预览与声音按钮互斥显示，布局规则已验收，手机真机未测，PENDING。
-8. **无障碍与减弱动效**：已支持 `prefers-reduced-motion`；屏幕阅读器仅对菜单和按钮有标签，画布无文字替代。是否补充属范围取舍。
+1. 托管：用可设响应头的免费托管（Cloudflare Pages 或 Netlify）。已加 `public/_headers`（CSP、Permissions-Policy 等）。FIXED，部署时验证 PENDING。
+2. 摄像头提示语：已改为面向访客的短句，仍披露指标请求被拦截。FIXED。
+3. Chrome：不加页面横幅；README 注明推荐桌面 Chrome，不支持时提示已指向鼠标回退。Safari 与 iOS 真机 PENDING。
+4. 浮雕贴图 1.9MB：保持不压缩，保画质，浏览器会缓存。
+5. 自适应降分辨率：保持现状。
+6. 菜单打开时屏蔽字母快捷键与 Lumina 弹奏键；Esc 与方向键不变。FIXED。
+7. 手机窄屏：布局规则保持；需本人用自己手机真机验证（部署预览后）。PENDING，本人操作。
+8. 无障碍：保持现有范围（按钮标签、画布 aria-label、减弱动效），不扩。
 
 ## 审查未见问题（CHECKED）
 

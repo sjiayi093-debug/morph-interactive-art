@@ -50,7 +50,7 @@ export function guide(input,world,pull,reduced){
   const keys={j:['rotate',-.48],l:['rotate',.48],'=':['zoom',1.12],
     '+':['zoom',1.12],'-':['zoom',.89],f:['bloom',0],b:['bloom',1],w:['wave']}
   window.addEventListener('keydown',e=>{
-    if(world.travelling||e.metaKey||e.ctrlKey||e.altKey||e.target.matches('input'))return
+    if(world.travelling||!$('aside').hidden||e.metaKey||e.ctrlKey||e.altKey||e.target.matches('input'))return
     const key=e.key.toLowerCase()
     if(key==='0'){$('#reset').click();return}
     if(Object.hasOwn(keys,key)){e.preventDefault();apply(...keys[key])}

@@ -287,7 +287,7 @@ if(!gl){
       setWorld(activeIndex+(e.key==='ArrowRight'?1:-1))
       return
     }
-    if(activeIndex!==2)return
+    if(activeIndex!==2||!panel.hidden)return
     hub.world.playKey(e.key.toLowerCase())
   })
   $('#left').onclick=()=>setWorld(activeIndex-1)
