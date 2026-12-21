@@ -49,9 +49,101 @@ export function follow(f,dt,vx,vy,K){
   f.sx+=f.svx*h;f.sy+=f.svy*h
 }
 
+// The four long lamellae from 67c2819, ordered from low/far to high/near.
+// Half-widths are in model units. Motion is shared, with a small phase lag.
+export const RIBBONS={
+  count:4,
+  amplitude:STRANDS.amp*STRANDS.tipGain*.30,
+  period:8,        // seconds per cycle
+  cycles:1.15,     // crests along one ribbon
+  phaseStep:.19,   // radians
+  opacity:.15,
+  // Cubic handles, tip and half-width. No overlapping short flounces.
+  shapes:[
+    [-63,-165,-42,  87,-348,-94, 474,-313,-125, 20],
+    [-36,-181,-14, 138,-302,-39, 510,-233, -48, 24],
+    [ -8,-163, 12, 178,-244, 20, 548,-142,  26, 21],
+    [ 29,-138, 33, 211,-193, 55, 588, -49,  80, 17]
+  ]
+}
+
+const silkVertex=`
+uniform float uTime,phase,width;
+uniform vec3 root,lagRoot,c1,c2,tip;
+uniform vec2 drag;
+varying vec2 q;
+varying vec3 normalEye;
+
+vec3 sheet(float u,float v){
+  float s=1.-u;
+  vec3 spine=3.*s*s*u*c1+3.*s*u*u*c2+u*u*u*tip;
+  vec3 tangent=s*s*c1+2.*s*u*(c2-c1)+u*u*(tip-c2);
+  vec3 side=normalize(vec3(-tangent.y,tangent.x,0.));
+  vec3 across=cross(normalize(tangent),side);
+  // One travelling wave bends and rolls the entire section. Use the same
+  // current direction and tip weighting as the animal's strands.
+  float wave=sin(${glsl(2*PI/RIBBONS.period)}*uTime-${glsl(2*PI*RIBBONS.cycles)}*u+phase);
+  float swing=${glsl(RIBBONS.amplitude)}*u*u*wave;
+  spine.xy+=vec2(${glsl(FLOW_X)},${glsl(FLOW_Y)})*swing+drag*pow(u,2.8);
+  vec3 origin=mix(root,lagRoot,smoothstep(0.,.23,u))+vec3(4.,38.,-1.);
+  float angle=.49*wave+.23*v+.12*tip.z/125.;
+  float w=width*(.19+.81*smoothstep(0.,.33,u))*(1.-.94*smoothstep(.30,1.,u));
+  return origin+spine+w*v*(side*cos(angle)+across*sin(angle));
+}
+void main(){
+  q=uv;
+  float u=q.x,v=q.y*2.-1.;
+  vec3 P=sheet(u,v);
+  vec3 a=sheet(min(1.,u+.001),v)-sheet(max(0.,u-.001),v);
+  vec3 b=sheet(u,v+.002)-sheet(u,v-.002);
+  normalEye=normalMatrix*normalize(cross(a,b));
+  gl_Position=projectionMatrix*modelViewMatrix*vec4(P,1.);
+}`
+const silkFragment=`
+uniform float opacity,uNight;
+varying vec2 q;
+varying vec3 normalEye;
+void main(){
+  float u=q.x,v=q.y*2.-1.,edge=abs(v);
+  vec3 n=normalize(normalEye);
+  float rim=1.-abs(n.z);
+  float sheen=pow(max(0.,dot(n,normalize(vec3(-.34,.42,.84)))),8.);
+  vec3 dye=mix(${vec3s(STRANDS.rootColor)},${vec3s(STRANDS.tipColor)},smoothstep(.08,.93,u));
+  // A broad satin highlight follows the section, with no animated texture.
+  float lip=smoothstep(.65,.95,edge);
+  vec3 tint=dye*(.53+.22*sheen+.19*rim)+vec3(.12,.16,.20)*lip;
+  tint*=mix(vec3(1.),vec3(.86,.72,1.1),uNight);
+  float alpha=opacity*smoothstep(0.,.11,u)*(1.-smoothstep(.56,1.,u));
+  alpha*=1.-smoothstep(.91,1.,edge);
+  gl_FragColor=vec4(tint*alpha,alpha);
+}`
+
 export function drapery(group,body,bell,uniforms,random){
-  // Retain the common attachment used by the five playable strings and glow.
   const root=new T.Vector3(),anchor=new T.Vector3()
+  const lagRoot=new T.Vector3(),drag=new T.Vector2()
+  const current={sx:0,sy:0,svx:0,svy:0}
+  let attached=false
+  const silk=new T.PlaneGeometry(1,1,192,20)
+  for(let i=0;i<RIBBONS.count;i++){
+    // Resample the fan only at setup, so count can change independently.
+    const shapes=RIBBONS.shapes
+    const slot=(shapes.length-1)*(RIBBONS.count===1 ? .5 : i/(RIBBONS.count-1))
+    const lo=Math.floor(slot),hi=Math.ceil(slot)
+    const c=shapes[lo].map((x,j)=>T.MathUtils.lerp(x,shapes[hi][j],slot-lo))
+    const mat=new T.ShaderMaterial({
+      uniforms:{...uniforms,root:{value:root},lagRoot:{value:lagRoot},drag:{value:drag},
+        phase:{value:-i*RIBBONS.phaseStep},opacity:{value:RIBBONS.opacity},
+        c1:{value:new T.Vector3(...c.slice(0,3))},c2:{value:new T.Vector3(...c.slice(3,6))},
+        tip:{value:new T.Vector3(...c.slice(6,9))},width:{value:c[9]}},
+      vertexShader:silkVertex,fragmentShader:silkFragment,
+      transparent:true,side:T.DoubleSide,blending:T.NormalBlending,depthWrite:false,premultipliedAlpha:true
+    })
+    mat.forceSinglePass=true
+    const arm=new T.Mesh(silk,mat)
+    arm.frustumCulled=false;arm.renderOrder=1.61+i*.05
+    group.add(arm)
+  }
+
   const tentacles=[],steps=64,total=128,count=total*(steps+1)*2
   const pos=new Float32Array(count*3),data=new Float32Array(count*3),index=[]
   for(let i=0;i<total;i++){
@@ -104,6 +196,11 @@ export function drapery(group,body,bell,uniforms,random){
   let limitX=Infinity
   function update(time,dt,vx=0,vy=0){
     root.set(0,24,26).applyMatrix4(body.matrix)
+    // Same spring as the middle playable string, without its pluck impulse.
+    follow(current,dt,vx,vy,7+2*1.3)
+    drag.set(current.sx,current.sy)
+    lagRoot.lerp(root,attached ? 1-exp(-dt/.24) : 1)
+    attached=true
     let k=0
     const decay=exp(-dt*1.4)
     for(const [n,f] of tentacles.entries()){
@@ -138,5 +235,9 @@ export function drapery(group,body,bell,uniforms,random){
     }
     geo.attributes.position.needsUpdate=true
   }
-  return {tentacles,update,root,setLimit(x){limitX=x},reset(){for(const f of tentacles)f.sx=f.sy=f.svx=f.svy=0}}
+  return {tentacles,update,root,setLimit(x){limitX=x},reset(){
+    attached=false
+    current.sx=current.sy=current.svx=current.svy=0
+    for(const f of tentacles)f.sx=f.sy=f.svx=f.svy=0
+  }}
 }
