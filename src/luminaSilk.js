@@ -81,7 +81,9 @@ uniform vec2 arc[4];
 varying vec2 q;
 varying vec3 normalEye;
 varying float depth,strain;
-vec3 sheet(float u,float v){
+vec3 sheet(float hem,float v){
+  // Follow the existing curve up to 80%. Keep the full taper and UV fade.
+  float u=hem-.20*smoothstep(.32,1.,hem);
   float t=uTime*.72,p=phase,s=1.-u;
   float travel=t-u*6.2;
   float flutter=sin(travel+p)+.4*sin(2.12*travel+p*.71);
@@ -113,7 +115,7 @@ vec3 sheet(float u,float v){
   float flutes=v*(5.8+2.55*u)+p+.65*sin(7.*u-travel+.8*v);
   float fold=sin(flutes)+.37*sin(2.12*flutes+p+2.4*u);
   float flare=.155+.845*smoothstep(.01,.414+.034*sin(p),u);
-  float w=width*flare*(1.-.68*smoothstep(.38,1.,u))*(1.+pleating*.1*flutter);
+  float w=width*flare*(1.-.68*smoothstep(.38,1.,hem))*(1.+pleating*.1*flutter);
   float theta=turn+roll+.14*fold*pleating;
   float x=v-.064*v*edge*cos(flutes);
   float centre=p+.65*sin(7.*u-travel);
