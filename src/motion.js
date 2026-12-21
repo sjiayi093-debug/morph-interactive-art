@@ -12,22 +12,42 @@ export function follow(value,target,dt,range) {
   return value+delta*response(dt,delta,range)
 }
 
-// Use the same presentation landmarks for the preview and the main cursor.
-// Targets are raw video coordinates. Only the main cursor needs x -> 1-x.
-export function advanceHand(hand,dt,preview) {
+// Presentation-rate landmark interpolation + short-horizon anti-overshoot
+// motion prediction. Primary noise filtering already happens once in gestures.js,
+// so this step stays ultra-responsive (4-12 ms) and never adds rubber-band lag.
+export function advanceHand(hand,dt,preview,now=null) {
   const shown=hand.screen
   if(hand.missing) return
+  const age=now!=null&&hand.sampleTime!=null?Math.max(0,now-hand.sampleTime):0
+  const horizon=Math.min(age,48) // cap prediction to 48 ms to avoid overshoot
+  const ratio=hand.ratio||1
   for(let i=0;i<21;i++) {
     if(i!==8 && !preview) continue
-    const target=hand.points[i],p=shown[i]
-    const dx=target.x-p.x,dy=target.y-p.y
+    const base=hand.points[i],p=shown[i]
+    let tx=base.x,ty=base.y
+    const v=hand.vel?.[i]
+    if(horizon>0 && v) {
+      const spd=Math.hypot(v.x*ratio,v.y)
+      // Zero prediction when still; smoothly engage above micro-jitter speed.
+      const gain=Math.max(0,Math.min(1,(spd-.00018)/.00045))
+      if(gain>0) {
+        let px=v.x*horizon*gain,py=v.y*horizon*gain
+        const mag=Math.hypot(px*ratio,py)
+        if(mag>.055) { const s=.055/mag; px*=s; py*=s }
+        tx=Math.max(0,Math.min(1,tx+px))
+        ty=Math.max(0,Math.min(1,ty+py))
+      }
+    }
+    const dx=tx-p.x,dy=ty-p.y
     if(hand.snap || (!hand.previewed && i!==8)) {
-      p.x=target.x
-      p.y=target.y
+      p.x=tx
+      p.y=ty
     } else {
-      const d=Math.hypot(dx*hand.ratio,dy)
-      if(d<.00045) continue
-      const k=response(dt,d,.022)
+      const d=Math.hypot(dx*ratio,dy)
+      if(d<.0003) continue
+      const r=d/.018
+      const tau=4+8/(1+r*r)
+      const k=-Math.expm1(-Math.min(50,Math.max(0,dt))/tau)
       p.x+=dx*k
       p.y+=dy*k
     }

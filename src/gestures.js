@@ -9,7 +9,44 @@ const wrap = d => Math.atan2(Math.sin(d),Math.cos(d))
 
 function targetPoint(previous,point,ratio) {
   const next={x:1-point.x,y:point.y,z:point.z}
-  return previous && distance(previous,next,ratio)<.0015 ? previous : next
+  return previous && distance(previous,next,ratio)<.0008 ? previous : next
+}
+
+// Single-layer One-Euro style adaptive filter + anti-overshoot velocity estimator
+// shared by skeleton overlay and 3D interactions (eliminates multi-layer lag).
+function filterLandmarks(h,raw,captureTime,ratio,fresh) {
+  h.filtered??=Array.from({length:21},()=>({x:0,y:0,z:0}))
+  h.vel??=Array.from({length:21},()=>({x:0,y:0}))
+  const prevTime=h.sampleTime??captureTime
+  const dt=Math.max(8,Math.min(120,captureTime-prevTime))
+  for(let i=0;i<21;i++) {
+    const r=raw[i],f=h.filtered[i],v=h.vel[i]
+    if(fresh || !h.sampleTime) {
+      f.x=r.x;f.y=r.y;f.z=r.z
+      v.x=0;v.y=0
+      continue
+    }
+    const dx=r.x-f.x,dy=r.y-f.y
+    const speed=Math.hypot(dx*ratio,dy)/dt // normalized units per ms
+    // Low cutoff when still (strong anti-jitter), high cutoff when moving fast (near-zero lag).
+    const cutoff=1.6+26*speed
+    const tau=1000/(2*Math.PI*cutoff)
+    const alpha=1/(1+tau/dt)
+    const nx=f.x+dx*alpha,ny=f.y+dy*alpha,nz=f.z+(r.z-f.z)*alpha
+    const ivx=(nx-f.x)/dt,ivy=(ny-f.y)/dt
+    // Rapidly damp velocity on direction reversal or near-stop to prevent overshoot.
+    const dot=ivx*v.x+ivy*v.y
+    if(speed<.00018 || dot<0) {
+      v.x=ivx*.25
+      v.y=ivy*.25
+    } else {
+      v.x=v.x*.42+ivx*.58
+      v.y=v.y*.42+ivy*.58
+    }
+    f.x=nx;f.y=ny;f.z=nz
+  }
+  h.sampleTime=captureTime
+  return h.filtered
 }
 
 function normal(p,side) {
@@ -84,7 +121,7 @@ export class Gestures {
     if(!this.hands.length) this.emit('inputReset',{reason:'lost'})
   }
 
-  frame(result,now,width,height) {
+  frame(result,now,width,height,captureTime=now) {
     this.expire(now)
     const ratio=width/height
     // The tracker still expires the IDs normally. Retain only the most recent
@@ -160,8 +197,9 @@ export class Gestures {
       h.screen??=Array.from({length:21},()=>({x:0,y:0}))
       h.ratio=ratio
       if(fresh)h.snap=true
-      h.index=targetPoint(fresh?null:h.index,p[8],ratio)
-      h.thumb=targetPoint(fresh?null:h.thumb,p[4],ratio)
+      const fp=filterLandmarks(h,p,captureTime,ratio,fresh)
+      h.index=targetPoint(fresh?null:h.index,fp[8],ratio)
+      h.thumb=targetPoint(fresh?null:h.thumb,fp[4],ratio)
       const sample=h.trail.length===32?h.trail.shift():{}
       sample.x=h.index.x
       sample.y=h.index.y
@@ -173,7 +211,7 @@ export class Gestures {
         h.vy=fresh?0:.72*(center.y-h.center.y)/dt+.28*h.vy
       }
       h.center=center
-      h.points=p
+      h.points=fp
       h.world=world
       h.time=now
       h.missing=false

@@ -14,9 +14,9 @@ export function controls(canvas,{pullOnly=false,expressive=false,handRotation=tr
     if(mode===2) pose.scale=shown.scale
     mode=next
   }
-  function advance(dt,preview=false) {
+  function advance(dt,preview=false,now=null) {
     if(gestures.hands.length) {
-      for(const h of gestures.hands) advanceHand(h,dt,preview)
+      for(const h of gestures.hands) advanceHand(h,dt,preview,now)
       display()
     }
     shown.x=pose.x
@@ -146,9 +146,9 @@ export function controls(canvas,{pullOnly=false,expressive=false,handRotation=tr
     get touching(){return !!active.size},
     get hands() { return gestures.hands },
     expire(now) { gestures.expire(now);rebase(0);display() },
-    frame(result,time,w,h) {
+    frame(result,time,w,h,captureTime=time) {
       if(locked||active.size) return []
-      const hands=gestures.frame(result,time,w,h)
+      const hands=gestures.frame(result,time,w,h,captureTime)
       if(expressive)emit('handSample',{hands:gestures.hands,time})
       if(pullOnly && hands.length!==gestures.hands.length) {
         // Break the lock on the first missing detection. The underlying tracker

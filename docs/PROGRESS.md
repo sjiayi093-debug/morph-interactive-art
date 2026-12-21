@@ -1,3 +1,19 @@
+# S7.6 · P0 手部骨架低延迟链路重构 · 2026-12-21
+
+- **问题根因排查（采集 → 推理 → 滤波 → 绘制完整链路）**：
+  1. `src/camera.js` 推理忙碌期间仍在主线程执行 `createImageBitmap` 并缓存在 `s.pending`（最多滞留 70ms），推理完成后送入的是过期旧帧。
+  2. `src/camera.js` 未透传采集时刻 `captureTime`，渲染层无法感知推理耗时；`src/motion.js` 在推理滞后基础上又叠加了 `tau = 15~37ms` 的指数滞后平滑，造成肉眼可见的骨架“追赶手部”。
+- **本次改造（严禁延迟摄像头画面，视觉/玩法/手势映射不变）**：
+  1. **零排队最新帧优先**（`src/camera.js`）：移除 `s.pending` 队列；推理忙碌时直接跳过 `createImageBitmap` 仅标记有新帧，推理一返回立即抓取当前最新 `<video>` 帧送检；电脑最高 ~35Hz（28ms）、手机 ~26Hz（38ms），卡顿时动态让步。
+  2. **时间戳同步与耗时度量**（`src/hand.worker.js`、`src/camera.js`、`src/input.js`）：记录真实采集时间戳 `captureTime` 与 Worker 推理耗时 `inferMs`，端到端延迟 `lag = now - captureTime` 全链路透传。
+  3. **单一层自适应滤波**（`src/gestures.js`）：21 个关键点改用 One-Euro 风格速度自适应滤波（静止低截止 `1.6Hz` 强防抖，快速移动高截止接近零滞后），与 3D 交互共享同一份滤波输出，消除多层平滑叠加；速度估计在反向/急停时快速衰减防过冲。
+  4. **分离识别与渲染循环 + 短时防过冲预测**（`src/motion.js`、`src/main.js`）：骨架按屏幕刷新率（60/120Hz）在渲染循环独立推进绘制，按 `min(now - sampleTime, 48ms)` 做短时运动预测并设位移上限 `0.055` 防过冲，帧间衔接 `tau` 压缩至 `4~12ms`。
+- **可测指标与待验收（PENDING）**：
+  - 本子步骤仅做代码改造与生产构建核验，不做额外实验。
+  - 真实渲染帧率（FPS）、MediaPipe 实际推理耗时（`inferMs`）、端到端采集到骨架绘制延迟（`e2eMs`）、手机与电脑真机跟手度及防过冲表现，均标记为 **PENDING**，留待阶段结束统一调试实测汇报。
+
+---
+
 # S7.5 · GitHub Pages 统一入口 + 全站性能/音效/模型修复 · 2026-12-21
 
 - **统一主入口（GitHub Pages）**：https://sjiayi093-debug.github.io/morph-interactive-art/

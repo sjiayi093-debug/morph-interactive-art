@@ -68,8 +68,7 @@ export function setupCamera(input) {
     if(s.frameId!=null) video.cancelVideoFrameCallback?.(s.frameId)
     if(s.raf!=null) cancelAnimationFrame(s.raf)
     s.frameId=s.raf=null
-    s.pending?.bitmap.close()
-    s.pending=null
+    s.dirty=false
     clearTimeout(s.expiry)
     overlay.clear()
     input.resetHands('suspended')
@@ -114,6 +113,7 @@ export function setupCamera(input) {
   }
   function send(s,frame) {
     s.busy=true
+    s.dirty=false
     s.w=frame.bitmap.width
     s.h=frame.bitmap.height
     if(import.meta.env.DEV && window.__morphPerf) {
@@ -124,14 +124,14 @@ export function setupCamera(input) {
     // First few inferences compile shaders/graphs and can take longer on mobile.
     s.watch=setTimeout(()=>retry(s),(s.count||0)<3?12000:6000)
   }
-  async function capture(s,now,mediaTime) {
-    s.frameId=s.raf=null
-    if(s!==session || document.hidden) return
-    if(import.meta.env.DEV) window.__morphPerf?.video.push(mediaTime)
-    const minInterval=(touch.matches?.042:.03)+(s.lag>70?.016:0)
-    if(video.readyState<2 || s.mediaTime===mediaTime || (mediaTime>s.mediaTime && mediaTime-s.mediaTime<minInterval)) return schedule(s)
+  async function grabAndSend(s,mediaTime) {
+    if(s!==session || s.busy || s.grabbing || document.hidden || video.readyState<2) return
+    const minInterval=(touch.matches?.038:.028)+(s.lag>65?.014:0)
+    if(s.mediaTime===mediaTime || (mediaTime>s.mediaTime && mediaTime-s.mediaTime<minInterval)) return
     s.mediaTime=mediaTime
+    s.grabbing=true
     const epoch=s.epoch
+    const captureTime=performance.now()
     try {
       const vw=video.videoWidth,vh=video.videoHeight
       const maxW=touch.matches?320:384
@@ -141,20 +141,29 @@ export function setupCamera(input) {
         try{bitmap=await createImageBitmap(video,{resizeWidth:maxW,resizeHeight,resizeQuality:'low'})}
         catch{bitmap=await createImageBitmap(video)}
       }else bitmap=await createImageBitmap(video)
-      if(s!==session || s.epoch!==epoch || document.hidden) {
+      s.grabbing=false
+      if(s!==session || s.epoch!==epoch || s.busy || document.hidden) {
         bitmap.close()
-        return schedule(s)
+        return
       }
-      const frame={type:'frame',bitmap,time:now,mediaTime,epoch}
-      // One inference and at most one newer sample. Never build a backlog.
-      if(s.busy) {
-        s.pending?.bitmap.close()
-        s.pending=frame
-      } else send(s,frame)
-      schedule(s)
+      send(s,{type:'frame',bitmap,time:captureTime,captureTime,mediaTime,epoch})
     } catch {
+      s.grabbing=false
       if(s===session) close('busy')
     }
+  }
+  function capture(s,now,mediaTime) {
+    s.frameId=s.raf=null
+    if(s!==session || document.hidden) return
+    if(import.meta.env.DEV) window.__morphPerf?.video.push(mediaTime)
+    // Never queue or decode stale frames while the worker is busy; always grab
+    // the newest video frame the moment inference finishes.
+    if(s.busy || s.grabbing) {
+      s.dirty=true
+      s.latestMediaTime=mediaTime
+      return schedule(s)
+    }
+    grabAndSend(s,mediaTime).finally(()=>schedule(s))
   }
   function receive(s,data) {
     if(session!==s) return
@@ -169,12 +178,13 @@ export function setupCamera(input) {
       s.busy=false
       const {w,h}=s
       const now=performance.now()
-      // Track how slow the model currently is. A slow model (a busy GPU or CPU) must
-      // delay the hand a little, not throw every result away and lose tracking.
-      const lag=now-data.time,gap=s.lastResult?now-s.lastResult:0
+      const captureTime=data.captureTime??data.time
+      // True capture-to-result end-to-end latency and worker inference duration.
+      const lag=Math.max(0,now-captureTime),gap=s.lastResult?now-s.lastResult:0
       s.lastResult=now
-      s.lag=s.count?s.lag*.85+lag*.15:lag
-      if(gap>0&&gap<1500)s.gap=s.gap?s.gap*.85+gap*.15:gap
+      s.lag=s.count?s.lag*.82+lag*.18:lag
+      if(data.inferMs!=null) s.inferMs=s.count?s.inferMs*.82+data.inferMs*.18:data.inferMs
+      if(gap>0&&gap<1500)s.gap=s.gap?s.gap*.82+gap*.18:gap
       s.count=(s.count||0)+1
       const stale=Math.min(250,Math.max(150,s.lag*1.6+20))
       input.setGrace?.(Math.min(250,Math.max(150,(s.gap||0)*2.4)))
@@ -183,15 +193,8 @@ export function setupCamera(input) {
         window.__morphPerf.backend=s.delegate
         window.__morphPerf.result(data,current)
       }
-      if(s.pending) {
-        const frame=s.pending
-        s.pending=null
-        // If we've missed two camera periods, wait for a fresh image.
-        if(now-frame.time>70 || frame.epoch!==s.epoch) frame.bitmap.close()
-        else send(s,frame)
-      }
       if(current) {
-        const hands=input.frame(data,now,w,h)
+        const hands=input.frame(data,now,w,h,captureTime)
         tracked(hands.length>0)
         s.paintWidth=w
         s.paintHeight=h
@@ -202,6 +205,10 @@ export function setupCamera(input) {
           tracked(false)
           overlay.clear()
         },Math.min(265,Math.max(165,(s.gap||0)*2.4+15)))
+      }
+      // Immediately capture the freshest video frame if one arrived during inference.
+      if(s.dirty && !document.hidden) {
+        grabAndSend(s,s.latestMediaTime??video.currentTime)
       }
     }
     schedule(s)

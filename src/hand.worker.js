@@ -38,11 +38,11 @@ self.onmessage=async ({data})=>{
       self.postMessage({type:'closed'})
       self.close()
     } else {
-      const timing=import.meta.env.DEV && data.measure
-      const begin=timing?performance.now():0
+      const begin=performance.now()
       const {landmarks,worldLandmarks,handedness}=detector.detectForVideo(data.bitmap,data.time)
-      self.postMessage({type:'result',landmarks,worldLandmarks,handedness,time:data.time,epoch:data.epoch,
-        ...(timing?{inferMs:performance.now()-begin}:{})})
+      const inferMs=performance.now()-begin
+      self.postMessage({type:'result',landmarks,worldLandmarks,handedness,time:data.time,
+        captureTime:data.captureTime??data.time,epoch:data.epoch,inferMs})
     }
   } catch(error) {
     self.postMessage({type:'error',message:String(error)})

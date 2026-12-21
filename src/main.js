@@ -393,7 +393,7 @@ if(!gl){
     previous=now
     if(!reduced.matches)t+=dt/1000
     adapt(now,dt)
-    input.advance(dt,monitorView.previewing())
+    input.advance(dt,monitorView.previewing(),performance.now())
     monitorView.draw()
     if(journey.current){
       const next=journey.frame(t,dt/1000)
