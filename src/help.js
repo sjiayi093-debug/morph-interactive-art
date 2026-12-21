@@ -25,7 +25,8 @@ export function guide(input,world,pull,reduced){
     }
   })
   hear('bloomChange',d=>apply('bloom',d.value))
-  hear('wave',()=>{if(world.id==='couture')world.deferScatter(()=>apply('wave'))})
+  // Only a sideways thumb changes worlds. Commit an open-palm wave immediately.
+  hear('wave',()=>{if(world.id==='couture')apply('wave')})
   hear('inputReset',d=>{
     if(d.reason==='reset')world.reset()
     else if(['suspended','blur'].includes(d.reason)&&!pull.held){world.cancelFlight?.();world.freeze?.()}

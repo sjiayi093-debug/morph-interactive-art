@@ -11,8 +11,13 @@ export class Wave {
     // Idle time before a sweep should not lower the measured speed.
     while(path.length>3 && Math.abs(path[1].x-path[0].x)<.006)path.shift()
     const first=path[0],ms=now-first.t,dx=Math.abs(first.x-hand.center.x)
-    // Short, quick sweeps count: ~25% of the view in ~100 ms is enough.
-    if(path.length<3||ms<75||dx<.25||dx*1000/ms<.85)return false
+    // Three camera samples at 30 Hz span about 67 ms. A quick sweep
+    // must still travel a quarter of the frame across at least two steps.
+    if(path.length<3||ms<60||dx<.25||dx*1000/ms<.85)return false
+    if(ms<75){
+      const dir=Math.sign(hand.center.x-first.x)
+      if(!path.some(p=>(p.x-first.x)*dir>.025&&(hand.center.x-p.x)*dir>.025))return false
+    }
     let walk=0
     for(let i=1;i<path.length;i++){
       const p=path[i],da=p.a-first.a
@@ -21,7 +26,9 @@ export class Wave {
     }
     if(dx<.88*walk)return false
     this.clear()
-    this.until=now+5000
+    // Debounce the return stroke only. The flower owns the full cooldown
+    // and starts it only when a flight actually launches.
+    this.until=now+450
     return true
   }
 }

@@ -141,15 +141,8 @@ if(!gl){
   }
   attachWorld(0)
   const journey=passage(renderer,camera,worldList),swipe=new WorldSwipe()
-  let scatterTimer=0
   const hub={
     get travelling(){return !!journey.current},
-    deferScatter(run){
-      // A full crossing passes the old 31% scatter threshold on its way out.
-      // Wait for that last part of the motion before committing a short wave.
-      clearTimeout(scatterTimer)
-      scatterTimer=setTimeout(()=>{if(activeIndex===0&&!journey.current)run()},225)
-    },
     get world(){return worldList[activeIndex]},
     get id(){return ['couture','gaia','lumina'][activeIndex]},
     get index(){return activeIndex},
@@ -184,19 +177,13 @@ if(!gl){
       swipe.clear()
     }else{
       const dir=swipe.sample(d.hands,d.time)
-      if(dir){
-        clearTimeout(scatterTimer)
-        if(setWorld(activeIndex+dir))return
-      }
+      if(dir&&setWorld(activeIndex+dir))return
       if(swipe.candidate&&activeIndex===1){hub.world.freeze();return}
       if(swipe.candidate&&activeIndex===2){hub.world.sample([],d.time);return}
     }
     if(activeIndex!==0)hub.world.sample?.(d.hands,d.time)
   })
-  input.events.addEventListener('inputReset',({detail:d})=>{
-    swipe.clear()
-    if(d.reason!=='lost')clearTimeout(scatterTimer)
-  })
+  input.events.addEventListener('inputReset',()=>swipe.clear())
   input.events.addEventListener('intentChange',e=>hub.setIntent(e.detail.mode))
   // Mouse, touch and pointing-hand paths for Gaia drag and Lumina string crossing.
   const lastPoint=new Map()
@@ -256,7 +243,6 @@ if(!gl){
   function setWorld(next){
     if(hub.busy||hub.world.tideActive||pull.held||input.touching||input.hands.some(h=>h.pinched))return false
     if(!journey.begin(activeIndex,next))return false
-    clearTimeout(scatterTimer)
     toggle(false)
     const route=journey.current
     document.body.classList.add('travelling')
