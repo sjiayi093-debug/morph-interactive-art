@@ -1,3 +1,10 @@
+# S7.7 · 对外展示收尾（隐藏默认调试读数）· 2026-12-21
+
+- 经本人验收主入口（https://sjiayi093-debug.github.io/morph-interactive-art/ ），确认不再同步其他备用站，仅以 GitHub Pages 作为唯一对外入口。
+- `src/camera.js` 将预览左下角调试读数改为默认隐藏，仅 URL 带 `?perf` 参数时显示，保持正式展示画面纯净。已构建并推送触发 GitHub Pages 自动更新。
+
+---
+
 # S7.6.4 · 修复主线程直连模型加载失败（vision_wasm_internal）· 2026-12-21
 
 - **根因**：MediaPipe 在主线程通过普通 `<script>` 标签加载 WASM 引导脚本，而此前沿用了给 ES Module Worker 用的 `vision_wasm_module_internal.js`，导致语法冲突并回退提示“手部模型不可用”。

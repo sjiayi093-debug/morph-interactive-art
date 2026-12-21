@@ -23,6 +23,7 @@ const stopTracks=stream=>stream?.getTracks().forEach(track=>{track.onended=null;
 export function setupCamera(input) {
   const box=$('camera'),video=$('feed'),overlay=skeleton($('bones'))
   let session=null,state='off',error='',informed=false
+  const showPerf=new URLSearchParams(location.search).has('perf')
   const touch=matchMedia('(pointer:coarse)')
   touch.addEventListener('change',()=>view())
   const live=()=>state==='open'||state==='hidden'
@@ -40,7 +41,7 @@ export function setupCamera(input) {
     $('fold').hidden=state!=='open'
     $('show').hidden=state!=='hidden'
     $('live').hidden=state!=='open'
-    if($('perfReadout')) $('perfReadout').hidden=state!=='open'
+    if($('perfReadout')) $('perfReadout').hidden=!showPerf||state!=='open'
     $('pending').hidden=!['waiting','loading'].includes(state)
     $('enableText').textContent=tr('off')
     $('disclosure').textContent=tr('ask')
