@@ -111,6 +111,10 @@ export function lumina(camera,sound){
   // projected root-to-tip distance in steady flow over the 400π s cycle
   // (root.y = 38, drift = STRANDS.baseX/baseY). Never advance the live clock.
   const extendedPose=[757.53152,272.59294,1044.30831,559.41941,574.07366]
+  // Minimum projected reaches of the five steady-flow tip waves in b6f9031
+  // over the same cycle, before any steering, stirring or pulling.
+  const minReach=[577.53138939,545.48066106,523.92678667,514.2432114,517.12815816]
+  const extensionRange=.92
   const restWave=new T.Vector3()
   function stringWave(s,t,time,out){
     const lag=time*.78-t*5.3+s.ph
@@ -123,20 +127,31 @@ export function lumina(camera,sound){
   const strandPoses=strings.map(s=>{
     const i=s.i,x0=(i-2)*26,x3=446+i*34,y3=-325+i*87
     const tip=stringWave(s,1,extendedPose[i],restWave)
-    const axis=new T.Vector2(x3-x0+STRANDS.baseX+tip.x,y3+STRANDS.baseY+tip.y).normalize()
-    return {x0,x3,y3,axis}
+    const axis=new T.Vector2(x3-x0+STRANDS.baseX+tip.x,y3+STRANDS.baseY+tip.y)
+    const reach=restLength*axis.length()
+    return {x0,x3,y3,axis:axis.normalize(),reach,tip:tip.clone(),trim:0}
   })
+  function updateExtension(s,time){
+    const pose=strandPoses[s.i],{axis,reach,tip}=pose
+    const wave=stringWave(s,1,time,restWave).sub(tip).multiplyScalar(idleAmplitude)
+    const along=reach+stretchAmplitude*(wave.x*axis.x+wave.y*axis.y)
+    const across=wave.y*axis.x-wave.x*axis.y
+    const length=hypot(along,across)
+    const target=length-(1-extensionRange)*max(0,length-minReach[s.i])
+    // Preserve lateral sway exactly. Only the axial component changes.
+    pose.trim=along-Math.sqrt(max(0,target*target-across*across))
+  }
   function stringCenter(s,t,time,out){
     const vib=s.strum>=0?exp(-s.strum*4.4)*(sin(s.strum*44.+t*PI*2.2)*22*sin(PI*min(1,t*1.3))+s.rel*sin(PI*min(1,t*1.3))*cos(s.strum*44.)):0
     const pt=s.pullT,tent=s.held?(t<pt?t/pt:(1-t)/(1-pt)):0
     const i=s.i,v=1-t,b=3*v*v*t,c=3*v*t*t,d=t*t*t
     const x1=-138+i*57,y1=-201+i*21,x2=54+i*53,y2=-351+i*41
-    const {x0,x3,y3,axis}=strandPoses[i]
+    const {x0,x3,y3,axis,trim}=strandPoses[i]
     stringWave(s,t,extendedPose[i],restWave)
     stringWave(s,t,time,out).sub(restWave).multiplyScalar(idleAmplitude)
     // Reduce just the axial oscillation. Leave sideways and depth motion intact.
-    const axial=(out.x*axis.x+out.y*axis.y)*(stretchAmplitude-1)
     const k=t**2.8,offset=vib+tent*s.pull
+    const axial=(out.x*axis.x+out.y*axis.y)*(stretchAmplitude-1)-trim*k
     const {root}=silk
     // Shorten the resting shape about its own anchor, including steady current.
     // Add swimming drag, stirring and direct pulls at their original strength.
@@ -181,6 +196,7 @@ export function lumina(camera,sound){
   const waveDur=s=>.12+.5*s.hitT
   const pa=new T.Vector3(),pb=new T.Vector3(),pc=new T.Vector3(),tan=new T.Vector3(),side=new T.Vector3(),zAxis=new T.Vector3(0,0,1)
   function updateStrings(time,dt){
+    for(const s of strings)updateExtension(s,time)
     updateMarker(time)
     for(const s of strings){
       s.kx*=exp(-dt*1.4);s.ky*=exp(-dt*1.4)
