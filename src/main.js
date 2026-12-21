@@ -17,12 +17,14 @@ const store={
   get(k){try{return localStorage.getItem(k)}catch{return null}},
   set(k,v){try{localStorage.setItem(k,v)}catch{}}
 }
-if(store.get(LANG_KEY)==='zh')document.documentElement.lang='zh-CN'
+const savedLang=store.get(LANG_KEY)
+const defaultLang=import.meta.env.VITE_DEFAULT_LANG==='zh'?'zh':'en'
+if((savedLang||defaultLang)==='zh')document.documentElement.lang='zh-CN'
 const audio=metalSound(),sound=document.querySelector('.sound')
 // Sound starts on. Browsers only allow audio after a gesture, so the first click, touch or key
 // resumes it, unless the visitor has switched it off themselves.
-let userMuted=false,autoTries=0,autoStart=null
-const soundOn=()=>audio.enabled||(!userMuted&&autoTries<6)
+let userMuted=false,autoStart=null
+const soundOn=()=>audio.enabled||!userMuted
 function audioLabel(){
   const zh=document.documentElement.lang!=='en'
   const on=soundOn()
@@ -31,24 +33,23 @@ function audioLabel(){
   sound.setAttribute('aria-pressed',String(on))
   sound.setAttribute('aria-label',text)
 }
-const gestureEvents=['pointerdown','pointerup','touchend','click','keydown']
+const gestureEvents=['touchend','click','pointerup','keydown']
 function tryAutoSound(){
-  if(userMuted||audio.enabled||autoStart)return
-  autoTries++
+  if(userMuted)return
+  if(audio.enabled){audio.unlock();return}
+  if(autoStart)return
   autoStart=audio.toggle().catch(()=>false).then(()=>{
     autoStart=null
-    if(audio.enabled||autoTries>=6)for(const n of gestureEvents)window.removeEventListener(n,tryAutoSound,true)
     audioLabel()
   })
 }
-if(!userMuted)for(const n of gestureEvents)window.addEventListener(n,tryAutoSound,true)
+for(const n of gestureEvents)window.addEventListener(n,tryAutoSound,true)
 sound.onclick=async()=>{
   try{
     if(autoStart)await autoStart
     const turnOn=!audio.enabled
     await audio.toggle()
     userMuted=!turnOn
-    for(const n of gestureEvents)window.removeEventListener(n,tryAutoSound,true)
     audioLabel()
   }catch{ sound.title='Sound unavailable / 声音不可用' }
 }
@@ -121,7 +122,7 @@ $('#full').onclick=async()=>{
     setTimeout(()=>{$('main').textContent=''},3000)
   }
 }
-const gl=canvas.getContext('webgl2',{alpha:true,antialias:true})
+const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'high-performance'})
 if(!gl){
   $('main').textContent='WebGL 2 unavailable / 请检查浏览器图形加速'
 }else{
@@ -322,8 +323,9 @@ if(!gl){
   // Adaptive resolution. While the camera is on, a heavy world can starve the hand
   // model (it shares the GPU). Step the render resolution down only while the model
   // is measurably slow, and back up once it has stayed healthy. No camera: full quality.
-  const full=Math.min(devicePixelRatio,1.5)
-  const steps=[...new Set([full,Math.max(1,full-.25),1])].filter(v=>v<=full+1e-6)
+  const mobile=matchMedia('(pointer:coarse)').matches
+  const full=Math.min(devicePixelRatio,mobile?1.35:1.5)
+  const steps=[...new Set(mobile?[full,1,.85]:[full,Math.max(1,full-.25),1])].filter(v=>v<=full+1e-6)
   const adaptive={level:0,calm:0,hold:0,backoff:8000,lastUp:-1e9,cap:false,skip:false}
   function setLevel(next,now){
     adaptive.level=next
@@ -338,7 +340,7 @@ if(!gl){
       adaptive.cap=false
       if(adaptive.level)setLevel(0,now)
       adaptive.calm=0
-    }else if(lag>90&&(adaptive.level<steps.length-1||(activeIndex===1&&!adaptive.cap))){
+    }else if(lag>75&&(adaptive.level<steps.length-1||(activeIndex===1&&!adaptive.cap))){
       if(now-adaptive.lastUp<20000)adaptive.backoff=Math.min(64000,adaptive.backoff*2)
       // Resolution first. If Gaia is still starving the hand model, render it at 30 FPS
       // (hand tracking itself runs at about 30 Hz) to free the GPU.

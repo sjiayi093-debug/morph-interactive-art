@@ -7,7 +7,7 @@ function hold(param,t) {
 }
 // D-major pentatonic voicing. One opt-in graph with separate room and action buses.
 // Keep the S3 factory name so older saved tests and controls can still import it.
-export function metalSound(createContext=()=>new AudioContext()) {
+export function metalSound(createContext=()=>new (window.AudioContext||window.webkitAudioContext)()) {
   let ctx,master,actions,enabled=false,paused=false,pending=false
   const active=new Map(),voices=new Set()
   const notes=[146.83,220,293.66,329.63,369.99,440,493.88,587.33,659.25,739.99,880,987.77,1174.66]
@@ -173,13 +173,21 @@ export function metalSound(createContext=()=>new AudioContext()) {
     if(!ctx){init();loadSamples()}
     pending=true
     try{
-      if(!enabled && ctx.state!=='running')await ctx.resume()
+      if(!enabled && ctx.state!=='running'){
+        await Promise.race([
+          Promise.resolve(ctx.resume?.()).catch(()=>{}),
+          new Promise(r=>setTimeout(r,600))
+        ])
+      }
       enabled=!enabled && ctx.state==='running'
-      if(enabled)await Promise.race([loadSamples(),new Promise(r=>setTimeout(r,900))])
+      if(enabled)loadSamples()
       if(!enabled)quiet()
       soften(master.gain,enabled?.31:0,enabled?.12:.012)
       return enabled
     }finally{pending=false}
+  }
+  function unlock(){
+    if(enabled&&ctx&&ctx.state!=='running')Promise.resolve(ctx.resume?.()).catch(()=>{})
   }
   const live=()=>enabled && !paused
   function strike(id=0,pan=0){
@@ -400,5 +408,5 @@ export function metalSound(createContext=()=>new AudioContext()) {
     if(enabled&&ctx.state!=='running')Promise.resolve(ctx.resume?.()).catch(()=>{})
     if(enabled)soften(master.gain,.31,.17)
   }
-  return {journey,endDepth,depth,toggle,aurora,crystal,strike,release,tension,space,cue,pluck,burst,tier,silence,resume,get enabled(){return enabled}}
+  return {journey,endDepth,depth,toggle,unlock,aurora,crystal,strike,release,tension,space,cue,pluck,burst,tier,silence,resume,get enabled(){return enabled}}
 }

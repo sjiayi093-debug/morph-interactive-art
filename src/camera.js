@@ -121,17 +121,26 @@ export function setupCamera(input) {
       frame.measure=true
     }
     s.worker.postMessage(frame,[frame.bitmap])
-    s.watch=setTimeout(()=>retry(s),4000)
+    // First few inferences compile shaders/graphs and can take longer on mobile.
+    s.watch=setTimeout(()=>retry(s),(s.count||0)<3?12000:6000)
   }
   async function capture(s,now,mediaTime) {
     s.frameId=s.raf=null
     if(s!==session || document.hidden) return
     if(import.meta.env.DEV) window.__morphPerf?.video.push(mediaTime)
-    if(video.readyState<2 || s.mediaTime===mediaTime || (mediaTime>s.mediaTime && mediaTime-s.mediaTime<.024)) return schedule(s)
+    const minInterval=(touch.matches?.042:.03)+(s.lag>70?.016:0)
+    if(video.readyState<2 || s.mediaTime===mediaTime || (mediaTime>s.mediaTime && mediaTime-s.mediaTime<minInterval)) return schedule(s)
     s.mediaTime=mediaTime
     const epoch=s.epoch
     try {
-      const bitmap=await createImageBitmap(video)
+      const vw=video.videoWidth,vh=video.videoHeight
+      const maxW=touch.matches?320:384
+      let bitmap
+      if(vw>maxW&&vh>0){
+        const resizeHeight=Math.max(1,Math.round(vh*(maxW/vw)))
+        try{bitmap=await createImageBitmap(video,{resizeWidth:maxW,resizeHeight,resizeQuality:'low'})}
+        catch{bitmap=await createImageBitmap(video)}
+      }else bitmap=await createImageBitmap(video)
       if(s!==session || s.epoch!==epoch || document.hidden) {
         bitmap.close()
         return schedule(s)
@@ -204,7 +213,7 @@ export function setupCamera(input) {
     s.worker=worker
     worker.onerror=()=>{if(worker===s.worker) retry(s)}
     worker.onmessage=e=>{if(worker===s.worker) receive(s,e.data)}
-    s.watch=setTimeout(()=>retry(s),15000)
+    s.watch=setTimeout(()=>retry(s),45000)
     worker.postMessage({type:'init',delegate,model:new URL((import.meta.env.BASE_URL||'/')+'hand/hand_landmarker.task',location.href).href})
   }
   function retry(s) {
@@ -238,13 +247,15 @@ export function setupCamera(input) {
       if(!track || track.readyState==='ended') return close('missing')
       track.onended=()=>{if(s===session) close('busy')}
       state='loading'
+      video.muted=true
+      video.playsInline=true
       video.srcObject=stream
       view()
-      s.watch=setTimeout(()=>{if(session===s) close('model')},20000)
+      s.watch=setTimeout(()=>{if(session===s) close('model')},30000)
       await video.play()
       if(s!==session) return
-      if(!('createImageBitmap' in window) || !('OffscreenCanvas' in window)) return close('unsupported')
-      startWorker(s,'GPU')
+      if(!('createImageBitmap' in window)) return close('unsupported')
+      startWorker(s,'OffscreenCanvas' in window?'GPU':'CPU')
     } catch(e) {
       if(s!==session) return
       const reason={NotAllowedError:'denied',SecurityError:'denied',NotFoundError:'missing',
@@ -284,6 +295,6 @@ export function setupCamera(input) {
     overlay.draw(input.hands,session.paintWidth,session.paintHeight)
   }
   // Smoothed capture-to-result delay in ms; 0 until the model has produced enough results.
-  function lag() { return live() && session?.ready && session.count>15 ? session.lag : 0 }
+  function lag() { return live() && session?.ready && session.count>6 ? session.lag : 0 }
   return {view,previewing,draw,lag}
 }

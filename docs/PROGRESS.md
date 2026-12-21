@@ -1,3 +1,31 @@
+# S7.5 · GitHub Pages 统一入口 + 全站性能/音效/模型修复 · 2026-12-21
+
+- **统一主入口（GitHub Pages）**：https://sjiayi093-debug.github.io/morph-interactive-art/
+- **开源仓库地址**：https://github.com/sjiayi093-debug/morph-interactive-art
+- **保留历史站点（未删除）**：
+  - Cloudflare Pages 海外站：https://morph-art.pages.dev
+  - Netlify 大陆中文站：https://morph-art-cn.netlify.app
+- **自动部署配置**：新增 `.github/workflows/deploy-pages.yml`，推送 `main` 时自动执行 `MORPH_BASE=/morph-interactive-art/` 构建、生成 `.nojekyll` 并发布至 `gh-pages` 分支；全站模型、WASM、音效、贴图、系统字体均同源本地化，无外部资源依赖。
+- **全站性能、音效与模型修复（视觉、玩法与交互保持不变）**：
+  - 手势卡顿（`src/camera.js`、`src/main.js`）：摄像头取帧按比例缩放到 320px（手机）/ 384px（电脑）再送入 MediaPipe 推理，降低主线程拷贝与预处理开销；手机端与卡顿时动态调节取帧间隔；WebGL2 开启 `powerPreference: 'high-performance'`；自适应降分辨率响应提速（6 帧起检测、`lag > 75ms` 触发），关闭摄像头保持原画质。
+  - 音效失效（`src/metalSound.js`、`src/main.js`）：补齐 `webkitAudioContext` 兼容；`toggle()` 对 `ctx.resume()` 增加 600ms 超时保护且不再阻塞等待极光采样解码，防止 iOS/Safari 音频死锁；首次解锁改监听 `touchend`/`click`/`pointerup`/`keydown` 并移除 6 次后永久放弃限制；切后台中断后下次手势自动 `unlock()`。
+  - 模型加载异常（`src/camera.js`）：初始化超时由 15s 放宽至 45s、视频启动 30s、前 3 帧首次编译 12s，避免弱网/移动端下载 21.6MB 模型与 WASM 时被误判失败；显式设置 `video.muted` 与 `playsInline`；缺少 `OffscreenCanvas` 时自动回退 CPU 推理而非直接报错。
+- **公开前安全与许可证审计**：全仓文本检索确认无 API Key、Token、密码、个人邮箱或本机路径；`private/`、`.env*`、`.wrangler` 已忽略；`LICENSE`（MIT）、`public/THREE-LICENSE.txt`（MIT）、`public/hand/LICENSE.txt` & `NOTICE.txt`（Apache-2.0）、`docs/ATTRIBUTIONS.md`（Natural Earth 公有领域、Freesound CC0）齐全。
+- **费用与待验收（PENDING）**：新增费用 0 元。子步骤仅记录、未做额外实验；手机/电脑实机手势流畅度、音效恢复、模型加载及国内外访问速度均标为 **PENDING**，留待阶段结束统一调试。
+
+---
+
+# S7.4 · 双站免费部署完成（海外 Cloudflare Pages + 大陆 Netlify）· 2026-12-21
+
+- **海外站（保持不变）**：https://morph-art.pages.dev （Cloudflare Pages 免费版，直传 `private/S7.3-pages/MORPH-Pages.zip`，默认英文，可切中文）。
+- **大陆站（新增）**：https://morph-art-cn.netlify.app （Netlify 免费版，未关联 Git 仓库，直传 `private/S7.4-netlify/site` 共 14 个文件）。
+- **共用源码改动**：仅在 `src/main.js` 新增构建环境变量 `VITE_DEFAULT_LANG`（大陆版构建传 `VITE_DEFAULT_LANG=zh` 默认中文、保留英文切换且记住用户选择；海外版不传则保持默认英文）。视觉、交互、音效与功能完全一致。
+- **本地化与离线容错核对**：手势模型（`hand/hand_landmarker.task`）、WASM（`assets/vision_wasm_module_internal*`）、音效（`audio/gaia/aurora_bells.m4a`）、地形贴图（`gaia-relief.png`）、系统字体（`src/styles.css` 无外链字体）全部同源本地化；`VITE_GA4_MEASUREMENT_ID` 置空，Google 统计不可用时完全不加载、不影响运行；`_headers` 安全头随产物一并上传。
+- **费用与安全**：新增费用 0 元，未绑定付费套餐，源码仓库保持私有未公开。
+- **待验收（PENDING）**：中国大陆多地区/多运营商直连访问、手机与电脑实机手势及音效、线上响应头，均标记为 PENDING，留待统一验收。
+
+---
+
 # S7.3 · Pages 直传包已准备，待本人发布 · 2026-12-21
 
 以 2fbc55f 为基线，VITE_GA4_MEASUREMENT_ID 置空，MORPH_BASE=/，Vite 8.4.4 独立构建至 private/S7.3-pages/site。保留大于 500 kB 的分包提示。ZIP 共 14 个文件、12,646,974 字节，最大单文件 13,793,942 字节。仅含编译产物、同源模型、WASM、音频、浮雕、声明、安全头和空白统计页。未附源码映射、仓库、环境文件或私人素材，浏览器运行的前端代码仍可下载。未改应用源码，沿用响应式布局和触控。16:53:05 至 16:54:46 KST 计至记录，新增费用 0 元。 未登录、未授权、未上传、未部署、未推送。未做额外测试，手机与电脑实机、线上响应头和正式链接均待验收。[Cloudflare 直传说明](https://developers.cloudflare.com/pages/get-started/direct-upload/)。
