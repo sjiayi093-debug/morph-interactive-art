@@ -220,4 +220,5 @@ export function medulla(body,uniforms,random){
   throat.material.forceSinglePass=true
   throat.renderOrder=2.1
   body.add(throat)
+  return organ.position
 }

@@ -38,13 +38,45 @@ export function sway(u,time){
   const ph=STRANDS.omega*(time-STRANDS.delay*u)
   return (sin(ph)+.35*sin(1.7*ph+1.3))*STRANDS.amp*u*(1+(STRANDS.tipGain-1)*u)
 }
-const swayGLSL=`
-float sharedSway(float u,float time){
-  float ph=${glsl(STRANDS.omega)}*(time-${glsl(STRANDS.delay)}*u);
-  return (sin(ph)+.35*sin(1.7*ph+1.3))*${glsl(STRANDS.amp)}*u*(1.+${glsl(STRANDS.tipGain-1)}*u);
+// Projected quintic Bézier. Two collinear control edges at each end give
+// zero initial curvature. Both handles stop before the intersection of
+// the two tangents, so the intervening edge can turn only one way.
+export function strandArc(){
+  return [new T.Vector2(),new T.Vector2(),new T.Vector2(),new T.Vector2()]
 }
-const vec2 flowDir=vec2(${glsl(FLOW_X)},${glsl(FLOW_Y)});
-`
+// A stir used to act as u^2.8. At u=.5 the end and handle weights are
+// .5 and -.390625. Match that response without introducing another bend.
+const stirHandle=(.5-.5**2.8)/.390625
+export function guideArc(arc,socket,down,x,y,tx,ty,flex=0,kx=0,ky=0){
+  const length=Math.hypot(x-socket.x,y-socket.y)
+  const handle=Math.max(.17*length,.38*length-flex)/Math.hypot(tx,ty)
+  tx=tx*handle+stirHandle*kx
+  ty=ty*handle+stirHandle*ky
+  x+=kx;y+=ky
+  const dx=x-socket.x,dy=y-socket.y
+  const chord=Math.atan2(dy,dx),start=Math.atan2(down.y,down.x)
+  // A strong stir can swing the end tangent inside the chord. Keep the
+  // endpoint, giving the tangent just enough room to leave the chord.
+  const sign=chord>=start?1:-1
+  const end=chord+sign*Math.max(.025,sign*(Math.atan2(ty,tx)-chord))
+  const ex=cos(end),ey=sin(end)
+  const det=down.x*ey-down.y*ex
+  const reach=(dx*ey-dy*ex)/det,run=(down.x*dy-down.y*dx)/det
+  const a=Math.min(.88*reach,Math.max(.22*length,.46*length-flex))
+  const b=Math.min(.88*run,Math.max(.1*length,Math.hypot(tx,ty)))
+  arc[0].set(socket.x,socket.y)
+  arc[1].set(a*down.x,a*down.y)
+  arc[2].set(b*ex,b*ey)
+  arc[3].set(x,y)
+}
+
+export function arcPoint([a,h,k,b],u,out){
+  const s=1-u,t=u*u*u*(10+u*(6*u-15))
+  const p=2.5*u*s*s*s*(1+3*u),q=2.5*s*u*u*u*(1+3*s)
+  out.x=a.x+(b.x-a.x)*t+p*h.x-q*k.x
+  out.y=a.y+(b.y-a.y)*t+p*h.y-q*k.y
+  return out
+}
 // Swim follow-through: each filament is an under-damped spring chasing the opposite of the
 // animal's velocity, so it trails, overshoots a little and settles back after stopping.
 // K (stiffness) differs per filament, so neighbours lag by different amounts and the fringe bends.
@@ -58,48 +90,34 @@ export function follow(f,dt,vx,vy,K){
   f.sx+=f.svx*h;f.sy+=f.svy*h
 }
 const silkVertex=`
-uniform float uTime,phase,width;
-uniform vec3 root,c1,c2,tip;
-uniform vec2 drag;
+uniform float uTime,phase,width,rootZ;
+uniform vec3 c1,c2,tip;
+uniform vec2 arc[4];
 varying vec2 q;
 varying vec3 normalEye;
 varying float depth,strain;
-${swayGLSL}
 vec3 sheet(float u,float v){
   float t=uTime*.72,p=phase,s=1.-u;
   float travel=t-u*6.2;
   float flutter=sin(travel+p)+.4*sin(2.12*travel+p*.71);
-  vec3 spine=3.*u*s*s*c1+3.*s*u*u*c2+u*u*u*tip;
-  vec3 tangent=c1*s*s+2.*(c2-c1)*s*u+(tip-c2)*u*u;
-  // Ease into the current together, then recover the original long arms.
-  // The displacement and its derivative both vanish at the tail join.
-  float h=min(u/.54,1.);
-  float ease=1.-h*h*(3.-2.*h);
-  float bend=72.+.66*c1.x;
-  spine.x-=bend*u*ease;
-  tangent.x-=bend*(ease-6.*h*h*(1.-h))/3.;
-  vec3 axis=normalize(tangent);
-  // Measure along the unperturbed arm so the opening follows the current.
+  // Same basis as arcPoint. Keep the old depth profile and moving tip.
+  float a=2.5*u*s*s*s*(1.+3.*u),b=2.5*s*u*u*u*(1.+3.*s);
+  vec2 chord=arc[3]-arc[0];
+  vec2 xy=chord*u*u*u*(10.+u*(6.*u-15.))+a*arc[1]-b*arc[2];
+  vec2 dir=30.*u*u*s*s*chord+2.5*s*s*(1.+2.*u-15.*u*u)*arc[1]
+                            +2.5*u*u*(1.+2.*s-15.*s*s)*arc[2];
+  float z0=3.*u*s*s*c1.z+3.*s*u*u*c2.z+u*u*u*tip.z;
+  vec3 spine=vec3(xy,z0);
+  float dz=3.*(c1.z*s*s+2.*(c2.z-c1.z)*s*u+(tip.z-c2.z)*u*u);
+  vec3 axis=normalize(vec3(dir,dz));
   float reach=length(spine.xy);
   float unfold=smoothstep(34.,192.+16.*sin(p),reach);
   float swell=smoothstep(.04,.77,u);
-  float bow=smoothstep(.025,.42,u);
   vec3 side=normalize(vec3(-axis.y,axis.x,0.));
   vec3 across=cross(axis,side);
 
-  // Keep the original delayed wake along the long lamellae.
-  float swellPhase=14.2*u-travel+.51*p;
-  float wake=sin(swellPhase)+.39*cos(1.69*swellPhase+p);
-  float current=14.3*wake+flutter*10.4;
-  float flow=sin(t-.023*reach+.23*sin(p));
-  spine+=side*bow*mix(6.5*flow+.14*current,current,unfold)*${glsl(STRANDS.ownMotion)};
   spine.z+=u*39.*sin(p+travel)*${glsl(STRANDS.ownMotion)};
-  // Shared current with the filaments: same wave, delay and direction; only strength differs.
-  spine.xy+=flowDir*sharedSway(min(u,1.),uTime)*${glsl(STRANDS.armStrength)};
-  spine.xy+=drag*u*u;
-  vec3 tether=root+vec3(4.,40.,-1.);
-  vec3 origin=mix(tether,vec3(-4.,69.,25.),smoothstep(.06,.75,u));
-  origin.y+=u*4.*sin(1.49*uTime-.6-5.*u);
+  vec3 origin=vec3(arc[0],mix(rootZ,25.,smoothstep(.06,.75,u)));
 
   // Retain the broad cross-section and slow roll, without travelling edge ripples.
   float edge=v*v;
@@ -113,9 +131,11 @@ vec3 sheet(float u,float v){
   float w=width*flare*(1.-.68*smoothstep(.38,1.,u))*(1.+pleating*.1*flutter);
   float theta=turn+roll+.14*fold*pleating;
   float x=v-.064*v*edge*cos(flutes);
-  float z=.196*fold;
-  float b=sin(theta),c=cos(theta);
-  vec3 P=side*(x*c-z*b)+across*(x*b+z*c);
+  float centre=p+.65*sin(7.*u-travel);
+  float centreFold=sin(centre)+.37*sin(2.12*centre+p+2.4*u);
+  float z=.196*(fold-(1.-edge)*centreFold);
+  float sn=sin(theta),c=cos(theta);
+  vec3 P=side*(x*c-z*sn)+across*(x*sn+z*c);
   return origin+spine+P*w;
 }
 void main(){
@@ -194,12 +214,28 @@ const trains=[
   [-16,-184, 23,  95,-265, 71, 483,-233,  54, 47, 5.71]
 ]
 
-export function drapery(group,body,bell,uniforms,random){
+// Evaluate the existing free-end motion at u=1, once per sheet. The same
+// current, phase, flutter and drag drive the tip, never the root tangent.
+function veilTip(c,arc,socket,down,time,drag){
+  const [,,,x2,y2,,x,y,,,p]=c
+  const travel=time*.72-6.2,phase=14.2-travel+.51*p
+  const flutter=sin(travel+p)+.4*sin(2.12*travel+p*.71)
+  const wake=sin(phase)+.39*cos(1.69*phase+p)
+  const tx=x-x2,ty=y-y2
+  const drift=(14.3*wake+10.4*flutter)*STRANDS.ownMotion/Math.hypot(tx,ty)
+  const flow=sway(1,time)*STRANDS.armStrength
+  guideArc(arc,socket,down,x-4-ty*drift+flow*FLOW_X+drag.x,
+    y+69+tx*drift+flow*FLOW_Y+drag.y+4*sin(1.49*time-5.6),tx,ty)
+}
+
+export function drapery(group,body,bell,uniforms,random,core){
   const root=new T.Vector3(),drag=new T.Vector2(),anchor=new T.Vector3()
+  const socket=new T.Vector3(),down=new T.Vector2(),rootZ={value:0}
+  const arcs=trains.map(strandArc)
   const silk=new T.PlaneGeometry(1,1,180,56)
   for(const [i,c] of trains.entries()){
     const mat=new T.ShaderMaterial({
-      uniforms:{...uniforms,root:{value:root},drag:{value:drag},phase:{value:c[10]},
+      uniforms:{...uniforms,arc:{value:arcs[i]},rootZ,phase:{value:c[10]},
         c1:{value:new T.Vector3(...c.slice(0,3))},c2:{value:new T.Vector3(...c.slice(3,6))},
         tip:{value:new T.Vector3(...c.slice(6,9))},width:{value:c[9]}},
       vertexShader:silkVertex,fragmentShader:silkFragment,
@@ -264,6 +300,10 @@ export function drapery(group,body,bell,uniforms,random){
   let limitX=Infinity
   function update(time,dt,vx=0,vy=0){
     root.set(0,24,26).applyMatrix4(body.matrix)
+    socket.copy(core).applyMatrix4(body.matrix)
+    rootZ.value=socket.z
+    const m=body.matrix.elements
+    down.set(-m[4],-m[5]).normalize()
     let dx=0,dy=0,k=0
     const decay=exp(-dt*1.4)
     for(const [n,f] of tentacles.entries()){
@@ -299,7 +339,8 @@ export function drapery(group,body,bell,uniforms,random){
     }
     const ease=1-exp(-dt*3.2)
     drag.x+=(dx/total-drag.x)*ease;drag.y+=(dy/total-drag.y)*ease
+    for(let i=0;i<trains.length;i++)veilTip(trains[i],arcs[i],socket,down,time,drag)
     geo.attributes.position.needsUpdate=true
   }
-  return {tentacles,update,root,setLimit(x){limitX=x},reset(){drag.set(0,0);for(const f of tentacles)f.sx=f.sy=f.svx=f.svy=0}}
+  return {tentacles,update,root,socket,down,setLimit(x){limitX=x},reset(){drag.set(0,0);for(const f of tentacles)f.sx=f.sy=f.svx=f.svy=0}}
 }

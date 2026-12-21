@@ -2,7 +2,7 @@ import * as T from 'three'
 import {bloom} from './luminaBloom.js'
 import {mantle} from './luminaBell.js'
 import {deepWater,motes,medulla} from './luminaWater.js'
-import {drapery,follow,STRANDS} from './luminaSilk.js'
+import {drapery,follow,STRANDS,strandArc,guideArc,arcPoint} from './luminaSilk.js'
 
 const {sin,cos,exp,PI,min,max,abs,hypot}=Math
 const clamp=(x,a,b)=>min(b,max(a,x))
@@ -70,9 +70,9 @@ export function lumina(camera,sound){
   }
   const radiance=bloom(group,uniforms)
   const bell=mantle(body,uniforms)
-  medulla(body,uniforms,seeded(310))
+  const core=medulla(body,uniforms,seeded(310))
   deepWater(scene,uniforms)
-  const silk=drapery(group,body,bell,uniforms,seeded(77))
+  const silk=drapery(group,body,bell,uniforms,seeded(77),core)
   const {tentacles}=silk
 
   // Five luminous strands: the brightest tentacles. Crossing one with a pointing finger or
@@ -103,24 +103,30 @@ export function lumina(camera,sound){
     mesh.frustumCulled=false
     mesh.renderOrder=6
     group.add(mesh)
-    strings.push({i,geo,mat,mesh,ph:i*1.3,
+    strings.push({i,geo,mat,mesh,arc:strandArc(),ph:i*1.3,
       kx:0,ky:0,sx:0,sy:0,svx:0,svy:0,px:0,py:1,strum:-1,glow:0,hitT:.5,held:false,pull:0,pullT:.5,rel:0,world:new Float32Array((SEG+1)*2)})
   }
+  function shapeString(s,time){
+    const {root,socket,down}=silk
+    // Evaluate the original travelling current at the free end. The last
+    // control edge still gives each of the five strings its own heading.
+    const i=s.i,x2=54+i*53,y2=-351+i*41,x3=446+i*34,y3=-325+i*87
+    const lag=time*.78-5.3+s.ph
+    const x=root.x+x3+17*sin(lag)+s.sx
+    const y=38+5*sin(time*1.49-5.6)+y3+21*cos(lag*1.25)+10*sin(lag-8)+s.sy
+    // Vibrate the handles together so plucking cannot kink the root.
+    const vib=s.strum>=0?exp(-s.strum*4.4)*(22*sin(s.strum*44+PI*1.1)+s.rel*cos(s.strum*44)):0
+    guideArc(s.arc,socket,down,x,y,x3-x2,y3-y2,vib*1.5,s.kx,s.ky)
+  }
   function stringCenter(s,t,time,out){
-    const vib=s.strum>=0?exp(-s.strum*4.4)*(sin(s.strum*44.+t*PI*2.2)*22*sin(PI*min(1,t*1.3))+s.rel*sin(PI*min(1,t*1.3))*cos(s.strum*44.)):0
-    const pt=s.pullT,tent=s.held?(t<pt?t/pt:(1-t)/(1-pt)):0
-    const i=s.i,v=1-t,b=3*v*v*t,c=3*v*t*t,d=t*t*t
-    const x1=-138+i*57,y1=-201+i*21,x2=54+i*53,y2=-351+i*41,x3=446+i*34,y3=-325+i*87
-    const lag=time*.78-t*5.3+s.ph
-    const x=(i-2)*26*v*v+x1*b+x2*c+x3*d+sin(lag)*17*t
-    const y=y1*b+y2*c+y3*d+21*cos(lag*1.25)*t+10*sin(lag-8*t)*t+sin(t*PI)*3.8*sin(lag*1.2-15*t)
-    // The upper part is tethered. A stir bends the free end much more than
-    // the segment under the finger, while a direct pull is unattenuated.
-    const k=t**2.8,offset=vib+tent*s.pull
-    const {root}=silk
-    const carry=(38-root.y+5*sin(time*1.49-.6-t*5))*t
-    return out.set(root.x+x+s.px*offset+(s.kx+s.sx)*k,root.y+carry+y+s.py*offset+(s.ky+s.sy)*k,
-      root.z+42+sin(t*4-time*.66+i)*27*t)
+    arcPoint(s.arc,t,out)
+    if(s.held){
+      const u=t<s.pullT?t/s.pullT:(1-t)/(1-s.pullT)
+      const offset=u*u*(3-2*u)*s.pull
+      out.x+=s.px*offset;out.y+=s.py*offset
+    }
+    out.z=silk.socket.z+(silk.root.z+42-silk.socket.z)*t*t*(3-2*t)+sin(t*4-time*.66+s.i)*27*t
+    return out
   }
   // Fingertip marker on a held strand: bright dot and a dashed halo ring.
   const markPos=new Float32Array(6),markAlpha=new Float32Array(2),markSize=new Float32Array(2)
@@ -156,7 +162,6 @@ export function lumina(camera,sound){
   const waveDur=s=>.12+.5*s.hitT
   const pa=new T.Vector3(),pb=new T.Vector3(),pc=new T.Vector3(),tan=new T.Vector3(),side=new T.Vector3(),zAxis=new T.Vector3(0,0,1)
   function updateStrings(time,dt){
-    updateMarker(time)
     for(const s of strings){
       s.kx*=exp(-dt*1.4);s.ky*=exp(-dt*1.4)
       if(s.held)s.glow=.45+min(.5,abs(s.pull)/200)
@@ -165,6 +170,7 @@ export function lumina(camera,sound){
         s.glow=exp(-s.strum*3.4)
         if(s.strum>1.5){s.strum=-1;s.glow=0;s.rel=0}
       }
+      shapeString(s,time)
       const mat=s.mat.uniforms
       mat.uTime.value=time
       mat.uGlow.value=s.glow
@@ -187,6 +193,7 @@ export function lumina(camera,sound){
       }
       s.geo.attributes.position.needsUpdate=true
     }
+    updateMarker(time)
   }
 
   // Ambient motes and pluck sparkles.
