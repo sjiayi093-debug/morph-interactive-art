@@ -81,10 +81,6 @@ main{position:fixed;top:46%;width:100%;text-align:center;pointer-events:none}
 body{--accent:#d9ff43;--edge:clamp(20px,2.25vw,48px);overflow:hidden;background:radial-gradient(ellipse at 42% 48%,#292b32 0,#0f1015 33%,#030305 58%,#010102 80%)}
 body[data-world="1"]{--accent:#a6e6ff;background:radial-gradient(ellipse at 50% 46%,#0a1a32 0,#04101f 33%,#01050a 58%,#000 81%)}
 body[data-world="2"]{--accent:#d3baff;background:radial-gradient(ellipse at 40% 38%,#0e1a3a55 0,transparent 60%),linear-gradient(#0a1a2e,#050d1a 48%,#02050c)}
-#hint{position:fixed;left:50%;bottom:calc(var(--edge) + 6px);transform:translateX(-50%);display:flex;align-items:center;gap:14px;font:13px monospace;letter-spacing:.06em;color:#dfe6f7;pointer-events:none;opacity:.88}
-#hint svg{width:58px;height:34px;stroke:#e8eefc;stroke-width:1;fill:none;stroke-linecap:round}
-#hint[hidden]{display:none}
-@media (max-width:720px){#hint{display:none}}
 #scene{cursor:default}
 #scene:active{cursor:grabbing}
 body:after{content:'';position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse 45% 24% at 12% 100%,#000c,transparent 95%),linear-gradient(0deg,#01010670,transparent 14%);z-index:0}
@@ -219,8 +215,8 @@ aside>button{width:100%;text-align:left}
 /* Only the wordmark remains in the shot. The disabled end arrows keep their
    space so the controls don't shift between worlds. */
 .steps button:disabled{opacity:.28;cursor:default}
-#camera,header nav,footer,#hint{transition:opacity .42s ease}
-.travelling :is(#camera,header nav,footer,#hint,.tip){opacity:0;pointer-events:none}
+#camera,header nav,footer{transition:opacity .42s ease}
+.travelling :is(#camera,header nav,footer,.tip){opacity:0;pointer-events:none}
 .travelling:before{content:'';position:fixed;inset:0;pointer-events:none;z-index:-1;animation:waterColor 5s ease both}
 body[data-target="0"]:before{background:radial-gradient(ellipse at 42% 48%,#292b32 0,#0f1015 33%,#030305 58%,#010102 80%)}
 body[data-target="1"]:before{background:radial-gradient(ellipse at 50% 46%,#0a1a32 0,#04101f 33%,#01050a 58%,#000 81%)}

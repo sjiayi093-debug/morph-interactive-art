@@ -41,19 +41,11 @@ export function sway(u,time){
 // Projected quintic Bézier. Two collinear control edges at each end give
 // zero initial curvature. Both handles stop before the intersection of
 // the two tangents, so the intervening edge can turn only one way.
-export function strandArc(){
+function strandArc(){
   return [new T.Vector2(),new T.Vector2(),new T.Vector2(),new T.Vector2()]
 }
-// A stir used to act as u^2.8. At u=.5 the end and handle weights are
-// .5 and -.390625. Match that response without introducing another bend.
-const stirHandle=(.5-.5**2.8)/.390625
-export function guideArc(arc,socket,down,x,y,tx,ty,flex=0,kx=0,ky=0){
-  const length=Math.hypot(x-socket.x,y-socket.y)
-  const handle=Math.max(.17*length,.38*length-flex)/Math.hypot(tx,ty)
-  tx=tx*handle+stirHandle*kx
-  ty=ty*handle+stirHandle*ky
-  x+=kx;y+=ky
-  const dx=x-socket.x,dy=y-socket.y
+function guideArc(arc,socket,down,x,y,tx,ty){
+  const dx=x-socket.x,dy=y-socket.y,length=Math.hypot(dx,dy)
   const chord=Math.atan2(dy,dx),start=Math.atan2(down.y,down.x)
   // A strong stir can swing the end tangent inside the chord. Keep the
   // endpoint, giving the tangent just enough room to leave the chord.
@@ -62,21 +54,14 @@ export function guideArc(arc,socket,down,x,y,tx,ty,flex=0,kx=0,ky=0){
   const ex=cos(end),ey=sin(end)
   const det=down.x*ey-down.y*ex
   const reach=(dx*ey-dy*ex)/det,run=(down.x*dy-down.y*dx)/det
-  const a=Math.min(.88*reach,Math.max(.22*length,.46*length-flex))
-  const b=Math.min(.88*run,Math.max(.1*length,Math.hypot(tx,ty)))
+  const a=Math.min(.88*reach,.46*length)
+  const b=Math.min(.88*run,.38*length)
   arc[0].set(socket.x,socket.y)
   arc[1].set(a*down.x,a*down.y)
   arc[2].set(b*ex,b*ey)
   arc[3].set(x,y)
 }
 
-export function arcPoint([a,h,k,b],u,out){
-  const s=1-u,t=u*u*u*(10+u*(6*u-15))
-  const p=2.5*u*s*s*s*(1+3*u),q=2.5*s*u*u*u*(1+3*s)
-  out.x=a.x+(b.x-a.x)*t+p*h.x-q*k.x
-  out.y=a.y+(b.y-a.y)*t+p*h.y-q*k.y
-  return out
-}
 // Swim follow-through: each filament is an under-damped spring chasing the opposite of the
 // animal's velocity, so it trails, overshoots a little and settles back after stopping.
 // K (stiffness) differs per filament, so neighbours lag by different amounts and the fringe bends.
@@ -100,7 +85,7 @@ vec3 sheet(float u,float v){
   float t=uTime*.72,p=phase,s=1.-u;
   float travel=t-u*6.2;
   float flutter=sin(travel+p)+.4*sin(2.12*travel+p*.71);
-  // Same basis as arcPoint. Keep the old depth profile and moving tip.
+  // Keep the old depth profile and moving tip.
   float a=2.5*u*s*s*s*(1.+3.*u),b=2.5*s*u*u*u*(1.+3.*s);
   vec2 chord=arc[3]-arc[0];
   vec2 xy=chord*u*u*u*(10.+u*(6.*u-15.))+a*arc[1]-b*arc[2];
@@ -342,5 +327,5 @@ export function drapery(group,body,bell,uniforms,random,core){
     for(let i=0;i<trains.length;i++)veilTip(trains[i],arcs[i],socket,down,time,drag)
     geo.attributes.position.needsUpdate=true
   }
-  return {tentacles,update,root,socket,down,setLimit(x){limitX=x},reset(){drag.set(0,0);for(const f of tentacles)f.sx=f.sy=f.svx=f.svy=0}}
+  return {tentacles,update,root,setLimit(x){limitX=x},reset(){drag.set(0,0);for(const f of tentacles)f.sx=f.sy=f.svx=f.svy=0}}
 }

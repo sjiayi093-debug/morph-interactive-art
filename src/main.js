@@ -80,7 +80,7 @@ function refreshWorldUI(){
   $('#stage').textContent=String(activeIndex+1).padStart(2,'0')+' / 03'
   const title=$('#worldTitle'),current=worldMeta[activeIndex]
   title.dataset.en=current.en;title.dataset.zh=current.zh
-  document.querySelectorAll('#mouseHelp [data-world],#hint').forEach(el=>{
+  document.querySelectorAll('#mouseHelp [data-world]').forEach(el=>{
     el.hidden=!el.dataset.world.split(',').includes(String(activeIndex))
   })
   translate(zh)
