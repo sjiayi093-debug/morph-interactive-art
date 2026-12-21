@@ -1,3 +1,11 @@
+# S7.6.3 · 主线程直读 `<video>` GPU 推理架构切换 · 2026-12-21
+
+- **架构切换**（`src/camera.js`）：经本人确认采用“主线程直读 `<video>` GPU 推理”方案，彻底移除 `createImageBitmap` 像素拷贝与 Web Worker 跨线程 `postMessage` 传输延迟；按需懒加载 `@mediapipe/tasks-vision`，保留 GPU→CPU 自动回退与单调递增时间戳保护；`<canvas id="bones">` 直接按 `videoWidth × videoHeight` 1:1 绘点，不延迟摄像头画面、不降 3D 画质；保留 `src/hand.worker.js` 未删。
+- **读数更新**：左下角诊断显示改为 `GPU直连 XXHz · 推理XXms`（回退时显示 `CPU直连`）。
+- **验证状态**：构建通过并推送 GitHub Pages 自动部署；真机 GPU/CPU 实际耗时与跟手度标为 **PENDING**，待强刷复测。
+
+---
+
 # S7.6.2 · 实时延迟诊断读数 + 全站手势灵敏度拉升 · 2026-12-21
 
 - **实时硬件诊断读数**（`index.html`、`src/styles.css`、`src/camera.js`）：摄像头预览左下角新增轻量等宽读数（`GPU/CPU + 识别Hz + 推理ms + 端到端总延迟ms`），并同步写入 `window.__morphStats`，用于真机定位是否回退 CPU 或存在跨线程传输瓶颈。

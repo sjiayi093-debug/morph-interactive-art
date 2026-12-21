@@ -1,5 +1,7 @@
 import {lifecycle} from './metrics.js'
 import {skeleton} from './overlay.js'
+import wasmLoader from '@mediapipe/tasks-vision/vision_wasm_module_internal.js?url'
+import wasmBinary from '@mediapipe/tasks-vision/vision_wasm_module_internal.wasm?url'
 
 const messages={
   off:['Enable Camera','开启摄像头'],
@@ -86,20 +88,9 @@ export function setupCamera(input) {
       stopTracks(s.stream)
       video.pause()
       video.srcObject=null
-      if(s.worker) {
-        const worker=s.worker
-        worker.onerror=null
-        if(!s.ready) worker.terminate()
-        else {
-          const deadline=setTimeout(()=>worker.terminate(),350)
-          worker.onmessage=e=>{
-            if(e.data.type==='closed') {
-              clearTimeout(deadline)
-              worker.terminate()
-            }
-          }
-          worker.postMessage({type:'close'})
-        }
+      if(s.detector) {
+        try { s.detector.close() } catch {}
+        s.detector=null
       }
     }
     view()
@@ -107,142 +98,103 @@ export function setupCamera(input) {
   function schedule(s) {
     if(s!==session || !s.ready || document.hidden || s.frameId!=null || s.raf!=null) return
     if(video.requestVideoFrameCallback) {
-      s.frameId=video.requestVideoFrameCallback((now,meta)=>capture(s,now,meta.mediaTime))
+      s.frameId=video.requestVideoFrameCallback((now,meta)=>processFrame(s,meta.mediaTime))
     } else {
-      s.raf=requestAnimationFrame(now=>capture(s,now,video.currentTime))
+      s.raf=requestAnimationFrame(()=>processFrame(s,video.currentTime))
     }
   }
-  function send(s,frame) {
-    s.busy=true
-    s.dirty=false
-    s.w=frame.bitmap.width
-    s.h=frame.bitmap.height
-    if(import.meta.env.DEV && window.__morphPerf) {
-      window.__morphPerf.sent(frame.mediaTime)
-      frame.measure=true
-    }
-    s.worker.postMessage(frame,[frame.bitmap])
-    // First few inferences compile shaders/graphs and can take longer on mobile.
-    s.watch=setTimeout(()=>retry(s),(s.count||0)<3?12000:6000)
-  }
-  async function grabAndSend(s,mediaTime) {
-    if(s!==session || s.busy || s.grabbing || document.hidden || video.readyState<2) return
-    const minInterval=(touch.matches?.028:.014)+(s.lag>75?.014:0)
-    if(s.mediaTime===mediaTime || (mediaTime>s.mediaTime && mediaTime-s.mediaTime<minInterval)) return
-    s.mediaTime=mediaTime
-    s.grabbing=true
-    const epoch=s.epoch
-    const captureTime=performance.now()
-    try {
-      const vw=video.videoWidth,vh=video.videoHeight
-      const maxW=touch.matches?320:384
-      let bitmap
-      if(vw>maxW&&vh>0){
-        const resizeHeight=Math.max(1,Math.round(vh*(maxW/vw)))
-        try{bitmap=await createImageBitmap(video,{resizeWidth:maxW,resizeHeight,resizeQuality:'low'})}
-        catch{bitmap=await createImageBitmap(video)}
-      }else bitmap=await createImageBitmap(video)
-      s.grabbing=false
-      if(s!==session || s.epoch!==epoch || s.busy || document.hidden) {
-        bitmap.close()
-        return
-      }
-      send(s,{type:'frame',bitmap,time:captureTime,captureTime,mediaTime,epoch})
-    } catch {
-      s.grabbing=false
-      if(s===session) close('busy')
-    }
-  }
-  function capture(s,now,mediaTime) {
+  function processFrame(s,mediaTime) {
     s.frameId=s.raf=null
-    if(s!==session || document.hidden) return
+    if(s!==session || !s.ready || !s.detector || document.hidden) return
     if(import.meta.env.DEV) window.__morphPerf?.video.push(mediaTime)
-    // Never queue or decode stale frames while the worker is busy; always grab
-    // the newest video frame the moment inference finishes.
-    if(s.busy || s.grabbing) {
-      s.dirty=true
-      s.latestMediaTime=mediaTime
+    const minInterval=(touch.matches?.028:.014)+(s.inferMs>32?.014:0)
+    if(video.readyState<2 || !video.videoWidth || s.mediaTime===mediaTime ||
+      (mediaTime>s.mediaTime && mediaTime-s.mediaTime<minInterval)) {
       return schedule(s)
     }
-    grabAndSend(s,mediaTime).finally(()=>schedule(s))
+    s.mediaTime=mediaTime
+    const captureTime=performance.now()
+    const ts=Math.max(captureTime,(s.lastTs||0)+1)
+    s.lastTs=ts
+    try {
+      const {landmarks,worldLandmarks,handedness}=s.detector.detectForVideo(video,ts)
+      const now=performance.now()
+      const inferMs=Math.max(0,now-captureTime)
+      const gap=s.lastResult?now-s.lastResult:0
+      s.lastResult=now
+      s.inferMs=s.count?s.inferMs*.8+inferMs*.2:inferMs
+      s.lag=s.inferMs
+      if(gap>0&&gap<1500)s.gap=s.gap?s.gap*.8+gap*.2:gap
+      s.count=(s.count||0)+1
+      if(s.count%4===0 && $('perfReadout')) {
+        const fps=s.gap?Math.round(1000/s.gap):0
+        const inf=Math.round(s.inferMs)
+        const text=`${s.delegate}直连 ${fps}Hz · 推理${inf}ms`
+        $('perfReadout').textContent=text
+        window.__morphStats={delegate:s.delegate,direct:true,inferHz:fps,inferMs:inf,e2eMs:inf,w:video.videoWidth,h:video.videoHeight}
+      }
+      input.setGrace?.(Math.min(250,Math.max(150,(s.gap||0)*2.4)))
+      const w=video.videoWidth,h=video.videoHeight
+      const data={landmarks,worldLandmarks,handedness,time:captureTime,captureTime,epoch:s.epoch,inferMs}
+      if(import.meta.env.DEV && window.__morphPerf) {
+        window.__morphPerf.backend=s.delegate
+        window.__morphPerf.result(data,true)
+      }
+      const hands=input.frame(data,now,w,h,captureTime)
+      tracked(hands.length>0)
+      s.paintWidth=w
+      s.paintHeight=h
+      clearTimeout(s.expiry)
+      if(input.hands.length) s.expiry=setTimeout(()=>{
+        if(s!==session) return
+        input.expire(performance.now())
+        tracked(false)
+        overlay.clear()
+      },Math.min(265,Math.max(165,(s.gap||0)*2.4+15)))
+    } catch {
+      return retry(s)
+    }
+    schedule(s)
   }
-  function receive(s,data) {
-    if(session!==s) return
+  async function startDetector(s,delegate) {
     clearTimeout(s.watch)
-    if(data.type==='error') return retry(s)
-    if(data.type==='ready') {
+    s.delegate=delegate
+    s.watch=setTimeout(()=>{if(s===session && !s.ready) retry(s)},45000)
+    try {
+      const {HandLandmarker}=await import('@mediapipe/tasks-vision')
+      if(s!==session) return
+      const abs=p=>new URL(p,location.href).href
+      const model=abs((import.meta.env.BASE_URL||'/')+'hand/hand_landmarker.task')
+      const detector=await HandLandmarker.createFromOptions({
+        wasmLoaderPath:abs(wasmLoader),
+        wasmBinaryPath:abs(wasmBinary)
+      },{
+        baseOptions:{modelAssetPath:model,delegate},
+        runningMode:'VIDEO',numHands:2,
+        minHandDetectionConfidence:.45,minHandPresenceConfidence:.45,minTrackingConfidence:.45
+      })
+      if(s!==session) { try { detector.close() } catch {} return }
+      clearTimeout(s.watch)
+      s.detector=detector
       s.ready=true
       if(!s.reported){s.reported=true;lifecycle('camera')}
       if(state!=='hidden') state='open'
       view()
-    } else {
-      s.busy=false
-      const {w,h}=s
-      const now=performance.now()
-      const captureTime=data.captureTime??data.time
-      // True capture-to-result end-to-end latency and worker inference duration.
-      const lag=Math.max(0,now-captureTime),gap=s.lastResult?now-s.lastResult:0
-      s.lastResult=now
-      s.lag=s.count?s.lag*.82+lag*.18:lag
-      if(data.inferMs!=null) s.inferMs=s.count?s.inferMs*.82+data.inferMs*.18:data.inferMs
-      if(gap>0&&gap<1500)s.gap=s.gap?s.gap*.82+gap*.18:gap
-      s.count=(s.count||0)+1
-      if(s.count%4===0 && $('perfReadout')) {
-        const fps=s.gap?Math.round(1000/s.gap):0
-        const inf=s.inferMs!=null?Math.round(s.inferMs):0
-        const e2e=Math.round(s.lag)
-        const text=`${s.delegate} ${fps}Hz · 推理${inf}ms · 总${e2e}ms`
-        $('perfReadout').textContent=text
-        window.__morphStats={delegate:s.delegate,inferHz:fps,inferMs:inf,e2eMs:e2e,w:s.w,h:s.h}
-      }
-      const stale=Math.min(250,Math.max(150,s.lag*1.6+20))
-      input.setGrace?.(Math.min(250,Math.max(150,(s.gap||0)*2.4)))
-      const current=data.epoch===s.epoch && !document.hidden && lag<stale
-      if(import.meta.env.DEV && window.__morphPerf && data.inferMs!=null) {
-        window.__morphPerf.backend=s.delegate
-        window.__morphPerf.result(data,current)
-      }
-      if(current) {
-        const hands=input.frame(data,now,w,h,captureTime)
-        tracked(hands.length>0)
-        s.paintWidth=w
-        s.paintHeight=h
-        clearTimeout(s.expiry)
-        if(input.hands.length) s.expiry=setTimeout(()=>{
-          if(s!==session) return
-          input.expire(performance.now())
-          tracked(false)
-          overlay.clear()
-        },Math.min(265,Math.max(165,(s.gap||0)*2.4+15)))
-      }
-      // Immediately capture the freshest video frame if one arrived during inference.
-      if(s.dirty && !document.hidden) {
-        grabAndSend(s,s.latestMediaTime??video.currentTime)
-      }
+      schedule(s)
+    } catch {
+      if(s===session) retry(s)
     }
-    schedule(s)
-  }
-  function startWorker(s,delegate) {
-    clearTimeout(s.watch)
-    s.delegate=delegate
-    const worker=new Worker(new URL('./hand.worker.js',import.meta.url),{type:'module'})
-    s.worker=worker
-    worker.onerror=()=>{if(worker===s.worker) retry(s)}
-    worker.onmessage=e=>{if(worker===s.worker) receive(s,e.data)}
-    s.watch=setTimeout(()=>retry(s),45000)
-    worker.postMessage({type:'init',delegate,model:new URL((import.meta.env.BASE_URL||'/')+'hand/hand_landmarker.task',location.href).href})
   }
   function retry(s) {
     if(s!==session) return
     if(s.delegate!=='GPU') return close('model')
-    // Reinitialize in a new JS realm so a failed GPU context cannot be reused.
     const folded=state==='hidden'
     pause(s)
-    s.worker.terminate()
-    s.busy=s.ready=false
+    if(s.detector) { try { s.detector.close() } catch {} s.detector=null }
+    s.ready=false
     if(!folded) state='loading'
     view()
-    try { startWorker(s,'CPU') } catch { close('model') }
+    startDetector(s,'CPU')
   }
   async function open() {
     if(session) return
@@ -270,8 +222,7 @@ export function setupCamera(input) {
       s.watch=setTimeout(()=>{if(session===s) close('model')},30000)
       await video.play()
       if(s!==session) return
-      if(!('createImageBitmap' in window)) return close('unsupported')
-      startWorker(s,'OffscreenCanvas' in window?'GPU':'CPU')
+      startDetector(s,'GPU')
     } catch(e) {
       if(s!==session) return
       const reason={NotAllowedError:'denied',SecurityError:'denied',NotFoundError:'missing',
@@ -292,14 +243,8 @@ export function setupCamera(input) {
   $('show').onclick=()=>{state='open';view();$('fold').focus()}
   document.addEventListener('visibilitychange',()=>{
     if(!session) return
-    if(document.hidden) {
-      if(session.busy) clearTimeout(session.watch)
-      pause(session)
-    } else {
-      const s=session
-      if(s.busy) s.watch=setTimeout(()=>retry(s),4000)
-      schedule(s)
-    }
+    if(document.hidden) pause(session)
+    else schedule(session)
   })
   window.addEventListener('pagehide',()=>close())
   if(import.meta.hot) import.meta.hot.dispose(()=>close())
