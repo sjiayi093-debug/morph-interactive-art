@@ -168,7 +168,7 @@ void main(){
   gl_FragColor=vec4(col,alpha);
 }`
 export function sphereLayers(parent){
-  const terrain=typeof document!=='undefined'?new T.TextureLoader().load('/gaia-relief.png'):new T.Texture()
+  const terrain=typeof document!=='undefined'?new T.TextureLoader().load((import.meta.env?.BASE_URL||'/')+'gaia-relief.png'):new T.Texture()
   terrain.wrapS=T.RepeatWrapping
   terrain.anisotropy=4
   const uniforms={fracture:{value:0},collapse:{value:0},clock:{value:0},pulses:{value:Array.from({length:3},()=>new T.Vector4(0,0,0,-100))},terrain:{value:terrain},t:{value:0},night:{value:0},inside:{value:0}}

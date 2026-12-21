@@ -1,3 +1,10 @@
+// Safari and Firefox lack AudioParam.cancelAndHoldAtTime; pin the current value there instead.
+function hold(param,t) {
+  if(typeof param.cancelAndHoldAtTime==='function'){param.cancelAndHoldAtTime(t);return}
+  const v=param.value
+  param.cancelScheduledValues(t)
+  param.setValueAtTime(v,t)
+}
 // D-major pentatonic voicing. One opt-in graph with separate room and action buses.
 // Keep the S3 factory name so older saved tests and controls can still import it.
 export function metalSound(createContext=()=>new AudioContext()) {
@@ -6,7 +13,7 @@ export function metalSound(createContext=()=>new AudioContext()) {
   const notes=[146.83,220,293.66,329.63,369.99,440,493.88,587.33,659.25,739.99,880,987.77,1174.66]
   const now=()=>ctx.currentTime
   function soften(param,v,sec=.035) {
-    param.cancelAndHoldAtTime(now())
+    hold(param,now())
     param.setTargetAtTime(v,now(),sec)
   }
   function output(node,volume){
@@ -94,7 +101,7 @@ export function metalSound(createContext=()=>new AudioContext()) {
     const t=now()
     try{
       if(v.src.buffer&&v.src.buffer.duration)auroraOffset=(v.offset+(t-v.t0))%v.src.buffer.duration
-      v.g.gain.cancelAndHoldAtTime(t)
+      hold(v.g.gain,t)
       v.g.gain.setTargetAtTime(0,t,fast?.015:.45)
       v.stopAt=t+(fast?.12:2.6)
       v.src.stop(v.stopAt)
@@ -146,11 +153,11 @@ export function metalSound(createContext=()=>new AudioContext()) {
     if(!auroraVoice)auroraVoice=startAurora(pan)
     const v=auroraVoice,level=AURORA_LEVEL*(samples?.bells?1:.35)*(.55+.45*Math.min(1,s))
     try{
-      v.g.gain.cancelAndHoldAtTime(t)
+      hold(v.g.gain,t)
       v.g.gain.setTargetAtTime(level,t,.32)
-      v.f.frequency.cancelAndHoldAtTime(t)
+      hold(v.f.frequency,t)
       v.f.frequency.setTargetAtTime(1500+1100*Math.min(1,s),t,.4)
-      if(v.p.pan){v.p.pan.cancelAndHoldAtTime(t);v.p.pan.setTargetAtTime(pan,t,.5)}
+      if(v.p.pan){hold(v.p.pan,t);v.p.pan.setTargetAtTime(pan,t,.5)}
     }catch{}
   }
   function quiet(){
@@ -213,7 +220,7 @@ export function metalSound(createContext=()=>new AudioContext()) {
     const t=now()
     for(const [i,{osc,g,hz}] of v.bank.entries()){
       soften(osc.frequency,hz,.08)
-      g.cancelAndHoldAtTime(t)
+      hold(g,t)
       if(!interrupted){
         g.linearRampToValueAtTime([.125,.036,.06,.016][i],t+.033+i*.018)
         g.setTargetAtTime(0,t+.044+i*.018,.24-.036*i)
@@ -389,6 +396,8 @@ export function metalSound(createContext=()=>new AudioContext()) {
   }
   function resume(){
     paused=false
+    // Safari may leave the context suspended or interrupted after the tab was in the background.
+    if(enabled&&ctx.state!=='running')Promise.resolve(ctx.resume?.()).catch(()=>{})
     if(enabled)soften(master.gain,.31,.17)
   }
   return {journey,endDepth,depth,toggle,aurora,crystal,strike,release,tension,space,cue,pluck,burst,tier,silence,resume,get enabled(){return enabled}}

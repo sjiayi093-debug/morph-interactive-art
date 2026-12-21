@@ -114,7 +114,10 @@ $('#full').onclick=async()=>{
   try{
     if(document.fullscreenElement)await document.exitFullscreen()
     else await document.documentElement.requestFullscreen()
-  }catch{$('main').textContent='Fullscreen unavailable / 无法全屏'}
+  }catch{
+    $('main').textContent='Fullscreen unavailable / 无法全屏'
+    setTimeout(()=>{$('main').textContent=''},3000)
+  }
 }
 const gl=canvas.getContext('webgl2',{alpha:true,antialias:true})
 if(!gl){

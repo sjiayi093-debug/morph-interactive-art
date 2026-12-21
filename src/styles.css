@@ -1,5 +1,5 @@
-*{box-sizing:border-box}body{--edge:clamp(18px,3vw,54px);margin:0;color:#eff1f8;background:radial-gradient(ellipse at 48% 48%,#161923,#030407 67%);font:14px 'Helvetica Neue',Arial,sans-serif;user-select:none}
-#scene{display:block;width:100vw;height:100dvh;touch-action:none;cursor:grab}#scene:active{cursor:grabbing}
+*{box-sizing:border-box}body{--edge:clamp(18px,3vw,54px);margin:0;color:#eff1f8;background:radial-gradient(ellipse at 48% 48%,#161923,#030407 67%);font:14px 'Helvetica Neue',Arial,sans-serif;-webkit-user-select:none;user-select:none}
+#scene{display:block;width:100vw;height:100vh;height:100dvh;touch-action:none;cursor:grab}#scene:active{cursor:grabbing}
 header,footer{position:fixed;left:var(--edge);right:var(--edge);display:flex;justify-content:space-between;pointer-events:none}header{top:var(--edge)}footer{bottom:var(--edge);align-items:end}
 strong{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap}strong{font:300 clamp(15px,2vw,29px)/44px Arial;letter-spacing:.6em;padding-left:.6em}
 button{cursor:pointer;color:inherit;background:none;border:0;font:inherit;pointer-events:auto;min-width:44px;min-height:44px}button:hover,button:focus-visible{color:var(--accent)}nav,.steps{display:flex;align-items:center;gap:10px;height:44px}.sound{font:13px monospace}svg{width:21px;fill:none;stroke:currentColor;stroke-width:1.4}
@@ -101,7 +101,7 @@ h1{font:100 clamp(40px,3.79vw,78px)/1 'Helvetica Neue',Arial,sans-serif;letter-s
 .stage{font-size:clamp(11px,1.01vw,19px);letter-spacing:.17em;color:white}
 .stage:before{width:2.25vw;height:3px;margin-right:1.47vw}
 .steps{height:auto;gap:1.8vw;padding-bottom:3px}
-.steps button{background:#0004;backdrop-filter:blur(5px);width:clamp(44px,3.55vw,66px);height:clamp(44px,3.55vw,66px);border-color:#ffffffb8;font:200 clamp(22px,2vw,34px) 'Helvetica Neue',Arial;color:#fffe}
+.steps button{background:#0004;-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);width:clamp(44px,3.55vw,66px);height:clamp(44px,3.55vw,66px);border-color:#ffffffb8;font:200 clamp(22px,2vw,34px) 'Helvetica Neue',Arial;color:#fffe}
 :is(#tip1,#tip2){z-index:1;background:white;box-shadow:0 0 5px 2px var(--accent),0 0 22px 8px color-mix(in srgb,var(--accent) 50%,transparent)}
 :is(#tip1,#tip2):after{inset:-10px;border-color:var(--accent);border-style:dashed}
 :is(#tip1,#tip2).pinched{background:#fff;box-shadow:0 0 6px 3px var(--accent),0 0 19px 7px var(--accent)}
@@ -139,7 +139,7 @@ h1{font:100 clamp(40px,3.79vw,78px)/1 'Helvetica Neue',Arial,sans-serif;letter-s
   #preview{width:145px}
 }
 
-aside{max-height:calc(100dvh - var(--edge) - 70px);overflow:auto;backdrop-filter:blur(18px);background:#090a0ce8;padding:10px 18px}
+aside{max-height:calc(100dvh - var(--edge) - 70px);overflow:auto;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);background:#090a0ce8;padding:10px 18px}
 aside>button{width:100%;text-align:left}
 .hsec{width:min(268px,100vw - 82px);border-top:1px solid #fff3;font-size:13px;line-height:1.5}
 .hsec[hidden]{display:none}

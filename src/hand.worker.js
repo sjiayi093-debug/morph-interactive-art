@@ -28,7 +28,7 @@ self.onmessage=async ({data})=>{
       detector=await HandLandmarker.createFromOptions({
         wasmLoaderPath:absolute(loader), wasmBinaryPath:absolute(binary)
       },{
-        baseOptions:{modelAssetPath:absolute('/hand/hand_landmarker.task'),delegate:data.delegate},
+        baseOptions:{modelAssetPath:data.model||absolute('/hand/hand_landmarker.task'),delegate:data.delegate},
         runningMode:'VIDEO',numHands:2,
         minHandDetectionConfidence:.55,minHandPresenceConfidence:.55,minTrackingConfidence:.5
       })

@@ -203,7 +203,7 @@ export function setupCamera(input) {
     worker.onerror=()=>{if(worker===s.worker) retry(s)}
     worker.onmessage=e=>{if(worker===s.worker) receive(s,e.data)}
     s.watch=setTimeout(()=>retry(s),15000)
-    worker.postMessage({type:'init',delegate})
+    worker.postMessage({type:'init',delegate,model:new URL((import.meta.env.BASE_URL||'/')+'hand/hand_landmarker.task',location.href).href})
   }
   function retry(s) {
     if(s!==session) return
