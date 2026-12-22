@@ -100,7 +100,7 @@ test('pointer, pinch and zoom freeze the actual quaternion. Loss and outliers ne
   assert.ok(w.paths.trail.count>4)
   for(let i=0;i<5;i++)feed(sample(.5,.55,1,true))
   feed(sample(.5,.55));feed(sample(.5,.55))
-  assert.ok(w.paths.pending)
+  assert.equal(w.paths.pending,false,'camera pinches never start a link')
   for(let i=0;i<20;i++)feed(sample(.35-i*.005),sample(.65+i*.005))
   assert.equal(w.intent,'ZOOM')
   assert.ok(w.pose.zoom>1.1)

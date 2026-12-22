@@ -560,17 +560,8 @@ const FOOD=9,MAX_MEALS=8,GROW_STEP=.045,GATHER_WAIT=.4,bellAt={x:-5,y:62}
   const pal={x:0,y:0},pl={x:0,y:0}
   function sample(hands,ms){
     if(!hands.length)palmPrev.clear()
-    // Two open hands while resonance is full release the tide.
     if(focus?.source==='hand'&&(hands.length!==1||!hands[0].aiming||hands[0].missing))dropFocus()
-    if(hands.length===2){
-      pulseOpen=true;closedAt=fistAt=null;sqT=0;palmPrev.clear()
-      if(!steer&&!grab&&res>=1&&time-zoomTime>.36&&hands.every(h=>!h.missing&&!h.pinched&&h.form?.spread)){
-        openAt??=ms
-        if(ms-openAt>=350){openAt=null;tide()}
-      }else openAt=null
-      return
-    }
-    openAt=null
+    if(hands.length===2){fistAt=null;palmPrev.clear();return}
     // Open palm drifting through the water stirs it (and brushes up plankton).
     for(const h of hands){
       if(h.missing||h.pinched||h.aiming||h.form?.curled||!h.center||!(h.form?.amount>.55)){palmPrev.delete(h.id);continue}
@@ -581,19 +572,8 @@ const FOOD=9,MAX_MEALS=8,GROW_STEP=.045,GATHER_WAIT=.4,bellAt={x:-5,y:62}
       palmPrev.set(h.id,{x:pl.x,y:pl.y})
     }
     const h=hands[0]
-    if(hands.length!==1||!h||h.missing||h.pinched||h.aiming||grab||steer){
-      fistAt=null;pulseOpen=true;closedAt=null;sqT=0
-      return
-    }
+    if(hands.length!==1||!h||h.missing||h.pinched||h.aiming||grab||steer){fistAt=null;return}
     const a=h.form?.amount??1
-    // Close then open quickly = one breath.
-    if(pulseOpen&&a<.38){pulseOpen=false;closedAt=ms}
-    else if(!pulseOpen&&a>.62){
-      pulseOpen=true
-      const dur=ms-closedAt;closedAt=null
-      if(dur>60&&dur<700&&time-nightAt>1.2)pulse()
-    }
-    sqT=(!pulseOpen&&closedAt!==null&&ms-closedAt<900)?1:0
     // A single held fist toggles deep-sea night.
     if(h.form?.curled&&a<.30){
       fistAt??=ms

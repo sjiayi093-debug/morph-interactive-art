@@ -67,9 +67,7 @@ const WORLDS=[[
   E(1,'feed','Feed on plankton','喂食成长','Brush green lights to feed. Every meal makes the jellyfish a little bigger, up to about 136%.','扫过绿光直接喂食，每吃一次身体就明显长大一点，最大约 136%。','Sweep the lights with mouse or touch','鼠标或触屏扫过光点'),
   E(1,'feed','Gather spirits','指尖聚灵','Hold a still fingertip on any empty spot for about 0.4 s; the lights rush in, then guide them to the luminous heart.','食指停在任意空白处约 0.4 秒，绿光迅速聚拢，再引到伞心喂食。','Hover or hold near a light · G to gather, G again to feed','鼠标悬停或触屏长按后移动 · G 聚灵，再按 G 喂食'),
   E(1,'sweep','Living resonance','生物共鸣','Play different strands in sequence to build resonance faster.','连续拨动不同亮弦，光波回传，交替演奏能更快蓄满共鸣。','Sweep across strands · Keys 1–5','鼠标或触屏连续划弦 · 数字键 1–5'),
-  E(1,'breath','Breathing pulse','呼吸脉冲','Open and close your hand like a bell to jet forward; keep the rhythm for combos.','手掌快速一张一合，伞盖收缩喷出水波向前游；节奏连上有连击。','Key: B','键盘：B'),
-  E(2,'hold','Deep-sea night','深海夜','Hold one fist for about a second; do it again to return.','单手握拳约 1 秒进入深海夜，再握一次回到浅海。','Key: F','键盘：F'),
-  E(2,'tide','Light tide','光潮','At full resonance stop zooming and hold both palms open.','满共鸣后停止缩放，保持双掌张开释放光潮。','Key: W','键盘：W')
+  E(2,'hold','Deep-sea night','深海夜','Hold one fist for about a second; do it again to return.','单手握拳约 1 秒进入深海夜，再握一次回到浅海。','Key: F','键盘：F')
 ]]
 // Mouse / touch help and keyboard help: only what each world really supports without a camera.
 const KB=(keys,en,zh)=>({keys,t:T(en,zh)})
