@@ -98,7 +98,7 @@ export function couture(camera,sound,marker,second) {
     if(!point){pluckGate.delete(id);return false}
     if(flight.active||slots.some(s=>s.held)){pluckGate.delete(id);return false}
     const W=viewW(),H=viewH(),tips=stamenScreen()
-    const radius=Math.max(20,Math.min(32,Math.min(W,H)*.03))
+    const radius=Math.max(26,Math.min(42,Math.min(W,H)*.045))
     let best=-1,nearest=radius
     for(let i=0;i<tips.length;i++){
       const d=Math.hypot((point.x-tips[i].x)*W,(point.y-tips[i].y)*H)
@@ -148,11 +148,13 @@ export function couture(camera,sound,marker,second) {
     }
   }
   // Single-hand loose live circle (plus mouse/touch fallback): tracing even a
-  // small, oval or imperfect loop with one pointing index finger turns the
+  // small, oval or imperfect loop with index + middle finger turns the
   // flower live (clockwise -> right, counter-clockwise -> left). However far it
   // was turned, stopping always settles onto the front facing the stamens (k*2π).
   const TAU=Math.PI*2,CIRCLE_GAIN=1
-  const HAND_MIN_ARC=.56,POINTER_MIN_ARC=.16,CIRCLE_DECAY=760,CIRCLE_STOP=.18
+  const HAND_MIN_ARC=1.1,POINTER_MIN_ARC=.16,CIRCLE_DECAY=760,HAND_DECAY=2400,CIRCLE_STOP=.36
+  // Fingertip travel within HAND_WINDOW ms, as a share of the short screen side.
+  const HAND_WINDOW=460,HAND_STILL=.024,HAND_START=.042
   function cancelCircles(){
     circleState.clear();circleLive=false;circleIdle=0;circleIdleFrames=0;circleSettling=false;circleBoost=0;circleDir=0;circleOwner=null
   }
@@ -165,11 +167,14 @@ export function couture(camera,sound,marker,second) {
   }
   function endLiveCircle(){
     if(!circleLive)return
-    for(const t of circleState.values())if(t.live&&Math.abs(t.debt)>1e-4)turn+=clamp(t.debt,-.65,.65)
+    let owed=0
+    for(const t of circleState.values())if(t.live&&Math.abs(t.debt)>1e-4){
+      const d=clamp(t.debt,-TAU,TAU);turn+=d;owed+=Math.abs(d)
+    }
     const dir=circleDir
     circleLive=false;circleDir=0;circleOwner=null
     // Trim only extreme lag spikes while keeping full-circle momentum.
-    const raw=Math.abs(turn-angle)>1.15?angle+clamp(turn-angle,-1.15,1.15):turn
+    const room=1.15+owed,raw=angle+clamp(turn-angle,-room,room)
     // Always rest on a front face; from around the back, carry on the way it was turning.
     turn=Math.round(raw/TAU+dir*.1)*TAU
     if(Math.abs(turn-angle)>.0012){circleSettling=true;circleBoost=1}
@@ -177,7 +182,7 @@ export function couture(camera,sound,marker,second) {
     for(const t of circleState.values()){t.live=false;t.arc=0;t.rawArc=0;t.debt=0;t.reverse=0;t.peak=0;t.last=t.prev=t.rawPrev=t.smooth=null}
   }
   function makeCircleTrack(type,now){
-    return {type,last:null,prev:null,rawPrev:null,smooth:null,arc:0,rawArc:0,peak:0,debt:0,reverse:0,live:false,everLive:false,plucked:false,liveSign:0,time:now,lastTurn:now,lastMove:now}
+    return {type,recent:[],last:null,prev:null,rawPrev:null,smooth:null,arc:0,rawArc:0,peak:0,debt:0,reverse:0,live:false,everLive:false,plucked:false,liveSign:0,time:now,lastTurn:now,lastMove:now}
   }
   function checkCircleAbort(t){
     if(t&&t.type==='hand'&&!t.everLive&&!t.plucked&&t.peak>=HAND_MIN_ARC*.5&&t.peak<HAND_MIN_ARC){
@@ -188,18 +193,39 @@ export function couture(camera,sound,marker,second) {
     if(t.type==='hand'&&(ribbonActive||slots.some(s=>s.held)||flight.active))return false
     if(circleLive&&circleOwner!==null&&circleOwner!==id)return false
     const W=viewW(),H=viewH(),px=point.x*W,py=point.y*H
-    const minStep=Math.max(1.4,Math.min(W,H)*.0024)
+    // Hand headings need a longer chord: tiny steps turn landmark jitter into spin.
+    const minStep=t.type==='hand'?Math.max(6,Math.min(W,H)*.016):Math.max(1.4,Math.min(W,H)*.0024)
     const maxStep=Math.max(170,Math.min(W,H)*.32)
     const now=performance.now()
     const rawDt=Math.max(0,now-t.time)
     if(!t.live){
       if(rawDt>950){checkCircleAbort(t);t.arc=0;t.rawArc=0;t.peak=0;t.prev=t.rawPrev=t.smooth=null}
       else{
-        t.arc*=Math.exp(-Math.min(80,rawDt)/CIRCLE_DECAY)
+        t.arc*=Math.exp(-Math.min(80,rawDt)/(t.type==='hand'?HAND_DECAY:CIRCLE_DECAY))
         t.rawArc*=Math.exp(-Math.min(80,rawDt)/(CIRCLE_DECAY*4))
       }
     }
     t.time=now
+    // Direction alone cannot tell a circle from a resting, trembling finger, so
+    // also require the fingertip to really travel within the recent window.
+    let reach=Infinity,still=0,roomy=true
+    if(t.type==='hand'){
+      const size=Math.min(W,H)
+      still=size*HAND_STILL
+      t.recent.push({x:px,y:py,time:now})
+      while(now-t.recent[0].time>HAND_WINDOW)t.recent.shift()
+      let x0=px,x1=px,y0=py,y1=py
+      for(const q of t.recent){x0=min(x0,q.x);x1=max(x1,q.x);y0=min(y0,q.y);y1=max(y1,q.y)}
+      reach=Math.hypot(x1-x0,y1-y0)
+      roomy=reach>=size*HAND_START
+      const settled=now-t.recent[0].time>HAND_WINDOW*.7
+      if(t.live&&settled&&reach<still){endLiveCircle();return false}
+      if(!t.live&&(circleSettling||(settled&&reach<still))){
+        t.arc=0;t.rawArc=0;t.peak=0;t.prev=t.rawPrev=t.smooth=null
+        t.last={x:px,y:py};t.lastMove=now
+        return false
+      }
+    }
     if(!t.last){t.last={x:px,y:py};t.lastMove=now;return false}
     const dx=px-t.last.x,dy=py-t.last.y,dist=Math.hypot(dx,dy)
     if(dist<minStep)return false
@@ -208,6 +234,8 @@ export function couture(camera,sound,marker,second) {
       t.last={x:px,y:py};t.lastMove=now
       return false
     }
+    // The straight side of an oval barely turns; a travelling finger is still circling.
+    if(t.live&&reach>=still){circleIdle=0;circleIdleFrames=0}
     const raw={x:dx/dist,y:dy/dist}
     // Back-and-forth linear strumming reverses nearly 180 deg; reset unlatched arc
     // while keeping oval end-caps valid once circling or turning < ~152 deg.
@@ -246,14 +274,14 @@ export function couture(camera,sound,marker,second) {
         t.peak=Math.max(t.peak,Math.abs(t.arc))
         t.lastTurn=now
         const arcSign=Math.sign(t.arc)
-        if(Math.abs(t.arc)>=threshold&&arcSign===turnSign){
+        if(Math.abs(t.arc)>=threshold&&arcSign===turnSign&&roomy){
           t.live=true
           t.everLive=true
           t.peak=0
           t.liveSign=arcSign
           // Smoothly pay back the full pre-activation swept arc over the loop so one
           // human hand circle yields a true 360 deg flower rotation without stopping on the back.
-          const entryArc=Math.sign(t.rawArc)===arcSign&&Math.abs(t.rawArc)>Math.abs(t.arc)?clamp(t.rawArc,-1.65,1.65):t.arc
+          const entryArc=Math.sign(t.rawArc)===arcSign&&Math.abs(t.rawArc)>Math.abs(t.arc)?clamp(t.rawArc,-TAU,TAU):t.arc
           t.debt=entryArc-stepTurn
           let delta=stepTurn
           const take=Math.sign(t.debt)*Math.min(Math.abs(t.debt),Math.abs(stepTurn)*.65)
@@ -276,7 +304,7 @@ export function couture(camera,sound,marker,second) {
           // Wobbles on an irregular or oval loop briefly bend the wrong way; absorb
           // small dips without dropping live rotation, but switch cleanly on a real reversal.
           t.reverse+=stepTurn
-          if(Math.abs(t.reverse)>=threshold*.82){
+          if(Math.abs(t.reverse)>=(t.type==='pointer'?threshold:.56)*.82){
             t.liveSign=turnSign
             t.debt=t.reverse-stepTurn
             t.reverse=0
@@ -316,7 +344,7 @@ export function couture(camera,sound,marker,second) {
     feedCircle(id,t,point)
   }
   function circleLocked(){return false}
-  // Single pointing index finger: loose circle anywhere rotates the flower live.
+  // Index + middle finger: loose circle anywhere rotates the flower live.
   function indexCircle(id,point){
     if(!point)return 'none'
     if(ribbonActive||slots.some(s=>s.held)||flight.active){circleState.delete(id);return 'none'}
@@ -453,7 +481,7 @@ export function couture(camera,sound,marker,second) {
     }
     return true
   }
-  let angle=0,zoom=1,bloom=1,bloomVel=0,turn=0,scale=1,open=1
+  let angle=0,spinVel=0,zoom=1,bloom=1,bloomVel=0,turn=0,scale=1,open=1
   let reachedClosed=false
   const clamp=T.MathUtils.clamp
   function freeze(){if(!circleSettling)turn=angle;scale=zoom;open=bloom}
@@ -477,7 +505,7 @@ export function couture(camera,sound,marker,second) {
     if(open>.78&&reachedClosed){play('bloom');sound.cue('bloom');reachedClosed=false;addCharge(.07)}
   }
   function reset(){
-    handZoom=false;flight.clear();turn=0;angle=Math.atan2(Math.sin(angle),Math.cos(angle));open=scale=1;bloomVel=0;reachedClosed=false
+    handZoom=false;flight.clear();turn=0;spinVel=0;angle=Math.atan2(Math.sin(angle),Math.cos(angle));open=scale=1;bloomVel=0;reachedClosed=false
     orbPrimed=false;prevBloom=1;suppressBurst=true;ribbonPoints.clear();ribbonActive=false;ribbonFx.clear();pluckGate.clear()
     circleSettling=false;circleLive=false;cancelCircles()
     charge=chargeGlow=0;chargeTier=0;chargeCue=false;chargeIdle=0;echoAge=99;echoStrength=0;lean.amount=0;lean.x=lean.y=lean.z=0
@@ -486,13 +514,24 @@ export function couture(camera,sound,marker,second) {
   function pose(dt) {
     // Circling may turn a full loop in about a second; allow a faster, still
     // smoothed follow while the circle gesture is active, then settle back.
-    const maxSpin=dt*(circleLive?24:circleSettling?16:circleBoost>.02?14:3.6)
-    const follow=circleLive?28:18
-    const spin=clamp((turn-angle)*(1-Math.exp(-dt*follow)),-maxSpin,maxSpin)
+    let spin
+    if(circleLive||circleSettling){
+      // Critically damped: speed itself is continuous, so 30 Hz hand steps and
+      // oval ends no longer lurch, and release glides onto the front.
+      const w=circleLive?11:7,limit=circleLive?9.5:6.5,e=Math.exp(-w*dt)
+      const gap=clamp(angle-turn,-2*limit/w,2*limit/w),to=angle-gap,k=(spinVel+w*gap)*dt
+      const next=to+(gap+k)*e
+      spinVel=clamp((spinVel-w*k)*e,-limit,limit)
+      spin=clamp(next-angle,-limit*dt,limit*dt)
+    }else{
+      const maxSpin=dt*(circleBoost>.02?14:3.6)
+      spin=clamp((turn-angle)*(1-Math.exp(-dt*18)),-maxSpin,maxSpin)
+      spinVel=spin/(dt||1)
+    }
     angle+=spin
     if(circleBoost>0)circleBoost*=Math.exp(-dt*3.6)
-    if(circleSettling&&Math.abs(turn-angle)<.0015){angle=turn;circleSettling=false;circleBoost=0;circleDir=0}
-    else if(Math.abs(turn-angle)<.0006)angle=turn
+    if(circleSettling&&Math.abs(turn-angle)<.0015&&Math.abs(spinVel)<.05){spinVel=0;angle=turn;circleSettling=false;circleBoost=0;circleDir=0}
+    else if(!circleLive&&!circleSettling&&Math.abs(turn-angle)<.0006)angle=turn
     if(handZoom){
       // Equal relative motion both ways. A short gap eases towards the last
       // measured target. No extrapolation. Limit catch-up after a late sample.

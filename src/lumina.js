@@ -745,7 +745,8 @@ const FOOD=9,MAX_MEALS=8,GROW_STEP=.045,GATHER_WAIT=.4,bellAt={x:-5,y:62}
     if(abs(storedZoom)>.024){zoomTime=time;storedZoom=0;openAt=null}
     dropFocus()
     handZoom=hand
-    const next=clamp(scale*r,.78,1.36)
+    // Framing stops at 1.42 overall; do not store unseen zoom that must be unwound first.
+    const next=clamp(scale*r,.78,min(1.36,1.42/gmul))
     if(abs(next-scale)>.002)play('zoom',true)
     scale=next
   }
@@ -899,7 +900,7 @@ const FOOD=9,MAX_MEALS=8,GROW_STEP=.045,GATHER_WAIT=.4,bellAt={x:-5,y:62}
     gmul+=sizeStep
     growAnim+=(stage/MAX_MEALS-growAnim)*(1-exp(-dt*1.6))
     uniforms.uGrow.value=growAnim
-    zoom+=(scale-zoom)*(1-exp(-dt*(handZoom?10:12)))
+    zoom+=(scale-zoom)*(1-exp(-dt*(handZoom?22:12)))
     beat*=exp(-dt*2.8)
     waveT=min(1,waveT+dt*.9)
     const fit=min(1,(camera.right-camera.left)/1660,(camera.top-camera.bottom)/927)

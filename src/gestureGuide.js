@@ -3,6 +3,7 @@ const GL={
   palm:`<path d="M14 27V14.2a2.2 2.2 0 0 1 4.4 0V27M19.5 27V10.2a2.2 2.2 0 0 1 4.4 0V27M25 27V9.2a2.2 2.2 0 0 1 4.4 0V27M30.5 27V12.2a2.2 2.2 0 0 1 4.4 0V27M14 27v3c0 8 5 13 11 13s9.9-3 9.9-8V27M14 31 9 25a2.2 2.2 0 0 1 3.4-2.8L16 27"/>`,
   fist:`<path d="M13 27.5a2.75 2.75 0 0 1 5.5 0 2.75 2.75 0 0 1 5.5 0 2.75 2.75 0 0 1 5.5 0 2.75 2.75 0 0 1 5.5 0V35c0 6-4 10-10 10h-1.5c-5.5 0-9-4-9-9.5zM13 35c-3 0-4.5-3-2.5-5l3-2"/>`,
   point:`<path d="M13 28V11.2a2.2 2.2 0 0 1 4.4 0V28M17.4 28a2.4 2.4 0 0 1 4.8 0 2.4 2.4 0 0 1 4.8 0 2.4 2.4 0 0 1 4.8 0M13 28v8c0 5 4 9 9 9h3c5 0 6.8-4 6.8-8V28M13 34c-3 0-4.5-3-2.5-5l2.5-1.5"/>`,
+  two:`<path d="M13 28V11.2a2.2 2.2 0 0 1 4.4 0V28M18.6 28V9.6a2.2 2.2 0 0 1 4.4 0V28M23 28a2.4 2.4 0 0 1 4.8 0 2.4 2.4 0 0 1 4.8 0M13 28v8c0 5 4 9 9 9h3c5 0 7.6-4 7.6-8V28M13 34c-3 0-4.5-3-2.5-5l2.5-1.5"/>`,
   pinch:`<path d="M15 43C10.5 33 13 21 25 17.5M34 43c2.5-9-.5-19-9-22.5M23 43c-1.5-5-1-8 1-10"/><circle cx="25" cy="18.8" r="1.7"/>`,
 }
 const K=1.28
@@ -15,7 +16,7 @@ const ICON={
   slide:()=>H('palm',32,29,.82,'m-slide')+dash('M10 50H54'),
   twist:()=>H('palm',32,31,.8,'m-twist')+dash('M12 18a24 24 0 0 1 40 0'),
   spread:()=>H('palm',17,30,.5,'m-l')+H('palm',47,30,.5,'m-r')+dash('M26 10H38'),
-  circle:()=>`<circle class="dash spin" cx="32" cy="19" r="10.5"/>`+H('point',32,40,.58,'m-nod'),
+  circle:()=>`<circle class="dash spin" cx="32" cy="19" r="10.5"/>`+H('two',32,40,.58,'m-nod'),
   point:()=>H('point',32,31,.82,'m-nod')+rip(at(32,.82,15),at(31,.82,11),3.4),
   pinchpull:()=>H('pinch',26,31,.8,'m-pull')+dash('M32 28 52 42'),
   pair:()=>H('pinch',17,31,.55,'m-pl')+H('pinch',47,31,.55,'m-pr')+dash('M26 12H38'),
@@ -40,11 +41,11 @@ const T=(en,zh)=>({en,zh})
 const G=[T('View','视角控制'),T('Interactions','交互效果'),T('Special triggers','特殊触发')]
 const E=(g,icon,en,zh,den,dzh,aen,azh)=>({g,icon,name:T(en,zh),desc:T(den,dzh),alt:aen?T(aen,azh):null})
 const WORLDS=[[
-  E(0,'circle','Circle to rotate','单手画圈旋转','Trace a loose circle with one index finger—clockwise turns right, counter-clockwise turns left; when you stop, the flower always returns to the stamen front.','单手伸食指随手画圈：顺时针右转、逆时针左转；停手后不管转了多少，都自动回到花蕊正面。','Mouse / touch: drag a circle or ↶ ↷ buttons · Keys: J / L','鼠标 / 触屏：空白处画圈或 ↶ ↷ 按钮 · 键盘：J / L'),
+  E(0,'circle','Circle to rotate','两指画圈旋转','Extend index and middle finger (together or apart) and trace a loose circle—clockwise turns right, counter-clockwise turns left; when you stop, the flower always returns to the stamen front.','伸出食指和中指（并拢、分开都可以）画圈：顺时针右转、逆时针左转；停手后不管转了多少，都自动回到花蕊正面。','Mouse / touch: drag a circle or ↶ ↷ buttons · Keys: J / L','鼠标 / 触屏：空白处画圈或 ↶ ↷ 按钮 · 键盘：J / L'),
   E(0,'spread','Spread to zoom','双手缩放','Pull two open hands apart or together.','双手张开拉开或合拢。','Scroll or pinch the screen · Keys: + −','滚轮或双指捏合 · 键盘：+ −'),
-  E(1,'pinchpull','Pinch & pull','捏合拉伸','Point at a petal to highlight it, pinch, pull, then let go.','伸食指瞄准花瓣，捏住拉伸再松手。','Mouse: drag a petal · Touch: press and pull','鼠标：拖动花瓣 · 触屏：按住拉伸'),
+  E(1,'pinchpull','Pinch & pull','捏合拉伸','Point one index finger at a petal to highlight it, pinch, pull, then let go.','只伸食指瞄准花瓣，捏住拉伸再松手。','Mouse: drag a petal · Touch: press and pull','鼠标：拖动花瓣 · 触屏：按住拉伸'),
   E(1,'pair','Pull two petals','双手各拉一瓣','Pinch a different petal with each hand and pull together.','两只手各捏一片花瓣，同时拉伸。','Touch: turn on Two-finger pull','触屏：打开「双指独立拉伸」'),
-  E(1,'sweep','Stamen harp','花蕊拨弦','Sweep a fingertip across the five stamen tips like a harp.','食指扫过五根花蕊，像拨竖琴。','Mouse: hover across them','鼠标：悬停扫过'),
+  E(1,'sweep','Stamen harp','花蕊拨弦','Sweep one index finger across the five stamen tips like a harp.','只伸食指扫过五根花蕊，像拨竖琴。','Mouse: hover across them','鼠标：悬停扫过'),
   E(1,'twotap','Liquid ribbon','掌心银丝桥','Two empty pinches draw a silver ribbon between them.','两次空捏，在两点间拉出银丝桥。','Mouse / touch: tap two empty spots','鼠标 / 触屏：连点两处空白'),
   E(2,'fistopen','Mercury burst','银珠绽放','Make a fist to condense a mercury orb, then open slowly to bloom.','握拳收拢成银珠，再慢慢张开让花绽放。','Keys: F close · B bloom · Bloom slider','键盘：F 收拢 · B 绽放 · 开合滑块'),
   E(2,'wave','Wave to scatter','挥掌散开','Make a short sideways sweep to scatter. At full resonance it becomes a supernova.','短距离横挥单掌，花瓣散开后重组；共鸣满时变成超新星。','Key: W · Scatter button','键盘：W · 散开重组按钮')

@@ -31,7 +31,7 @@ export function bindPull(events,world,sound,measure,handsFn) {
     if(held)sound.strike(d.id,(d.point.x-.5)*1.34)
     else {
       world.ribbonDown?.(d.id,d.point)
-      // Index-finger circle is separate; only mouse/touch drag uses this path.
+      // The two-finger circle is separate; only mouse/touch drag uses this path.
       if(d.source!=='hand')world.circleDown?.(d.id,d.point)
     }
   })
@@ -50,34 +50,26 @@ export function bindPull(events,world,sound,measure,handsFn) {
   on('pointerMove',d=>{
     if(owners.has(d.id)||world.busy)return
     // Open palms zoom or turn. Do not spend two full mesh picks per camera frame.
-    const aiming=d.source!=='hand'||!!d.hand?.aiming
     const pointing=d.source!=='hand'||d.hand?.aiming||world.intent==='AIMING'
-    // If a circle gesture is ALREADY live, rotation owns the pointer until it stops
-    // (don't abort mid-loop on a brief foreshortened frame unless the hand curls into a fist or spreads flat).
-    if(!owners.size&&world.circleEngaged?.()){
-      if(d.source==='hand'){
-        const keepCircling=aiming||(!d.hand?.form?.curled&&!d.hand?.form?.spread)
-        if(keepCircling)world.indexCircle?.(d.id,d.point)
-        else world.circleUp?.(d.id)
-      }
-      world.hover(null,d.id)
-      return
-    }
-    // Before rotation latches, a pointing finger over a stamen tip plucks the harp
-    // and clears any unlatched arc so strumming across the stamens never misfires rotation.
-    if(pointing&&!owners.size&&world.pluckStamen?.(d.point,d.id)){
-      world.circleUp?.(d.id,true)
-      world.hover(null,d.id)
-      return
-    }
-    // Otherwise feed single-hand loose circle detection anywhere on or around the flower.
-    if(d.source==='hand'&&!owners.size){
-      if(aiming)world.indexCircle?.(d.id,d.point)
-      else world.circleUp?.(d.id)
-      if(world.circleEngaged?.()){
+    // One finger plays, two fingers turn. Index + middle (together or apart) only ever
+    // circles; a lone index finger only ever plucks and aims. Neither can become the other.
+    if(d.source==='hand'){
+      if(d.hand?.twoFinger&&!owners.size){
+        world.pluckReset?.([d.id])
+        world.indexCircle?.(d.id,d.hand.pair??d.point)
         world.hover(null,d.id)
         return
       }
+      world.circleUp?.(d.id)
+      if(d.hand?.unsure){world.hover(null,d.id);return}
+    }else if(!owners.size&&world.circleEngaged?.()){
+      world.hover(null,d.id)
+      return
+    }
+    const canPluck=d.source==='hand'?!!d.hand?.one:pointing
+    if(canPluck&&!owners.size&&world.pluckStamen?.(d.point,d.id)){
+      world.hover(null,d.id)
+      return
     }
     world.hover(pointing?d.point:null,d.id)
   })
