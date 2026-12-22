@@ -149,10 +149,9 @@ export function couture(camera,sound,marker,second) {
   }
   // Single-hand loose live circle (plus mouse/touch fallback): tracing even a
   // small, oval or imperfect loop with one pointing index finger turns the
-  // flower live (clockwise -> right, counter-clockwise -> left). Stopping after
-  // ~1 loop magnetically settles onto the exact front facing the stamens (k*2π),
-  // while stopping around half a loop (~π) holds on the back to view calyx & stem.
-  const TAU=Math.PI*2,CIRCLE_GAIN=1,FRONT_SNAP=TAU*.36
+  // flower live (clockwise -> right, counter-clockwise -> left). However far it
+  // was turned, stopping always settles onto the front facing the stamens (k*2π).
+  const TAU=Math.PI*2,CIRCLE_GAIN=1
   const HAND_MIN_ARC=.56,POINTER_MIN_ARC=.16,CIRCLE_DECAY=760,CIRCLE_STOP=.18
   function cancelCircles(){
     circleState.clear();circleLive=false;circleIdle=0;circleIdleFrames=0;circleSettling=false;circleBoost=0;circleDir=0;circleOwner=null
@@ -167,19 +166,14 @@ export function couture(camera,sound,marker,second) {
   function endLiveCircle(){
     if(!circleLive)return
     for(const t of circleState.values())if(t.live&&Math.abs(t.debt)>1e-4)turn+=clamp(t.debt,-.65,.65)
+    const dir=circleDir
     circleLive=false;circleDir=0;circleOwner=null
     // Trim only extreme lag spikes while keeping full-circle momentum.
     const raw=Math.abs(turn-angle)>1.15?angle+clamp(turn-angle,-1.15,1.15):turn
-    const front=Math.round(raw/TAU)*TAU
-    if(Math.abs(raw-front)<=FRONT_SNAP){
-      turn=front
-      if(Math.abs(front-angle)>.0012){circleSettling=true;circleBoost=1}
-      else{angle=front;circleSettling=false;circleBoost=0}
-    }else{
-      turn=raw
-      circleSettling=Math.abs(turn-angle)>.0012
-      if(circleSettling)circleBoost=1
-    }
+    // Always rest on a front face; from around the back, carry on the way it was turning.
+    turn=Math.round(raw/TAU+dir*.1)*TAU
+    if(Math.abs(turn-angle)>.0012){circleSettling=true;circleBoost=1}
+    else{angle=turn;circleSettling=false;circleBoost=0}
     for(const t of circleState.values()){t.live=false;t.arc=0;t.rawArc=0;t.debt=0;t.reverse=0;t.peak=0;t.last=t.prev=t.rawPrev=t.smooth=null}
   }
   function makeCircleTrack(type,now){

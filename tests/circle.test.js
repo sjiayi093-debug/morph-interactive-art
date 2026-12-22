@@ -33,7 +33,7 @@ const stopHold=env=>{
   env.advance(42,1/60)
 }
 
-test('single-hand loose circle: 1 loop magnetically aligns to stamen front (2π), half loop holds on back (~π)',async()=>{
+test('single-hand loose circle: 1 loop magnetically aligns to stamen front (2π), half loop also returns to front',async()=>{
   const env=rig(),{world,pointMove,advance}=env
   // Single hand clockwise 1 full loop -> turns right and settles on exact stamen front (+2π).
   pointMove('h1',pt(C1,0))
@@ -61,8 +61,7 @@ test('single-hand loose circle: 1 loop magnetically aligns to stamen front (2π)
   await stopHold(env)
   assert.ok(Math.abs(world.pose.angle-2*TAU)<.01,`~3/4 clockwise loop also aligns forward to 2*2π stamen front, got ${world.pose.angle}`)
 
-  // Half loop counter-clockwise -> turns back left by ~π and stays at the back (no snap-back to front).
-  const beforeHalf=world.pose.angle
+  // Half loop counter-clockwise -> still comes to rest on a stamen front, never on the back.
   pointMove('h1',pt(C1,0))
   for(let i=1;i<=STEPS/2;i++){
     pointMove('h1',pt(C1,-i/STEPS*TAU))
@@ -70,11 +69,9 @@ test('single-hand loose circle: 1 loop magnetically aligns to stamen front (2π)
   }
   assert.equal(world.circleDir,-1,'counter-clockwise loop reports negative left-turn direction')
   await stopHold(env)
-  const deltaHalf=world.pose.angle-beforeHalf
-  assert.ok(deltaHalf<-2.5&&deltaHalf>-3.7,`half counter-clockwise loop turns ~-π and holds in place, got ${deltaHalf}`)
-  const heldAngle=world.pose.angle
   advance(90)
-  assert.ok(Math.abs(world.pose.angle-heldAngle)<1e-4,'flower stays where it stopped without returning to front')
+  const offFront=Math.abs(world.pose.angle-Math.round(world.pose.angle/TAU)*TAU)
+  assert.ok(offFront<.01,`half loop settles on a stamen front, got ${world.pose.angle}`)
 })
 
 test('imperfect small & flat oval loops still rotate smoothly; straight moves & stamen strumming never misfire',async()=>{
@@ -134,7 +131,7 @@ test('ribbon, mouse fallback, reset and bilingual gesture guide stay consistent'
   for(let i=1;i<=20;i++){send('pinchMove',pt(BLANK,i/40*TAU),'p1','mouse');advance(2,1/60)}
   send('pinchEnd',pt(BLANK,.5*TAU),'p1','mouse')
   advance(40)
-  assert.ok(world.pose.angle>2.4,`mouse half-circle rotates and holds angle, got ${world.pose.angle}`)
+  assert.ok(Math.abs(world.pose.angle-Math.round(world.pose.angle/TAU)*TAU)<.01,`mouse half-circle also returns to front, got ${world.pose.angle}`)
 
   // Reset restores opening angle.
   world.reset()
@@ -145,5 +142,5 @@ test('ribbon, mouse fallback, reset and bilingual gesture guide stay consistent'
   const en={innerHTML:''},zh={innerHTML:''}
   renderGuide(en,0,false);renderGuide(zh,0,true)
   assert.ok(en.innerHTML.includes('one index finger')&&en.innerHTML.includes('stamen front'))
-  assert.ok(zh.innerHTML.includes('单手画圈旋转')&&zh.innerHTML.includes('花蕊正面')&&zh.innerHTML.includes('半圈'))
+  assert.ok(zh.innerHTML.includes('单手画圈旋转')&&zh.innerHTML.includes('花蕊正面')&&zh.innerHTML.includes('回到花蕊正面'))
 })
