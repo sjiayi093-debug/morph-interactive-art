@@ -17,9 +17,11 @@ test('former picking area accepts fingertip drawing, pulses and links',()=>{
   assert.ok(!('nearNode' in g.space || 'tilt' in g.space || 'grip' in g.space))
   g.point(d)
   assert.equal(g.hint,'aurora')
-  g.press(d);g.release(d)
+  // Linking is mouse / touch only.
+  const m={...d,source:'mouse'}
+  g.press(m);g.release(m)
   assert.ok(g.paths.pending)
-  const next={...d,point:{x:.43,y:.49}}
+  const next={...m,point:{x:.43,y:.49}}
   g.press(next);g.release(next)
   assert.equal(g.paths.count,1)
   assert.deepEqual(sounds,['pulse','link'])

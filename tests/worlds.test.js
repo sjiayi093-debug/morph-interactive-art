@@ -106,18 +106,16 @@ test('S5 synthetic: Lumina stir, pulse, steer, feeding, night, resonance and lig
   w.pointerMove(toScreen(s0.world[m*2]+30,s0.world[m*2+1]),toScreen(s0.world[m*2],s0.world[m*2+1]),'m')
   assert.ok(w.stirs>=1)
   assert.ok(Math.abs(s0.kx)+Math.abs(s0.ky)>1)
-  // Breathing pulse: close then open the hand quickly. Rhythmic breaths build a combo and push the jelly.
+  // Breathing pulse is button / key only: closing and opening the hand does nothing.
   const hand=a=>({missing:false,pinched:false,form:{curled:false,amount:a}})
   let ms=0
   const breath=()=>{w.sample([hand(.2)],ms);ms+=150;w.sample([hand(.8)],ms);ms+=500}
+  breath();step(30);assert.equal(w.pulses,0)
   const y0=w.pos.y
-  breath();step(30);assert.equal(w.pulses,1)
-  breath();step(30);assert.equal(w.pulses,2)
+  w.pulse();step(30);assert.equal(w.pulses,1)
+  w.pulse();step(30);assert.equal(w.pulses,2)
   assert.equal(w.combo,2)
   assert.ok(w.pos.y>y0||w.pos.y!==y0,'pushed')
-  // A slow close (held fist) is not a breath.
-  w.sample([hand(.2)],ms);ms+=900;w.sample([hand(.8)],ms);ms+=500
-  assert.equal(w.pulses,2)
   step(60*4)
   // Steer: pinching the bell tows the whole jelly; releasing it glides and drifts home.
   const bellPt=toScreen(-5,62)
@@ -159,6 +157,8 @@ test('S5 synthetic: Lumina stir, pulse, steer, feeding, night, resonance and lig
   const open={missing:false,pinched:false,form:{curled:false,amount:.9,spread:true}}
   const before2=log.filter(e=>e[0]==='pluck').length
   for(let k=0;k<6;k++)w.sample([open,open],30000+k*100)
+  assert.equal(w.tides,0,'open palms no longer release the tide')
+  assert.equal(w.tide(),true)
   assert.equal(w.tides,1)
   assert.equal(w.charge,0)
   assert.equal(w.hint,'luminaTideGo')
