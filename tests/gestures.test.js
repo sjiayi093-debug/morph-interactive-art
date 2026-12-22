@@ -87,3 +87,24 @@ test('synthetic: turn across ±π, no release duplication on reset',()=>{
   assert.equal(of('pinchEnd').length,1)
   assert.equal(of('trackingLost').length,1)
 })
+
+test('easy two-hand zoom: bent palms and fast pulls count, fists do not, default stays strict',()=>{
+  const hand=(x,amount)=>{
+    const y=.45,p=Array.from({length:21},()=>({x:1-x,y:y+.12,z:0}))
+    for(let j=0;j<4;j++)for(let i=0;i<4;i++)p[5+j*4+i]={x:1-x+.038*(j-1),
+      y:y-(i===1?.042:i===2?.087*amount:i===3?.2*amount-.058:0),z:-(i/3)*(1-amount)*.036}
+    p[4]={x:1-x-.136,y:y+.015,z:0}
+    return p
+  }
+  const total=(easy,amount,step)=>{
+    let sum=0,now=0
+    const g=new Gestures((type,d)=>{if(type==='zoomChange')sum+=Math.log(d.scale)},{expressive:true,handRotation:false})
+    g.easyZoom=easy
+    for(let d=.12;d<=.34;d+=step)g.frame({landmarks:[hand(.5-d,amount),hand(.5+d,amount)]},now+=90,640,480)
+    return sum
+  }
+  assert.ok(total(true,.6,.02)>.7,'bent palms zoom')
+  assert.equal(total(false,.6,.02),0,'the flower keeps its strict entry')
+  assert.ok(total(true,1,.1)>.7,'a fast pull is not discarded')
+  assert.equal(total(true,0,.02),0,'fists never zoom')
+})

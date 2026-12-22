@@ -62,6 +62,22 @@ function normal(p,side) {
   return { x:-x*scale, y:y*scale, z:z*scale }
 }
 
+// Relaxed two-hand zoom for the heavier worlds: naturally bent palms count, fists and pointing do not.
+const easyOpen=(h,min)=>!!h.form&&!h.form.pointing&&!h.form.curled&&h.form.amount>min
+// Two-finger state with hysteresis: two clear samples to enter, about 130 ms of doubt to leave.
+function twoFinger(h,now,gap){
+  const f=h.form,seen=!!f?.two&&!h.pinched&&gap>.45
+  if(seen){h.twoSeen=now;h.twoCount=(h.twoCount||0)+1}
+  else{
+    h.twoCount=0
+    if(h.twoFinger&&(!f||f.curled||f.spread||h.pinched||now-h.twoSeen>130))h.twoFinger=false
+  }
+  if(h.twoCount>=2)h.twoFinger=true
+  // Neither gesture may act while the middle finger is still on its way up or down.
+  h.unsure=!h.twoFinger&&(seen||(f?.pointing&&f.middle>.5))
+  const p=h.points
+  h.pair={x:1-(p[8].x+p[12].x)/2,y:(p[8].y+p[12].y)/2}
+}
 export class Gestures {
   constructor(emit,options={}) {
     this.emit=(type,data={})=>emit(type,{source:'hand',...data})
@@ -223,7 +239,9 @@ export class Gestures {
       h.gap=gap
       if(this.form){
         h.form=handForm(h)
-        h.aiming=h.form?.pointing || (!h.form?.curled && !this.form.active && gap<.66)
+        if(!this.easyZoom)twoFinger(h,now,gap)
+        else h.twoFinger=h.unsure=false
+        h.aiming=h.twoFinger || h.form?.pointing || (!h.form?.curled && !this.form.active && gap<.66)
       }
       const data={id:h.id,point:h.index,thumb:h.thumb,hand:h}
       this.emit('pointerMove',data)
@@ -249,7 +267,7 @@ export class Gestures {
       // until the hand really expires (handled above) or returns.
       if(this.form && this.hands.length===1 && !visible.length) return visible
       const survivor=visible[0]
-      if(dual && survivor && pair && now-pair.seen<=130 &&
+      if(dual && survivor && pair && now-pair.seen<=(this.easyZoom?this.config.grace:130) &&
         !survivor.pinched && !survivor.count && !survivor.aiming && survivor.form?.amount>.5){
         this.baseline=pair
         pair.gap=true
@@ -305,8 +323,9 @@ export class Gestures {
       }
       // A brief change in palm foreshortening must not discard an ongoing zoom.
       // Missing hands and explicit pointing/pinching always stop it immediately.
-      if(visible.every(h=>h.form?.spread))this.zoomUntil=now+160
-      else if(!(now<this.zoomUntil && visible.every(h=>h.form?.amount>.5))){
+      const easy=this.easyZoom
+      if(visible.every(h=>easy?easyOpen(h,this.intent==='ZOOM'?.42:.56):h.form?.spread))this.zoomUntil=now+(easy?300:160)
+      else if(!(now<this.zoomUntil && visible.every(h=>easy?easyOpen(h,.3):h.form?.amount>.5))){
         this.mode('AIMING')
         this.baseline=null
         return visible
@@ -326,9 +345,9 @@ export class Gestures {
           old.seen=now
           old.gap=false
           this.baseline=old
-        }else if(this.form?change<(old.gap ? .16 : .32):scale>.72&&scale<1.38) {
+        }else if(this.form?change<(this.easyZoom?(old.gap ? .5 : .8):(old.gap ? .16 : .32)):scale>.72&&scale<1.38) {
           this.baseline.activeUntil=now+(this.form?220:100)
-          this.emit('zoomChange',{scale:Math.pow(scale,.72),distance:span})
+          this.emit('zoomChange',{scale:Math.pow(scale,this.easyZoom?1:.72),distance:span})
         }
       }
     } else {
