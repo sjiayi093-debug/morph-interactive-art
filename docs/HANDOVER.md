@@ -1,3 +1,11 @@
+# 单手画圈旋转 + Umami Cloud 匿名统计上线 · 2026-12-23
+
+1. **Liquid Couture 单手画圈旋转**：由双手同向食指画圈改为单手食指低门槛随手画圈（顺时针右转、逆时针左转，约 1/10 圈激活，起步弧度平滑补回使 1 圈≈360°，停手即停不自动回正）；同步更新中英文手势说明与单手画圈细线动画图标；激活前优先保障花蕊拨弦不误触，激活中屏蔽拨弦与花瓣高亮。
+2. **Umami Cloud 免费版匿名统计**：替换未启用的 GA4 为无 Cookie 的 Umami（Website ID `84ba0db5-d088-404a-bb1f-cd3bc5b51231`），采集匿名访问、`world_enter`、`camera_auth`（7 类结果）、`gesture_trigger`（全手势 4s 节流）及 5 类 `gesture_fail`（`no_hand_10s`、`lost_mid_action`、`pinch_miss`、`circle_abort`/`wave_abort`/`hold_short`、`no_gesture_session`）。严格枚举白名单，零画面、零坐标上传；摄像头开启提示与菜单「统计与隐私」均注明“画面不上传，仅做匿名统计”，保留本机一键关闭开关。
+3. **坑与下一步**：本地 `vite.config.js`、`index.html`、`public/_headers` 三处 CSP 必须同步放行 `cloud.umami.is`、`gateway.umami.is`、`*.umami.dev`；Antigravity 内置沙盒预览会拦截 `127.0.0.1` 外发请求，需在 Chrome 或线上域名验收统计到账。下一步：线上摄像头真人试用与 Umami 后台看数。
+
+---
+
 # S7.3 · Pages 直传包已准备，待本人发布 · 2026-12-21
 
 下一步由本人登录 Cloudflare，选 Workers & Pages → Create application → Pages → Drag and drop，确认免费档后上传本地 private/S7.3-pages/MORPH-Pages.zip 并正式发布。建议名称 morph-art，实际域名待平台分配。仅上传静态包，不接入 Git。原 Workers 站 https://morph-art.morph-interactive-art.workers.dev/ 保留，本次未复核。新域名确定后，GA4 需另行更新 src/analytics.js 的 host、配置衡量 ID 后重新构建。 未登录、未授权、未上传、未部署、未推送。未做额外测试，手机与电脑实机、线上响应头和正式链接均待验收。[Cloudflare 直传说明](https://developers.cloudflare.com/pages/get-started/direct-upload/)。

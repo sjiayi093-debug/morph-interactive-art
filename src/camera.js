@@ -5,7 +5,7 @@ import wasmBinary from '@mediapipe/tasks-vision/vision_wasm_internal.wasm?url'
 
 const messages={
   off:['Enable Camera','开启摄像头'],
-  ask:['Video only. Hand tracking runs on your device and no video is uploaded. Camera access does not enable analytics. See Analytics & privacy.','仅使用摄像头画面，手势在你的设备上识别，画面不会上传。开启摄像头不会自动同意统计。可在菜单「统计与隐私」中管理。'],
+  ask:['Hand tracking runs locally on your device. No video or landmarks are uploaded; anonymous stats only.','手势在本地识别，画面不上传，仅做匿名统计。'],
   allow:['Continue','继续开启'],cancel:['Cancel','取消'],
   waiting:['Allow video in your browser','请在浏览器中允许视频权限'],
   loading:['Loading hand model…','正在加载手部模型…'],
@@ -80,9 +80,13 @@ export function setupCamera(input) {
   }
   function close(reason='') {
     const s=session
+    const wasLive=!!s?.reported
+    const wasTrying=!!s&&!s.reported
     session=null
     state='off'
     error=reason
+    if(wasTrying&&reason) lifecycle('camera_auth',reason)
+    else if(wasLive) lifecycle('camera_close',reason||'user')
     if(s) {
       pause(s)
       clearTimeout(s.watch)
@@ -178,7 +182,7 @@ export function setupCamera(input) {
       clearTimeout(s.watch)
       s.detector=detector
       s.ready=true
-      if(!s.reported){s.reported=true;lifecycle('camera')}
+      if(!s.reported){s.reported=true;lifecycle('camera');lifecycle('camera_auth','granted')}
       if(state!=='hidden') state='open'
       view()
       schedule(s)
@@ -239,7 +243,8 @@ export function setupCamera(input) {
     $('allow').focus()
   }
   $('allow').onclick=()=>{informed=true;open()}
-  $('cancel').onclick=$('stop').onclick=()=>{close();$('enable').focus()}
+  $('cancel').onclick=()=>{if(state==='ask')lifecycle('camera_auth','cancel');close();$('enable').focus()}
+  $('stop').onclick=()=>{close();$('enable').focus()}
   $('fold').onclick=()=>{state='hidden';overlay.clear();view();$('show').focus()}
   $('show').onclick=()=>{state='open';view();$('fold').focus()}
   document.addEventListener('visibilitychange',()=>{

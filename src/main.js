@@ -308,7 +308,7 @@ if(!gl){
   window.addEventListener('pagehide',()=>{activePull?.reset?.();audio.silence()})
   window.addEventListener('pageshow',audio.resume)
   const shown=input.shown
-  try{analytics()}catch{/* Optional metrics must not block the artwork. */}
+  try{analytics(input,hub)}catch{/* Optional metrics must not block the artwork. */}
   const monitorView=setupCamera(input)
   updateCamera=monitorView.view
   if(import.meta.env.DEV) {

@@ -52,24 +52,30 @@ export function bindPull(events,world,sound,measure,handsFn) {
     // Open palms zoom or turn. Do not spend two full mesh picks per camera frame.
     const aiming=d.source!=='hand'||!!d.hand?.aiming
     const pointing=d.source!=='hand'||d.hand?.aiming||world.intent==='AIMING'
-    // Track each aiming index finger first so two-hand circling works anywhere on
-    // the flower; a hand that stops aiming drops out and ends the pair at once.
+    // If a circle gesture is ALREADY live, rotation owns the pointer until it stops.
+    if(!owners.size&&world.circleEngaged?.()){
+      if(d.source==='hand'){
+        if(aiming)world.indexCircle?.(d.id,d.point)
+        else world.circleUp?.(d.id)
+      }
+      world.hover(null,d.id)
+      return
+    }
+    // Before rotation latches, a pointing finger over a stamen tip plucks the harp
+    // and clears any unlatched arc so strumming across the stamens never misfires rotation.
+    if(pointing&&!owners.size&&world.pluckStamen?.(d.point,d.id)){
+      world.circleUp?.(d.id,true)
+      world.hover(null,d.id)
+      return
+    }
+    // Otherwise feed single-hand loose circle detection anywhere on or around the flower.
     if(d.source==='hand'&&!owners.size){
       if(aiming)world.indexCircle?.(d.id,d.point)
       else world.circleUp?.(d.id)
-    }
-    // While both aiming hands are moving in a circle, rotation owns the pointers:
-    // pause petal preselection and stamen plucking so circling over the flower
-    // never misfires them. They resume as soon as the circling stops.
-    if(!owners.size&&(world.circleEngaged?.()||(d.source==='hand'&&handCount()>=2&&world.circleRecent?.()))){
-      world.hover(null,d.id)
-      return
-    }
-    // A pointing finger over a stamen tip plucks the harp instead of picking a petal.
-    if(pointing&&!owners.size&&world.pluckStamen?.(d.point,d.id)){
-      world.circleUp?.(d.id)
-      world.hover(null,d.id)
-      return
+      if(world.circleEngaged?.()){
+        world.hover(null,d.id)
+        return
+      }
     }
     world.hover(pointing?d.point:null,d.id)
   })

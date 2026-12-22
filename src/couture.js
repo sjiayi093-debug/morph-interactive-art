@@ -1,4 +1,4 @@
-import {play,currentSource} from './metrics.js'
+import {play,fail,currentSource} from './metrics.js'
 import {preselection} from './preselection.js'
 import {scatter} from './scatter.js'
 import * as T from 'three'
@@ -60,7 +60,7 @@ export function couture(camera,sound,marker,second) {
   let intent='IDLE',preview=null
   let plucks=0,charge=0,chargeTier=0,chargeIdle=0,chargeGlow=0,chargeCue=false
   let echoAge=99,echoStrength=0,echoMax=0,echoFade=0,burstCount=0
-  let ribbonActive=false,ribbonMax=0,circleLive=false,circleLastActive=0,circleDir=0,circleBoost=0,circleSettling=false
+  let ribbonActive=false,ribbonMax=0,circleLive=false,circleIdle=0,circleIdleFrames=0,circleDir=0,circleBoost=0,circleSettling=false,circleOwner=null
   const pluckGate=new Map(),ribbonPoints=new Map(),circleState=new Map()
   const heartLocal=new T.Vector3(570,-570,0),lean={x:0,y:0,z:0,amount:0}
   const worldA=new T.Vector3(),worldB=new T.Vector3(),worldMid=new T.Vector3(),localMid=new T.Vector3(),probe=new T.Vector3()
@@ -147,118 +147,178 @@ export function couture(camera,sound,marker,second) {
       if(ribbonMax>150)addCharge(.12)
     }
   }
-  // Two-hand live circle (plus single-pointer mouse/touch fallback): while both
-  // index fingers trace same-direction circles in empty space, the flower
-  // turns live with the averaged angular motion. One hand alone never rotates.
-  // When the circling stops, the flower eases back to the exact front and can
-  // be used immediately for aiming/pinching with no waiting or re-arm pause.
+  // Single-hand loose live circle (plus mouse/touch fallback): tracing even a
+  // small, oval or imperfect loop with one pointing index finger turns the
+  // flower live (clockwise -> right, counter-clockwise -> left, ~1 loop = 1 full
+  // turn) and stops in place as soon as the hand stops. Straight pointing and
+  // back-and-forth stamen strums cancel out before reaching the entry arc.
   const TAU=Math.PI*2,CIRCLE_GAIN=1
-  const CIRCLE_MIN_ARC=.12,CIRCLE_DECAY=400,CIRCLE_HOLD=200,CIRCLE_STOP=220,CIRCLE_STEP=3.5
+  const HAND_MIN_ARC=.56,POINTER_MIN_ARC=.16,CIRCLE_DECAY=760,CIRCLE_STOP=.18
   function cancelCircles(){
-    circleState.clear();circleLive=false;circleSettling=false;circleBoost=0;circleDir=0
+    circleState.clear();circleLive=false;circleIdle=0;circleIdleFrames=0;circleSettling=false;circleBoost=0;circleDir=0;circleOwner=null
   }
-  function decayed(t,now){
-    return t.arc*Math.exp(-Math.max(0,now-t.time)/CIRCLE_DECAY)
-  }
-  function liveRotate(delta,dir,now){
+  function liveRotate(delta,dir,now,id){
     if(!delta)return false
-    // A fresh circle immediately continues from the current displayed angle.
-    if(circleSettling){circleSettling=false;turn=angle}
-    circleLive=true;circleLastActive=now;circleBoost=1;circleDir=dir
-    rotate(delta)
+    circleSettling=false
+    circleLive=true;circleIdle=0;circleIdleFrames=0;circleBoost=1;circleDir=dir;circleOwner=id
+    rotate(delta,true)
     return true
   }
   function endLiveCircle(){
     if(!circleLive)return
-    circleLive=false
-    const front=Math.round(angle/TAU)*TAU
-    if(Math.abs(front-angle)>.0012){turn=front;circleSettling=true;circleBoost=1}
-    else{angle=front;turn=front;circleSettling=false;circleBoost=0;circleDir=0}
+    circleLive=false;circleSettling=false;circleDir=0;circleOwner=null
+    // Trim only extreme lag spikes while preserving the drawn angle so 1 loop = 1 turn.
+    if(Math.abs(turn-angle)>.45)turn=angle+clamp(turn-angle,-.45,.45)
+    for(const t of circleState.values()){t.live=false;t.arc=0;t.debt=0;t.reverse=0}
+  }
+  function makeCircleTrack(type,now){
+    return {type,last:null,prev:null,rawPrev:null,smooth:null,arc:0,peak:0,debt:0,reverse:0,live:false,everLive:false,plucked:false,liveSign:0,time:now,lastTurn:now,lastMove:now}
+  }
+  function checkCircleAbort(t){
+    if(t&&t.type==='hand'&&!t.everLive&&!t.plucked&&t.peak>=HAND_MIN_ARC*.5&&t.peak<HAND_MIN_ARC){
+      fail('circle_abort')
+    }
   }
   function feedCircle(id,t,point){
+    if(t.type==='hand'&&(ribbonActive||slots.some(s=>s.held)||flight.active))return false
+    if(circleLive&&circleOwner!==null&&circleOwner!==id)return false
     const W=viewW(),H=viewH(),px=point.x*W,py=point.y*H
+    const minStep=Math.max(1.4,Math.min(W,H)*.0024)
+    const maxStep=Math.max(170,Math.min(W,H)*.32)
     const now=performance.now()
-    t.arc*=Math.exp(-Math.max(0,now-t.time)/CIRCLE_DECAY)
+    const rawDt=Math.max(0,now-t.time)
+    if(!t.live){
+      if(rawDt>950){checkCircleAbort(t);t.arc=0;t.peak=0}
+      else t.arc*=Math.exp(-Math.min(80,rawDt)/CIRCLE_DECAY)
+    }
     t.time=now
     if(!t.last){t.last={x:px,y:py};t.lastMove=now;return false}
     const dx=px-t.last.x,dy=py-t.last.y,dist=Math.hypot(dx,dy)
-    if(dist<CIRCLE_STEP)return false
-    if(dist>170){t.prev=null;t.arc=0;t.last={x:px,y:py};t.lastMove=now;return false}
-    const v={x:dx/dist,y:dy/dist}
+    if(dist<minStep)return false
+    if(dist>maxStep){
+      t.prev=null;t.rawPrev=null;t.smooth=null;t.arc=0;t.debt=0;t.reverse=0
+      t.last={x:px,y:py};t.lastMove=now
+      return false
+    }
+    const raw={x:dx/dist,y:dy/dist}
+    // Back-and-forth linear strumming reverses nearly 180 deg; reset unlatched arc
+    // while keeping oval end-caps valid once circling or turning < ~152 deg.
+    if(!t.live&&t.rawPrev&&t.rawPrev.x*raw.x+t.rawPrev.y*raw.y<-.88){
+      t.arc=0;t.peak=0;t.prev=raw;t.rawPrev=raw;t.smooth=raw;t.last={x:px,y:py};t.lastMove=now
+      return false
+    }
+    t.rawPrev=raw
+    let v=raw
+    if(t.smooth){
+      const sx=t.smooth.x*.28+raw.x*.72,sy=t.smooth.y*.28+raw.y*.72
+      const sl=Math.hypot(sx,sy)||1
+      v={x:sx/sl,y:sy/sl}
+    }
+    t.smooth=v
     if(!t.prev){t.prev=v;t.last={x:px,y:py};t.lastMove=now;return false}
     const cross=t.prev.x*v.y-t.prev.y*v.x,dot=t.prev.x*v.x+t.prev.y*v.y
     const turnDelta=Math.atan2(cross,dot)
-    if(Math.abs(turnDelta)>2.2){t.arc=0;t.prev=v;t.last={x:px,y:py};t.lastMove=now;return false}
+    t.prev=v;t.last={x:px,y:py};t.lastMove=now
+    if(Math.abs(turnDelta)>2.78){
+      if(!t.live)t.arc=0
+      return false
+    }
     let applied=false
-    if(Math.abs(turnDelta)>=.012){
-      t.arc+=turnDelta*CIRCLE_GAIN
-      t.lastTurn=now
-      const arcSign=Math.sign(t.arc),turnSign=Math.sign(turnDelta)
-      if(t.type==='pointer'){
-        if(Math.abs(t.arc)>=CIRCLE_MIN_ARC&&arcSign===turnSign)
-          applied=liveRotate(turnDelta*CIRCLE_GAIN,turnSign,now)
-      }else if(arcSign===turnSign&&Math.abs(t.arc)>=CIRCLE_MIN_ARC){
-        // Require exactly two hand trackers, both actively circling the same way.
-        const hands=[...circleState.values()].filter(x=>x.type==='hand')
-        if(hands.length===2&&!ribbonActive&&!slots.some(s=>s.held)&&!flight.active){
-          const other=hands[0]===t?hands[1]:hands[0]
-          const oa=decayed(other,now)
-          if(oa*arcSign>0&&Math.abs(oa)>=CIRCLE_MIN_ARC&&now-other.lastTurn<=CIRCLE_HOLD)
-            applied=liveRotate(turnDelta*CIRCLE_GAIN*.5,turnSign,now)
+    const minTurn=t.live?.002:.004
+    if(Math.abs(turnDelta)>=minTurn){
+      const stepTurn=clamp(turnDelta,-1.45,1.45)*CIRCLE_GAIN
+      const turnSign=Math.sign(stepTurn)
+      const threshold=t.type==='pointer'?POINTER_MIN_ARC:HAND_MIN_ARC
+      if(!t.live){
+        t.arc+=stepTurn
+        t.peak=Math.max(t.peak,Math.abs(t.arc))
+        t.lastTurn=now
+        const arcSign=Math.sign(t.arc)
+        if(Math.abs(t.arc)>=threshold&&arcSign===turnSign){
+          t.live=true
+          t.everLive=true
+          t.peak=0
+          t.liveSign=arcSign
+          // Smoothly pay back the pre-activation entry arc over the loop so one
+          // hand circle still yields one full 360 deg flower rotation without a jump.
+          t.debt=t.arc-stepTurn
+          let delta=stepTurn
+          const take=Math.sign(t.debt)*Math.min(Math.abs(t.debt),Math.abs(stepTurn)*.45)
+          t.debt-=take
+          delta+=take
+          applied=liveRotate(delta,arcSign,now,id)
+        }
+      }else{
+        t.lastTurn=now
+        if(turnSign===t.liveSign){
+          t.reverse*=.5
+          let delta=stepTurn
+          if(Math.abs(t.debt)>1e-4){
+            const take=Math.sign(t.debt)*Math.min(Math.abs(t.debt),Math.abs(stepTurn)*.42)
+            t.debt-=take
+            delta+=take
+          }
+          applied=liveRotate(delta,t.liveSign,now,id)
+        }else{
+          // Wobbles on an irregular or oval loop briefly bend the wrong way; absorb
+          // small dips without dropping live rotation, but switch cleanly on a real reversal.
+          t.reverse+=stepTurn
+          if(Math.abs(t.reverse)>=threshold*.82){
+            t.liveSign=turnSign
+            t.debt=t.reverse-stepTurn
+            t.reverse=0
+            applied=liveRotate(stepTurn,turnSign,now,id)
+          }else{
+            circleIdle=0;circleIdleFrames=0
+          }
         }
       }
     }
-    t.prev=v;t.last={x:px,y:py};t.lastMove=now
     return applied
   }
   // Mouse / touch fallback: press and drag a circle in empty space.
   function circleDown(id,point){
     if(!point||ribbonActive||slots.some(s=>s.held))return false
-    circleState.set(id,{type:'pointer',last:null,prev:null,arc:0,time:performance.now(),lastTurn:performance.now(),lastMove:performance.now()})
+    circleState.set(id,makeCircleTrack('pointer',performance.now()))
     return true
   }
-  function circleUp(id){
+  function circleUp(id,plucked=false){
     const t=circleState.get(id)
     if(!t)return
+    if(plucked)t.plucked=true
+    else checkCircleAbort(t)
     circleState.delete(id)
-    if(circleLive)endLiveCircle()
+    if(circleLive&&(circleOwner===null||circleOwner===id))endLiveCircle()
   }
   function circleReset(ids){
     if(ids){
       for(const id of ids)circleState.delete(id)
-      if(circleLive)endLiveCircle()
+      if(circleLive&&(circleOwner===null||ids.includes(circleOwner)))endLiveCircle()
     }else cancelCircles()
   }
   function circleMove(id,point){
     if(!point||ribbonActive)return
     let t=circleState.get(id)
-    if(!t){t={type:'pointer',last:null,prev:null,arc:0,time:performance.now(),lastTurn:performance.now(),lastMove:performance.now()};circleState.set(id,t)}
+    if(!t){t=makeCircleTrack('pointer',performance.now());circleState.set(id,t)}
     feedCircle(id,t,point)
   }
   function circleLocked(){return false}
-  // Index finger: both hands must be pointing in empty space and circling the
-  // same way. A single hand accumulates nothing visible and never rotates.
+  // Single pointing index finger: loose circle anywhere rotates the flower live.
   function indexCircle(id,point){
     if(!point)return 'none'
     if(ribbonActive||slots.some(s=>s.held)||flight.active){circleState.delete(id);return 'none'}
     const now=performance.now()
     let t=circleState.get(id)
-    if(!t||t.type!=='hand'){t={type:'hand',last:null,prev:null,arc:0,time:now,lastTurn:now,lastMove:now};circleState.set(id,t)}
+    if(!t||t.type!=='hand'){t=makeCircleTrack('hand',now);circleState.set(id,t)}
     feedCircle(id,t,point)
     return 'blank'
   }
-  // True while the two-hand circle gesture owns the pointers: live rotation, or
-  // two aiming hands that are both moving right now. Used to pause pluck/hover.
+  // True while live circle rotation owns the pointer, pausing petal hover and stamen plucks.
   function circleEngaged(){
-    if(circleLive)return true
-    const now=performance.now()
-    const hands=[...circleState.values()].filter(x=>x.type==='hand')
-    return hands.length===2&&hands.every(t=>now-t.lastMove<=220)
+    return circleLive
   }
   function circleRecent(){
-    if(circleLive)return true
-    const now=performance.now()
-    return [...circleState.values()].some(x=>x.type==='hand'&&now-x.lastMove<=220)
+    return circleLive
   }
   function setIntent(next){
     if(next===intent)return
@@ -383,7 +443,11 @@ export function couture(camera,sound,marker,second) {
   let reachedClosed=false
   const clamp=T.MathUtils.clamp
   function freeze(){if(!circleSettling)turn=angle;scale=zoom;open=bloom}
-  function rotate(d){if(d)play('rotate',true);turn=angle+clamp(turn-angle+d,-.68,.68)}
+  function rotate(d,live=false){
+    if(d)play('rotate',true)
+    if(live)turn+=clamp(d,-1.6,1.6)
+    else turn=angle+clamp(turn-angle+d,-.68,.68)
+  }
   let handZoom=false
   function magnify(r,hand=false){
     handZoom=hand
@@ -408,8 +472,9 @@ export function couture(camera,sound,marker,second) {
   function pose(dt) {
     // Circling may turn a full loop in about a second; allow a faster, still
     // smoothed follow while the circle gesture is active, then settle back.
-    const maxSpin=dt*(circleBoost>.02?7.2:3.6)
-    const spin=clamp((turn-angle)*(1-Math.exp(-dt*17)),-maxSpin,maxSpin)
+    const maxSpin=dt*(circleLive?24:circleBoost>.02?14:3.6)
+    const follow=circleLive?28:18
+    const spin=clamp((turn-angle)*(1-Math.exp(-dt*follow)),-maxSpin,maxSpin)
     angle+=spin
     if(circleBoost>0)circleBoost*=Math.exp(-dt*3.6)
     if(circleSettling&&Math.abs(turn-angle)<.0015){angle=turn;circleSettling=false;circleBoost=0;circleDir=0}
@@ -508,7 +573,10 @@ export function couture(camera,sound,marker,second) {
         u.echoW.value=26+echoAge*62
       }
     }
-    if(circleLive&&performance.now()-circleLastActive>CIRCLE_STOP)endLiveCircle()
+    if(circleLive){
+      circleIdle+=dt;circleIdleFrames++
+      if(circleIdleFrames>=2&&circleIdle>CIRCLE_STOP)endLiveCircle()
+    }
     ornaments.update(t,bloom,flying,{dt,burst:burstPulse})
     for(const slot of slots)slot.refresh(t)
     const next=slots[0].candidate??slots[1].candidate

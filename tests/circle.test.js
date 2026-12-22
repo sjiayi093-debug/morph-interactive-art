@@ -3,10 +3,11 @@ import assert from 'node:assert/strict'
 import {OrthographicCamera} from 'three'
 import {couture} from '../src/couture.js'
 import {bindPull} from '../src/bindPull.js'
+import {renderGuide} from '../src/gestureGuide.js'
 
 const TAU=Math.PI*2
 const wait=ms=>new Promise(r=>setTimeout(r,ms))
-const pace=()=>wait(8)
+const pace=()=>wait(6)
 
 function rig(){
   const camera=new OrthographicCamera(0,1672,0,-941,1,4000)
@@ -25,119 +26,115 @@ function rig(){
   world.update(0,1/60)
   return {world,events,pull,send,pointMove,advance,log}
 }
-const C1={x:.94,y:.13},C2={x:.06,y:.13},RX=.028,RY=.028*1280/720,STEPS=40
-const pt=(c,a)=>({x:c.x+RX*Math.cos(a),y:c.y+RY*Math.sin(a)})
-// Move both index hands together around their own blank circles.
-const both=async(env,angle,dirTrack)=>{
-  env.pointMove('h1',pt(C1,angle));env.pointMove('h2',pt(C2,angle))
-  env.advance(1,1/30);await pace()
-}
-const settle=async(env)=>{
-  await wait(230)
-  env.advance(1,1/60) // update notices the circling stopped and starts the front settle
-  env.advance(140)
+
+const C1={x:.52,y:.42},BLANK={x:.92,y:.14},STEPS=40
+const pt=(c,a,rx=.022,ry=.022*1280/720)=>({x:c.x+rx*Math.cos(a),y:c.y+ry*Math.sin(a)})
+const stopHold=env=>{
+  env.advance(24,1/60)
 }
 
-test('S3.7 synthetic: single index finger never turns; two same-direction index circles turn live, then settle to the front and can turn again immediately',async()=>{
+test('single-hand loose circle: clockwise turns right 1 full loop, counter-clockwise turns left, half loop stops in place',async()=>{
   const env=rig(),{world,pointMove,advance}=env
-  // Single-hand full clockwise loop: no rotation, no circling state.
+  // Single hand clockwise 1 full loop -> turns right (~+2π) and stops in place.
   pointMove('h1',pt(C1,0))
-  for(let i=1;i<=STEPS;i++){pointMove('h1',pt(C1,i/STEPS*TAU));advance(1,1/30);await pace()}
-  assert.ok(Math.abs(world.pose.angle)<1e-9,'single index finger never rotates the flower')
-  assert.equal(world.circling,false,'single index finger shows no circle state')
-  assert.equal(world.circleDir,0)
-  world.setIntent('READY');world.setIntent('AIMING');advance(2)
-  // Both hands clockwise: the flower turns live during the circles.
-  env.pointMove('h1',pt(C1,0));env.pointMove('h2',pt(C2,0));advance(1,1/30)
-  let midAngle=null,midCircling=null,midDir=null
+  let midAngle=0,midCircling=false,midDir=0
   for(let i=1;i<=STEPS;i++){
-    await both(env,i/STEPS*TAU)
-    if(i===12){midAngle=world.pose.angle;midCircling=world.circling;midDir=world.circleDir}
+    pointMove('h1',pt(C1,i/STEPS*TAU))
+    advance(2,1/60);await pace()
+    if(i===14){midAngle=world.pose.angle;midCircling=world.circling;midDir=world.circleDir}
   }
-  assert.ok(midAngle>.15,`both hands turn the flower live before a full loop, got ${midAngle}`)
+  assert.ok(midAngle>.5,`single hand turns flower live early in the loop, got ${midAngle}`)
   assert.equal(midCircling,true)
-  assert.equal(midDir,1,'clockwise pair reports positive direction')
-  assert.ok(world.pose.angle>3,'flower turns throughout the paired circles')
+  assert.equal(midDir,1,'clockwise loop reports positive right-turn direction')
   assert.deepEqual(world.locks,[null,null],'pointing never grabs petals')
-  await settle(env)
-  assert.ok(Math.abs(world.pose.angle-TAU)<1e-5,`stopping settles to exact front 2π, got ${world.pose.angle}`)
-  assert.equal(world.circleSettling,false)
+  await stopHold(env)
   assert.equal(world.circling,false)
   assert.equal(world.circleDir,0)
-  // No re-arm pause: start another paired clockwise loop immediately.
-  env.pointMove('h1',pt(C1,0));env.pointMove('h2',pt(C2,0));advance(1,1/30)
-  for(let i=1;i<=STEPS;i++)await both(env,i/STEPS*TAU)
-  await settle(env)
-  assert.ok(Math.abs(world.pose.angle-2*TAU)<1e-5,`immediate next round turns another 2π to the front, got ${world.pose.angle}`)
+  assert.ok(Math.abs(world.pose.angle-TAU)<.32,`one clockwise loop turns ~2π right, got ${world.pose.angle}`)
+
+  // Half loop counter-clockwise -> turns back left by ~π and stays at ~π (no snap-back to front).
+  const beforeHalf=world.pose.angle
+  pointMove('h1',pt(C1,0))
+  for(let i=1;i<=STEPS/2;i++){
+    pointMove('h1',pt(C1,-i/STEPS*TAU))
+    advance(2,1/60);await pace()
+  }
+  assert.equal(world.circleDir,-1,'counter-clockwise loop reports negative left-turn direction')
+  await stopHold(env)
+  const deltaHalf=world.pose.angle-beforeHalf
+  assert.ok(deltaHalf<-2.5&&deltaHalf>-3.7,`half counter-clockwise loop turns ~-π and holds in place, got ${deltaHalf}`)
+  const heldAngle=world.pose.angle
+  advance(90)
+  assert.ok(Math.abs(world.pose.angle-heldAngle)<1e-4,'flower stays where it stopped without returning to front')
 })
 
-test('S3.7 synthetic: opposite directions, one hand stopping, petal/circle protections, mouse fallback and reset behave safely',async()=>{
-  const env=rig(),{world,send,pointMove,advance}=env
-  // Opposite directions never rotate.
-  env.pointMove('h1',pt(C1,0));env.pointMove('h2',pt(C2,0));advance(1,1/30)
-  for(let i=1;i<=18;i++){env.pointMove('h1',pt(C1,i/STEPS*TAU));env.pointMove('h2',pt(C2,-i/STEPS*TAU));advance(1,1/30);await pace()}
-  assert.ok(Math.abs(world.pose.angle)<.02,'opposite circle directions do not rotate')
-  world.setIntent('READY');world.setIntent('AIMING');advance(2)
-  // Both start clockwise, then one hand stops while the other keeps circling:
-  // rotation stops shortly after and the flower settles back to the front.
-  env.pointMove('h1',pt(C1,0));env.pointMove('h2',pt(C2,0));advance(1,1/30)
-  for(let i=1;i<=12;i++)await both(env,i/STEPS*TAU)
-  const turning=world.pose.angle
-  assert.ok(turning>.2,'paired motion rotates')
-  const frozen=pt(C2,12/STEPS*TAU)
-  let stoppedAt=null
-  for(let i=13;i<=130;i++){
-    env.pointMove('h1',pt(C1,i/STEPS*TAU)) // only hand 1 keeps circling
-    env.pointMove('h2',frozen)            // hand 2 holds still
+test('imperfect small & flat oval loops still rotate smoothly; straight moves & stamen strumming never misfire',async()=>{
+  const env=rig(),{world,pointMove,advance}=env
+  // 1) Straight / gently curved approach to a petal does not rotate.
+  for(let i=0;i<=16;i++){
+    const u=i/16
+    pointMove('h1',{x:.18+u*.32,y:.62-u*.14+.012*Math.sin(u*2.2)})
     advance(1,1/30);await pace()
-    if(stoppedAt===null&&!world.circling)stoppedAt=i
   }
-  assert.ok(stoppedAt!==null,'one-hand stop ends live rotation and starts settling')
-  await settle(env)
-  assert.ok(Math.abs(world.pose.angle-Math.round(world.pose.angle/TAU)*TAU)<1e-5,'after one hand stops the flower settles to a front orientation')
-  assert.ok(Math.abs(world.pose.angle-0)<1e-4||Math.abs(world.pose.angle-TAU)<1e-4,'front is 0 or 2π here')
-  // Circling is allowed anywhere, including over a highlighted petal.
-  world.setIntent('AIMING');advance(2)
-  world.hover({x:.18,y:.62},'probe');advance(3)
-  assert.ok(world.hovered,'petal is hovered')
-  assert.equal(world.indexCircle('h1',pt(C1,.5)),'blank')
-  assert.equal(world.indexCircle('h2',pt(C2,.5)),'blank')
-  world.hover(null,'probe');world.setIntent('READY');advance(20)
-  // Two empty hand pinches still draw the ribbon and never rotate.
-  const a0=world.pose.angle
+  assert.ok(Math.abs(world.pose.angle)<1e-6,'gentle approach path never rotates')
+  assert.equal(world.circling,false)
+
+  // 2) Back-and-forth strumming across the 5 stamen tips plucks notes and never rotates.
+  const tips=world.stamenTips
+  for(let pass=0;pass<3;pass++){
+    const list=pass%2?[...tips].reverse():tips
+    for(const tip of list){
+      pointMove('h1',tip)
+      advance(1,1/30);await pace()
+    }
+  }
+  assert.ok(world.plucks>=5,'stamen harp still plucks cleanly')
+  assert.ok(Math.abs(world.pose.angle)<1e-6,'stamen strumming never misfires rotation')
+
+  // 3) Very small, squashed wobbly oval loop (rx=0.014, ry=0.009 with wobble) still turns easily.
+  const c={x:.78,y:.24}
+  pointMove('h1',{x:c.x+.014,y:c.y})
+  for(let i=1;i<=44;i++){
+    const a=i/44*TAU
+    const wobble=1+.14*Math.sin(a*3)
+    pointMove('h1',{x:c.x+.014*wobble*Math.cos(a),y:c.y+.009*wobble*Math.sin(a)})
+    advance(2,1/60);await pace()
+  }
+  await stopHold(env)
+  assert.ok(world.pose.angle>5.2,`small wobbly oval loop still rotates ~1 full turn, got ${world.pose.angle}`)
+})
+
+test('ribbon, mouse fallback, reset and bilingual gesture guide stay consistent',async()=>{
+  const env=rig(),{world,send,advance}=env
+  // Two empty hand pinches draw the ribbon and never rotate.
   send('pinchStart',{x:.05,y:.05},'a','hand')
   send('pinchStart',{x:.95,y:.05},'b','hand')
   assert.equal(world.ribbonActive,true)
-  for(let i=1;i<=24;i++){
-    const a=i/24*TAU
+  for(let i=1;i<=20;i++){
+    const a=i/20*TAU
     send('pinchMove',{x:.06+.03*Math.cos(a),y:.05+.03*Math.sin(a)},'a','hand')
     send('pinchMove',{x:.96-.03*Math.cos(a),y:.05+.03*Math.sin(a)},'b','hand')
     advance(1,1/30)
   }
-  assert.ok(Math.abs(world.pose.angle-a0)<.02,'ribbon never rotates the flower')
-  send('pinchEnd',{x:.06,y:.05},'a','hand');send('pinchEnd',{x:.96,y:.05},'b','hand');advance(60)
+  assert.ok(Math.abs(world.pose.angle)<.02,'ribbon never rotates the flower')
+  send('pinchEnd',{x:.06,y:.05},'a','hand');send('pinchEnd',{x:.96,y:.05},'b','hand');advance(40)
   assert.equal(world.ribbonActive,false)
-  // Mouse / touch fallback: live rotation while dragging a circle, settle to front on release,
-  // and a fresh press immediately turns again (no pause gate).
-  send('pinchStart',pt(C1,0),'p1','mouse')
-  let liveMouse=0
-  for(let i=1;i<=STEPS;i++){send('pinchMove',pt(C1,i/STEPS*TAU),'p1','mouse');advance(1,1/30);await pace();if(i===12)liveMouse=world.pose.angle}
-  assert.ok(liveMouse>.15,'mouse drag circle rotates live')
-  send('pinchEnd',pt(C1,0),'p1','mouse')
-  await settle(env)
-  const front1=world.pose.angle
-  assert.ok(Math.abs(front1-Math.round(front1/TAU)*TAU)<1e-5,'mouse release settles to front')
-  send('pinchStart',pt(C1,0),'p1','mouse')
-  for(let i=1;i<=STEPS;i++){send('pinchMove',pt(C1,i/STEPS*TAU),'p1','mouse');advance(1,1/30);await pace()}
-  send('pinchEnd',pt(C1,0),'p1','mouse')
-  await settle(env)
-  assert.ok(Math.abs(world.pose.angle-(front1+TAU))<1e-5||Math.abs(world.pose.angle-front1)<1e-5,'another mouse circle turns again immediately')
-  // Mid-circle reset clears live rotation and restores opening angle.
-  env.pointMove('h1',pt(C1,0));env.pointMove('h2',pt(C2,0));advance(1,1/30)
-  for(let i=1;i<=12;i++)await both(env,i/STEPS*TAU)
-  assert.ok(world.circling)
+
+  // Mouse drag circle in empty space rotates live and stops in place on release.
+  send('pinchStart',pt(BLANK,0),'p1','mouse')
+  for(let i=1;i<=20;i++){send('pinchMove',pt(BLANK,i/40*TAU),'p1','mouse');advance(2,1/60)}
+  send('pinchEnd',pt(BLANK,.5*TAU),'p1','mouse')
+  advance(40)
+  assert.ok(world.pose.angle>2.4,`mouse half-circle rotates and holds angle, got ${world.pose.angle}`)
+
+  // Reset restores opening angle.
   world.reset()
-  assert.equal(world.circling,false)
   advance(120)
-  assert.ok(Math.abs(world.pose.angle)<.002,'reset restores opening angle')
+  assert.ok(Math.abs(world.pose.angle)<.002,'reset restores front angle')
+
+  // Bilingual gesture guide reflects single-hand loose circle and stop-in-place.
+  const en={innerHTML:''},zh={innerHTML:''}
+  renderGuide(en,0,false);renderGuide(zh,0,true)
+  assert.ok(en.innerHTML.includes('one index finger')&&!en.innerHTML.includes('both index fingers'))
+  assert.ok(zh.innerHTML.includes('单手画圈旋转')&&!zh.innerHTML.includes('双手画圈旋转')&&!zh.innerHTML.includes('回正'))
 })

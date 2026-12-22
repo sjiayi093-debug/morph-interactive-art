@@ -15,7 +15,7 @@ const ICON={
   slide:()=>H('palm',32,29,.82,'m-slide')+dash('M10 50H54'),
   twist:()=>H('palm',32,31,.8,'m-twist')+dash('M12 18a24 24 0 0 1 40 0'),
   spread:()=>H('palm',17,30,.5,'m-l')+H('palm',47,30,.5,'m-r')+dash('M26 10H38'),
-  circle2:()=>`<circle class="dash spin" cx="17" cy="22" r="9"/><circle class="dash spin" cx="47" cy="22" r="9"/>`+H('point',17,41,.46)+H('point',47,41,.46),
+  circle:()=>`<circle class="dash spin" cx="32" cy="19" r="10.5"/>`+H('point',32,40,.58,'m-nod'),
   point:()=>H('point',32,31,.82,'m-nod')+rip(at(32,.82,15),at(31,.82,11),3.4),
   pinchpull:()=>H('pinch',26,31,.8,'m-pull')+dash('M32 28 52 42'),
   pair:()=>H('pinch',17,31,.55,'m-pl')+H('pinch',47,31,.55,'m-pr')+dash('M26 12H38'),
@@ -40,7 +40,7 @@ const T=(en,zh)=>({en,zh})
 const G=[T('View','视角控制'),T('Interactions','交互效果'),T('Special triggers','特殊触发')]
 const E=(g,icon,en,zh,den,dzh,aen,azh)=>({g,icon,name:T(en,zh),desc:T(den,dzh),alt:aen?T(aen,azh):null})
 const WORLDS=[[
-  E(0,'circle2','Circle to rotate','双手画圈旋转','Trace same-direction circles with both index fingers; the flower turns, then eases back when you stop.','双手食指同向画圈，花朵随之转动，停下后缓缓回正。','Mouse / touch: ↶ ↷ buttons · Keys: J / L','鼠标 / 触屏：↶ ↷ 按钮 · 键盘：J / L'),
+  E(0,'circle','Circle to rotate','单手画圈旋转','Trace a loose circle with one index finger—clockwise turns right, counter-clockwise turns left, one loop makes a full turn, and stopping stops in place.','单手伸食指随手画圈即可旋转花朵：顺时针右转、逆时针左转，划一圈转一圈，停手即停。','Mouse / touch: drag a circle or ↶ ↷ buttons · Keys: J / L','鼠标 / 触屏：空白处画圈或 ↶ ↷ 按钮 · 键盘：J / L'),
   E(0,'spread','Spread to zoom','双手缩放','Pull two open hands apart or together.','双手张开拉开或合拢。','Scroll or pinch the screen · Keys: + −','滚轮或双指捏合 · 键盘：+ −'),
   E(1,'pinchpull','Pinch & pull','捏合拉伸','Point at a petal to highlight it, pinch, pull, then let go.','伸食指瞄准花瓣，捏住拉伸再松手。','Mouse: drag a petal · Touch: press and pull','鼠标：拖动花瓣 · 触屏：按住拉伸'),
   E(1,'pair','Pull two petals','双手各拉一瓣','Pinch a different petal with each hand and pull together.','两只手各捏一片花瓣，同时拉伸。','Touch: turn on Two-finger pull','触屏：打开「双指独立拉伸」'),

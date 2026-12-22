@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="connect-src 'self' ws://127.0.0.1:*; img-src 'self' data: blob:"><title>MORPH · Liquid Couture</title>
+<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="script-src 'self' https://cloud.umami.is; connect-src 'self' ws://127.0.0.1:* https://cloud.umami.is https://gateway.umami.is https://*.umami.dev; img-src 'self' data: blob:"><title>MORPH · Liquid Couture</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23080910'/%3E%3Cpath d='M6 25V7l10 13L26 7v18' stroke='%23eff1f8' fill='none' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E"><link rel="stylesheet" href="/src/styles.css"></head>
 <body>
 <canvas id="scene" aria-label="MORPH 3D"></canvas>
@@ -56,17 +56,16 @@
   <section id="keyHelp" class="hsec" hidden><div id="keyList"></div></section>
   <button id="privacy" class="fold" aria-expanded="false" aria-controls="privacyDetails" data-en="Analytics &amp; privacy" data-zh="统计与隐私"></button>
   <section id="privacyDetails" class="hsec" hidden>
-    <p data-en="Optional Google Analytics 4 measures visits, worlds explored, visible time, camera starts, first gesture success, actions and input types. Declining does not affect the artwork." data-zh="可选的 Google Analytics 4 用于统计访问、世界体验进度、可见停留时间、摄像头开启、首次手势成功、玩法次数和操作方式。拒绝不影响体验。"></p>
-    <p data-en="Hand tracking stays on this device. No camera footage, hand coordinates, recordings or identity details are sent. Camera permission is separate." data-zh="手势在本机识别。统计不传输摄像头画面、手部坐标、录音或身份信息。摄像头权限单独管理。"></p>
-    <p data-en="Only after you allow it, Google receives network and device information including your IP address and may set analytics cookies for up to 30 days. We save your choice on this device. Withdraw here to stop future collection. Earlier reports are unaffected." data-zh="仅在同意后，Google 会收到 IP 地址等网络与设备信息，并可能写入最长 30 天的统计 Cookie。选择保存在本机，可随时在此撤回，停止后续统计。已发送的数据不会随之删除。"></p>
+    <p data-en="No video or landmarks are uploaded; anonymous stats only. Hand tracking runs entirely on your device, and no camera footage, hand coordinates or personal details are ever sent." data-zh="画面不上传，仅做匿名统计。手势与关键点全程在本机识别，不传输任何摄像头画面、手部坐标或个人身份信息。"></p>
+    <p data-en="Cookie-free Umami records anonymous visits, camera setup results, and gesture triggers or misses. You can turn it off anytime on this device." data-zh="使用无 Cookie 的 Umami 匿名统计访问、摄像头开启结果及各手势触发与失败情况，可随时在本机关闭。"></p>
     <div aria-live="polite">
-      <p id="statsDisabled" data-en="Analytics unavailable · Off" data-zh="统计未启用或暂不可用"></p>
-      <p id="statsOn" hidden data-en="Analytics allowed" data-zh="已允许统计"></p>
-      <p id="statsOff" hidden data-en="Analytics off" data-zh="统计已关闭"></p>
+      <p id="statsDisabled" hidden data-en="Anonymous stats unavailable" data-zh="匿名统计暂不可用"></p>
+      <p id="statsOn" data-en="Anonymous stats on" data-zh="匿名统计已开启"></p>
+      <p id="statsOff" hidden data-en="Anonymous stats off" data-zh="匿名统计已关闭"></p>
     </div>
-    <div id="statsOptions" hidden>
-      <button id="statsYes" data-en="Allow" data-zh="同意"></button>
-      <button id="statsNo" data-en="Decline / withdraw" data-zh="拒绝或撤回"></button>
+    <div id="statsOptions">
+      <button id="statsYes" data-en="Turn on" data-zh="开启"></button>
+      <button id="statsNo" data-en="Turn off" data-zh="关闭"></button>
     </div>
   </section>
 </aside>

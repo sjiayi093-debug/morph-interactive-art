@@ -31,7 +31,7 @@ jobs:
       - name: Build for GitHub Pages sub-path
         env:
           MORPH_BASE: /morph-interactive-art/
-          VITE_GA4_MEASUREMENT_ID: ""
+          VITE_UMAMI_WEBSITE_ID: "84ba0db5-d088-404a-bb1f-cd3bc5b51231"
         run: |
           npm run build
           touch dist/.nojekyll

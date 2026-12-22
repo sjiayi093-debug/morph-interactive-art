@@ -1,5 +1,5 @@
 /*
-  Content-Security-Policy: connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; worker-src 'self'; img-src 'self' data: blob: https://*.google-analytics.com https://*.googletagmanager.com; media-src 'self' blob:
+  Content-Security-Policy: script-src 'self' https://cloud.umami.is; connect-src 'self' https://cloud.umami.is https://gateway.umami.is https://*.umami.dev; worker-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:
   Permissions-Policy: microphone=(), camera=(self)
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
