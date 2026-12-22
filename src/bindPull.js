@@ -52,10 +52,12 @@ export function bindPull(events,world,sound,measure,handsFn) {
     // Open palms zoom or turn. Do not spend two full mesh picks per camera frame.
     const aiming=d.source!=='hand'||!!d.hand?.aiming
     const pointing=d.source!=='hand'||d.hand?.aiming||world.intent==='AIMING'
-    // If a circle gesture is ALREADY live, rotation owns the pointer until it stops.
+    // If a circle gesture is ALREADY live, rotation owns the pointer until it stops
+    // (don't abort mid-loop on a brief foreshortened frame unless the hand curls into a fist or spreads flat).
     if(!owners.size&&world.circleEngaged?.()){
       if(d.source==='hand'){
-        if(aiming)world.indexCircle?.(d.id,d.point)
+        const keepCircling=aiming||(!d.hand?.form?.curled&&!d.hand?.form?.spread)
+        if(keepCircling)world.indexCircle?.(d.id,d.point)
         else world.circleUp?.(d.id)
       }
       world.hover(null,d.id)

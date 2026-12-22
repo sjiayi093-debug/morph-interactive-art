@@ -152,7 +152,7 @@ export function couture(camera,sound,marker,second) {
   // flower live (clockwise -> right, counter-clockwise -> left). Stopping after
   // ~1 loop magnetically settles onto the exact front facing the stamens (k*2π),
   // while stopping around half a loop (~π) holds on the back to view calyx & stem.
-  const TAU=Math.PI*2,CIRCLE_GAIN=1,FRONT_SNAP=TAU*.32
+  const TAU=Math.PI*2,CIRCLE_GAIN=1,FRONT_SNAP=TAU*.36
   const HAND_MIN_ARC=.56,POINTER_MIN_ARC=.16,CIRCLE_DECAY=760,CIRCLE_STOP=.18
   function cancelCircles(){
     circleState.clear();circleLive=false;circleIdle=0;circleIdleFrames=0;circleSettling=false;circleBoost=0;circleDir=0;circleOwner=null
@@ -166,9 +166,10 @@ export function couture(camera,sound,marker,second) {
   }
   function endLiveCircle(){
     if(!circleLive)return
+    for(const t of circleState.values())if(t.live&&Math.abs(t.debt)>1e-4)turn+=clamp(t.debt,-.65,.65)
     circleLive=false;circleDir=0;circleOwner=null
     // Trim only extreme lag spikes while keeping full-circle momentum.
-    const raw=Math.abs(turn-angle)>.95?angle+clamp(turn-angle,-.95,.95):turn
+    const raw=Math.abs(turn-angle)>1.15?angle+clamp(turn-angle,-1.15,1.15):turn
     const front=Math.round(raw/TAU)*TAU
     if(Math.abs(raw-front)<=FRONT_SNAP){
       turn=front
@@ -179,10 +180,10 @@ export function couture(camera,sound,marker,second) {
       circleSettling=Math.abs(turn-angle)>.0012
       if(circleSettling)circleBoost=1
     }
-    for(const t of circleState.values()){t.live=false;t.arc=0;t.debt=0;t.reverse=0;t.peak=0;t.last=t.prev=t.rawPrev=t.smooth=null}
+    for(const t of circleState.values()){t.live=false;t.arc=0;t.rawArc=0;t.debt=0;t.reverse=0;t.peak=0;t.last=t.prev=t.rawPrev=t.smooth=null}
   }
   function makeCircleTrack(type,now){
-    return {type,last:null,prev:null,rawPrev:null,smooth:null,arc:0,peak:0,debt:0,reverse:0,live:false,everLive:false,plucked:false,liveSign:0,time:now,lastTurn:now,lastMove:now}
+    return {type,last:null,prev:null,rawPrev:null,smooth:null,arc:0,rawArc:0,peak:0,debt:0,reverse:0,live:false,everLive:false,plucked:false,liveSign:0,time:now,lastTurn:now,lastMove:now}
   }
   function checkCircleAbort(t){
     if(t&&t.type==='hand'&&!t.everLive&&!t.plucked&&t.peak>=HAND_MIN_ARC*.5&&t.peak<HAND_MIN_ARC){
@@ -198,15 +199,18 @@ export function couture(camera,sound,marker,second) {
     const now=performance.now()
     const rawDt=Math.max(0,now-t.time)
     if(!t.live){
-      if(rawDt>950){checkCircleAbort(t);t.arc=0;t.peak=0}
-      else t.arc*=Math.exp(-Math.min(80,rawDt)/CIRCLE_DECAY)
+      if(rawDt>950){checkCircleAbort(t);t.arc=0;t.rawArc=0;t.peak=0;t.prev=t.rawPrev=t.smooth=null}
+      else{
+        t.arc*=Math.exp(-Math.min(80,rawDt)/CIRCLE_DECAY)
+        t.rawArc*=Math.exp(-Math.min(80,rawDt)/(CIRCLE_DECAY*4))
+      }
     }
     t.time=now
     if(!t.last){t.last={x:px,y:py};t.lastMove=now;return false}
     const dx=px-t.last.x,dy=py-t.last.y,dist=Math.hypot(dx,dy)
     if(dist<minStep)return false
     if(dist>maxStep){
-      t.prev=null;t.rawPrev=null;t.smooth=null;t.arc=0;t.debt=0;t.reverse=0
+      t.prev=null;t.rawPrev=null;t.smooth=null;t.arc=0;t.rawArc=0;t.debt=0;t.reverse=0
       t.last={x:px,y:py};t.lastMove=now
       return false
     }
@@ -214,8 +218,12 @@ export function couture(camera,sound,marker,second) {
     // Back-and-forth linear strumming reverses nearly 180 deg; reset unlatched arc
     // while keeping oval end-caps valid once circling or turning < ~152 deg.
     if(!t.live&&t.rawPrev&&t.rawPrev.x*raw.x+t.rawPrev.y*raw.y<-.88){
-      t.arc=0;t.peak=0;t.prev=raw;t.rawPrev=raw;t.smooth=raw;t.last={x:px,y:py};t.lastMove=now
+      t.arc=0;t.rawArc=0;t.peak=0;t.prev=raw;t.rawPrev=raw;t.smooth=raw;t.last={x:px,y:py};t.lastMove=now
       return false
+    }
+    if(!t.live&&t.rawPrev){
+      const rTurn=Math.atan2(t.rawPrev.x*raw.y-t.rawPrev.y*raw.x,t.rawPrev.x*raw.x+t.rawPrev.y*raw.y)
+      if(Math.abs(rTurn)<=2.78)t.rawArc+=clamp(rTurn,-1.45,1.45)*(!t.prev?1.5:1)*CIRCLE_GAIN
     }
     t.rawPrev=raw
     let v=raw
@@ -249,11 +257,12 @@ export function couture(camera,sound,marker,second) {
           t.everLive=true
           t.peak=0
           t.liveSign=arcSign
-          // Smoothly pay back the pre-activation entry arc over the loop so one
-          // hand circle still yields one full 360 deg flower rotation without a jump.
-          t.debt=t.arc-stepTurn
+          // Smoothly pay back the full pre-activation swept arc over the loop so one
+          // human hand circle yields a true 360 deg flower rotation without stopping on the back.
+          const entryArc=Math.sign(t.rawArc)===arcSign&&Math.abs(t.rawArc)>Math.abs(t.arc)?clamp(t.rawArc,-1.65,1.65):t.arc
+          t.debt=entryArc-stepTurn
           let delta=stepTurn
-          const take=Math.sign(t.debt)*Math.min(Math.abs(t.debt),Math.abs(stepTurn)*.45)
+          const take=Math.sign(t.debt)*Math.min(Math.abs(t.debt),Math.abs(stepTurn)*.65)
           t.debt-=take
           delta+=take
           applied=liveRotate(delta,arcSign,now,id)
@@ -264,7 +273,7 @@ export function couture(camera,sound,marker,second) {
           t.reverse*=.5
           let delta=stepTurn
           if(Math.abs(t.debt)>1e-4){
-            const take=Math.sign(t.debt)*Math.min(Math.abs(t.debt),Math.abs(stepTurn)*.42)
+            const take=Math.sign(t.debt)*Math.min(Math.abs(t.debt),Math.abs(stepTurn)*.62)
             t.debt-=take
             delta+=take
           }
