@@ -84,3 +84,13 @@ test('surface transparency follows zoom continuously and reverses',()=>{
   g.magnify(.3);tick(65)
   assert.equal(g.inside,0)
 })
+test('camera pinches send pulses but never link; mouse linking still works',()=>{
+  const {g,tick,sounds,tap,data}=setup()
+  const pinch=x=>{const d={...data(x),source:'hand'};g.press(d);tick(4);g.release(d)}
+  pinch(.4);pinch(.6)
+  assert.equal(g.paths.count,0)
+  assert.equal(g.paths.pending,false)
+  assert.deepEqual(sounds,['pulse','pulse'])
+  tap(.4);tap(.6)
+  assert.equal(g.paths.count,1)
+})

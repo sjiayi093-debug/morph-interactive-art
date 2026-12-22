@@ -155,7 +155,7 @@ export function gaia(camera,sound){
     if(d.interrupted)freeze()
     else if(o.moved&&o.source!=='hand')ball.release()
     if(!busy&&!d.interrupted&&!o.moved&&o.hit&&now-o.at<.46){
-      const result=paths.tap(o.hit,now,(o.start.x-.5)*1.5)
+      const result=paths.tap(o.hit,now,(o.start.x-.5)*1.5,o.source!=='hand')
       play('pulse',false,o.source)
       if(result==='link')play('link',false,o.source)
       signal(result)
