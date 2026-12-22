@@ -2,7 +2,7 @@
 
 1. **Liquid Couture 单手画圈旋转**：由双手同向食指画圈改为单手食指低门槛随手画圈（顺时针右转、逆时针左转，约 1/10 圈激活，起步弧度平滑补回使 1 圈≈360°，停手即停不自动回正）；同步更新中英文手势说明与单手画圈细线动画图标；激活前优先保障花蕊拨弦不误触，激活中屏蔽拨弦与花瓣高亮。
 2. **Umami Cloud 免费版匿名统计**：替换未启用的 GA4 为无 Cookie 的 Umami（Website ID `84ba0db5-d088-404a-bb1f-cd3bc5b51231`），采集匿名访问、`world_enter`、`camera_auth`（7 类结果）、`gesture_trigger`（全手势 4s 节流）及 5 类 `gesture_fail`（`no_hand_10s`、`lost_mid_action`、`pinch_miss`、`circle_abort`/`wave_abort`/`hold_short`、`no_gesture_session`）。严格枚举白名单，零画面、零坐标上传；摄像头开启提示与菜单「统计与隐私」均注明“画面不上传，仅做匿名统计”，保留本机一键关闭开关。
-3. **坑与下一步**：本地 `vite.config.js`、`index.html`、`public/_headers` 三处 CSP 必须同步放行 `cloud.umami.is`、`gateway.umami.is`、`*.umami.dev`；Antigravity 内置沙盒预览会拦截 `127.0.0.1` 外发请求，需在 Chrome 或线上域名验收统计到账。下一步：线上摄像头真人试用与 Umami 后台看数。
+3. **坑与下一步**：本地 `vite.config.js`、`index.html`、`public/_headers` 三处 CSP 必须同步放行 `cloud.umami.is`、`gateway.umami.is`、`*.umami.dev`，且 `script-src` 必须保留 `'wasm-unsafe-eval'`（否则浏览器会拦截 MediaPipe WebAssembly 编译导致“手部模型加载或运行失败”，已于同日补齐修复并实测相机 `LIVE` 通过）；Antigravity 内置沙盒预览会拦截 `127.0.0.1` 外发请求，需在 Chrome 或线上域名验收统计到账。下一步：线上摄像头真人试用与 Umami 后台看数。
 
 ---
 
