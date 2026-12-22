@@ -187,9 +187,11 @@ export function celestial(parent,uniforms,sound){
   anchor.visible=false
   let deadline=0,serial=0
   const pulses=uniforms.pulses.value
-  function tap(p,now,pan){
+  function tap(p,now,pan,linking=true){
     const wave=pulses[serial++%pulses.length]
     wave.set(p.x,p.y,p.z,now)
+    // Camera gestures only send the pulse; linking is mouse / touch only.
+    if(!linking){sound.crystal?.('pulse',pan);return 'pulse'}
     if(anchor.visible && now<deadline && p.angleTo(origin)>.11){
       const slot=links.find(l=>!l.group.visible)??links.reduce((a,b)=>a.born<b.born?a:b)
       slot.place(origin,p,now)

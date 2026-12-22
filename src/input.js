@@ -141,6 +141,7 @@ export function controls(canvas,{pullOnly=false,expressive=false,handRotation=tr
   return {pose,shown,advance,events,resetHands,
     lock(on){locked=on},
     setHandRotation(on){gestures.setHandRotation(on)},
+    setEasyZoom(on){gestures.easyZoom=!!on},
     setGrace(ms){gestures.config.grace=ms},
     dualTouch(enabled){if(!active.size)twoPetals=enabled},
     get touching(){return !!active.size},

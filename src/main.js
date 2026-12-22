@@ -274,6 +274,7 @@ if(!gl){
     input.lock(false)
     const w=hub.world
     input.setHandRotation(w.id==='gaia'?'trackball':!!w.handRotation)
+    input.setEasyZoom(next!==0)
     attachWorld(activeIndex)
     for(const node of inactive)node.inert=false
     document.body.classList.remove('travelling')
@@ -328,8 +329,9 @@ if(!gl){
   const steps=[...new Set(mobile?[full,1,.85]:[full,Math.max(1,full-.25),1])].filter(v=>v<=full+1e-6)
   const adaptive={level:0,calm:0,hold:0,backoff:8000,lastUp:-1e9,cap:false,skip:false}
   function setLevel(next,now){
+    // Heavy worlds step down quickly so a two-hand zoom is not left waiting.
+    adaptive.hold=now+(activeIndex&&next>adaptive.level?900:2500)
     adaptive.level=next
-    adaptive.hold=now+2500
     renderer.setPixelRatio(steps[next])
     renderer.setSize(innerWidth,innerHeight,false)
   }
@@ -340,14 +342,14 @@ if(!gl){
       adaptive.cap=false
       if(adaptive.level)setLevel(0,now)
       adaptive.calm=0
-    }else if(lag>75&&(adaptive.level<steps.length-1||(activeIndex===1&&!adaptive.cap))){
+    }else if(lag>(activeIndex?48:75)&&(adaptive.level<steps.length-1||(activeIndex!==0&&!adaptive.cap))){
       if(now-adaptive.lastUp<20000)adaptive.backoff=Math.min(64000,adaptive.backoff*2)
-      // Resolution first. If Gaia is still starving the hand model, render it at 30 FPS
+      // Resolution first. If Gaia or Lumina is still starving the hand model, render it at 30 FPS
       // (hand tracking itself runs at about 30 Hz) to free the GPU.
       if(adaptive.level<steps.length-1)setLevel(adaptive.level+1,now)
       else{adaptive.cap=true;adaptive.hold=now+2500}
       adaptive.calm=0
-    }else if(lag<60){
+    }else if(lag<(activeIndex?36:60)){
       adaptive.calm+=dt
       if((adaptive.level||adaptive.cap)&&adaptive.calm>adaptive.backoff){
         adaptive.lastUp=now
@@ -403,7 +405,7 @@ if(!gl){
     const active=worldList[activeIndex]
     active.update(t,dt/1000)
     updateGuide(now)
-    adaptive.skip=adaptive.cap&&activeIndex===1?!adaptive.skip:false
+    adaptive.skip=adaptive.cap&&activeIndex!==0?!adaptive.skip:false
     if(!adaptive.skip)renderer.render(active.scene,camera)
     if(import.meta.env.DEV&&window.__morphPerf){
       const view=active.pose||{angle:0,zoom:1,bloom:1}

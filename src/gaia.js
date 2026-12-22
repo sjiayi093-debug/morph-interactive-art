@@ -155,7 +155,7 @@ export function gaia(camera,sound){
     if(d.interrupted)freeze()
     else if(o.moved&&o.source!=='hand')ball.release()
     if(!busy&&!d.interrupted&&!o.moved&&o.hit&&now-o.at<.46){
-      const result=paths.tap(o.hit,now,(o.start.x-.5)*1.5)
+      const result=paths.tap(o.hit,now,(o.start.x-.5)*1.5,o.source!=='hand')
       play('pulse',false,o.source)
       if(result==='link')play('link',false,o.source)
       signal(result)
@@ -200,7 +200,8 @@ export function gaia(camera,sound){
     if(next===intent)return
     if(next!=='AIMING')stopAuroraSound()
     if(intent==='AIMING')paths.trail.end()
-    freeze()
+    // A flickering palm must not cut off a zoom that is still catching up.
+    if(intent==='ZOOM'){ball.stop();pause()}else freeze()
     intent=next
   }
   function pose(dt,elapsed){
@@ -210,7 +211,7 @@ export function gaia(camera,sound){
     const spin=ball.advance(dt,Math.min(dt,elapsed)*rate*.024)
     if(handZoom){
       const step=Math.log(scale/zoom)*(-Math.expm1(-dt/.042))
-      zoom*=Math.exp(clamp(step,-dt*1.65,dt*1.65))
+      zoom*=Math.exp(clamp(step,-dt*4.5,dt*4.5))
     }else zoom+=(scale-zoom)*(1-exp(-dt*14))
     const width=camera.right-camera.left,height=camera.top-camera.bottom
     const fit=min(height/941,width/985)

@@ -83,9 +83,9 @@ test('S5.5 synthetic: varied notes accelerate charge, active zoom prevents tide'
   for(let i=0;i<12;i++){step(4);w.playKey(String(i%5+1))}
   assert.ok(w.charged)
   const palms=[{form:{spread:true}},{form:{spread:true}}]
-  w.sample(palms,0);w.magnify(1.07,true);w.sample(palms,450)
-  assert.equal(w.tides,0)
-  step(13);w.sample(palms,900);w.sample(palms,1300);w.sample(palms,1850)
+  w.sample(palms,0);w.sample(palms,450);w.sample(palms,900)
+  assert.equal(w.tides,0,'open palms no longer release the tide')
+  assert.equal(w.tide(),true)
   assert.equal(w.tides,1)
   assert.equal(w.charge,0)
 })

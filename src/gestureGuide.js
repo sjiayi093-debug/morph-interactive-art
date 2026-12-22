@@ -3,6 +3,7 @@ const GL={
   palm:`<path d="M14 27V14.2a2.2 2.2 0 0 1 4.4 0V27M19.5 27V10.2a2.2 2.2 0 0 1 4.4 0V27M25 27V9.2a2.2 2.2 0 0 1 4.4 0V27M30.5 27V12.2a2.2 2.2 0 0 1 4.4 0V27M14 27v3c0 8 5 13 11 13s9.9-3 9.9-8V27M14 31 9 25a2.2 2.2 0 0 1 3.4-2.8L16 27"/>`,
   fist:`<path d="M13 27.5a2.75 2.75 0 0 1 5.5 0 2.75 2.75 0 0 1 5.5 0 2.75 2.75 0 0 1 5.5 0 2.75 2.75 0 0 1 5.5 0V35c0 6-4 10-10 10h-1.5c-5.5 0-9-4-9-9.5zM13 35c-3 0-4.5-3-2.5-5l3-2"/>`,
   point:`<path d="M13 28V11.2a2.2 2.2 0 0 1 4.4 0V28M17.4 28a2.4 2.4 0 0 1 4.8 0 2.4 2.4 0 0 1 4.8 0 2.4 2.4 0 0 1 4.8 0M13 28v8c0 5 4 9 9 9h3c5 0 6.8-4 6.8-8V28M13 34c-3 0-4.5-3-2.5-5l2.5-1.5"/>`,
+  two:`<path d="M13 28V11.2a2.2 2.2 0 0 1 4.4 0V28M18.6 28V9.6a2.2 2.2 0 0 1 4.4 0V28M23 28a2.4 2.4 0 0 1 4.8 0 2.4 2.4 0 0 1 4.8 0M13 28v8c0 5 4 9 9 9h3c5 0 7.6-4 7.6-8V28M13 34c-3 0-4.5-3-2.5-5l2.5-1.5"/>`,
   pinch:`<path d="M15 43C10.5 33 13 21 25 17.5M34 43c2.5-9-.5-19-9-22.5M23 43c-1.5-5-1-8 1-10"/><circle cx="25" cy="18.8" r="1.7"/>`,
 }
 const K=1.28
@@ -15,7 +16,7 @@ const ICON={
   slide:()=>H('palm',32,29,.82,'m-slide')+dash('M10 50H54'),
   twist:()=>H('palm',32,31,.8,'m-twist')+dash('M12 18a24 24 0 0 1 40 0'),
   spread:()=>H('palm',17,30,.5,'m-l')+H('palm',47,30,.5,'m-r')+dash('M26 10H38'),
-  circle:()=>`<circle class="dash spin" cx="32" cy="19" r="10.5"/>`+H('point',32,40,.58,'m-nod'),
+  circle:()=>`<circle class="dash spin" cx="32" cy="19" r="10.5"/>`+H('two',32,40,.58,'m-nod'),
   point:()=>H('point',32,31,.82,'m-nod')+rip(at(32,.82,15),at(31,.82,11),3.4),
   pinchpull:()=>H('pinch',26,31,.8,'m-pull')+dash('M32 28 52 42'),
   pair:()=>H('pinch',17,31,.55,'m-pl')+H('pinch',47,31,.55,'m-pr')+dash('M26 12H38'),
@@ -40,11 +41,11 @@ const T=(en,zh)=>({en,zh})
 const G=[T('View','视角控制'),T('Interactions','交互效果'),T('Special triggers','特殊触发')]
 const E=(g,icon,en,zh,den,dzh,aen,azh)=>({g,icon,name:T(en,zh),desc:T(den,dzh),alt:aen?T(aen,azh):null})
 const WORLDS=[[
-  E(0,'circle','Circle to rotate','单手画圈旋转','Trace a loose circle with one index finger—clockwise turns right, counter-clockwise turns left; when you stop, the flower always returns to the stamen front.','单手伸食指随手画圈：顺时针右转、逆时针左转；停手后不管转了多少，都自动回到花蕊正面。','Mouse / touch: drag a circle or ↶ ↷ buttons · Keys: J / L','鼠标 / 触屏：空白处画圈或 ↶ ↷ 按钮 · 键盘：J / L'),
+  E(0,'circle','Circle to rotate','两指画圈旋转','Extend index and middle finger (together or apart) and trace a loose circle—clockwise turns right, counter-clockwise turns left; when you stop, the flower always returns to the stamen front.','伸出食指和中指（并拢、分开都可以）画圈：顺时针右转、逆时针左转；停手后不管转了多少，都自动回到花蕊正面。','Mouse / touch: drag a circle or ↶ ↷ buttons · Keys: J / L','鼠标 / 触屏：空白处画圈或 ↶ ↷ 按钮 · 键盘：J / L'),
   E(0,'spread','Spread to zoom','双手缩放','Pull two open hands apart or together.','双手张开拉开或合拢。','Scroll or pinch the screen · Keys: + −','滚轮或双指捏合 · 键盘：+ −'),
-  E(1,'pinchpull','Pinch & pull','捏合拉伸','Point at a petal to highlight it, pinch, pull, then let go.','伸食指瞄准花瓣，捏住拉伸再松手。','Mouse: drag a petal · Touch: press and pull','鼠标：拖动花瓣 · 触屏：按住拉伸'),
+  E(1,'pinchpull','Pinch & pull','捏合拉伸','Point one index finger at a petal to highlight it, pinch, pull, then let go.','只伸食指瞄准花瓣，捏住拉伸再松手。','Mouse: drag a petal · Touch: press and pull','鼠标：拖动花瓣 · 触屏：按住拉伸'),
   E(1,'pair','Pull two petals','双手各拉一瓣','Pinch a different petal with each hand and pull together.','两只手各捏一片花瓣，同时拉伸。','Touch: turn on Two-finger pull','触屏：打开「双指独立拉伸」'),
-  E(1,'sweep','Stamen harp','花蕊拨弦','Sweep a fingertip across the five stamen tips like a harp.','食指扫过五根花蕊，像拨竖琴。','Mouse: hover across them','鼠标：悬停扫过'),
+  E(1,'sweep','Stamen harp','花蕊拨弦','Sweep one index finger across the five stamen tips like a harp.','只伸食指扫过五根花蕊，像拨竖琴。','Mouse: hover across them','鼠标：悬停扫过'),
   E(1,'twotap','Liquid ribbon','掌心银丝桥','Two empty pinches draw a silver ribbon between them.','两次空捏，在两点间拉出银丝桥。','Mouse / touch: tap two empty spots','鼠标 / 触屏：连点两处空白'),
   E(2,'fistopen','Mercury burst','银珠绽放','Make a fist to condense a mercury orb, then open slowly to bloom.','握拳收拢成银珠，再慢慢张开让花绽放。','Keys: F close · B bloom · Bloom slider','键盘：F 收拢 · B 绽放 · 开合滑块'),
   E(2,'wave','Wave to scatter','挥掌散开','Make a short sideways sweep to scatter. At full resonance it becomes a supernova.','短距离横挥单掌，花瓣散开后重组；共鸣满时变成超新星。','Key: W · Scatter button','键盘：W · 散开重组按钮')
@@ -54,7 +55,6 @@ const WORLDS=[[
   E(0,'spread','Spread to zoom','双掌缩放','Spread two hands to zoom in. Past 1.8× you can enter the core.','双掌拉开放大，放大到 1.8 倍以上可进入内核。','Scroll or pinch · Keys: + − · Core / Surface button','滚轮或双指 · 键盘：+ − · 「内核 / 表层」按钮'),
   E(1,'aurora','Aurora touch','指尖极光','Trace the surface with one finger to leave an aurora.','伸食指在球面划过，留下极光。','Mouse: hover across the globe','鼠标：在球面上移动'),
   E(1,'tap','Energy pulse','能量脉冲','A short pinch sends a pulse across the surface.','短捏一下，从该点扩散能量脉冲。','Mouse / touch: tap','鼠标 / 触屏：轻点'),
-  E(1,'twotap','Celestial link','星际连线','Pinch two points within 8 seconds to link them.','8 秒内短捏两个点，连成一条光丝。','Tap two points · Clear links button','轻点两处 · 「清除连线」按钮'),
   E(1,'near','Gravity field','晶体引力','Point near a floating crystal to attract it.','食指靠近外围漂浮的晶体，它会被吸引。','Mouse: move close to it','鼠标：靠近晶体'),
   E(2,'hold','Day & night','昼夜切换','Hold one fist for about 0.8 s to shift the light.','单手握拳约 0.8 秒，光线在昼夜间切换。','Day / Night button','「切换昼夜」按钮'),
   E(2,'twofists','Crystal rebirth','水晶重组','Hold both fists for 1.2 s, then open both hands together.','双拳保持 1.2 秒，再同时张开，水晶解构重组。','Crystal Rebirth button','「解构重组」按钮')
@@ -67,9 +67,7 @@ const WORLDS=[[
   E(1,'feed','Feed on plankton','喂食成长','Brush green lights to feed. Every meal makes the jellyfish a little bigger, up to about 136%.','扫过绿光直接喂食，每吃一次身体就明显长大一点，最大约 136%。','Sweep the lights with mouse or touch','鼠标或触屏扫过光点'),
   E(1,'feed','Gather spirits','指尖聚灵','Hold a still fingertip on any empty spot for about 0.4 s; the lights rush in, then guide them to the luminous heart.','食指停在任意空白处约 0.4 秒，绿光迅速聚拢，再引到伞心喂食。','Hover or hold near a light · G to gather, G again to feed','鼠标悬停或触屏长按后移动 · G 聚灵，再按 G 喂食'),
   E(1,'sweep','Living resonance','生物共鸣','Play different strands in sequence to build resonance faster.','连续拨动不同亮弦，光波回传，交替演奏能更快蓄满共鸣。','Sweep across strands · Keys 1–5','鼠标或触屏连续划弦 · 数字键 1–5'),
-  E(1,'breath','Breathing pulse','呼吸脉冲','Open and close your hand like a bell to jet forward; keep the rhythm for combos.','手掌快速一张一合，伞盖收缩喷出水波向前游；节奏连上有连击。','Key: B','键盘：B'),
-  E(2,'hold','Deep-sea night','深海夜','Hold one fist for about a second; do it again to return.','单手握拳约 1 秒进入深海夜，再握一次回到浅海。','Key: F','键盘：F'),
-  E(2,'tide','Light tide','光潮','At full resonance stop zooming and hold both palms open.','满共鸣后停止缩放，保持双掌张开释放光潮。','Key: W','键盘：W')
+  E(2,'hold','Deep-sea night','深海夜','Hold one fist for about a second; do it again to return.','单手握拳约 1 秒进入深海夜，再握一次回到浅海。','Key: F','键盘：F')
 ]]
 // Mouse / touch help and keyboard help: only what each world really supports without a camera.
 const KB=(keys,en,zh)=>({keys,t:T(en,zh)})
