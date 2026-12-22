@@ -196,7 +196,7 @@ test('S3.5 synthetic: bindPull routes empty pinches to the ribbon and pointing f
   send('pointerMove',{source:'mouse',id:'p1',point:{x:.6,y:.5}})
   // Open palm pointer never plucks; aiming hand does.
   send('pointerMove',{source:'hand',id:1,hand:{aiming:false},point:{x:.1,y:.5}})
-  send('pointerMove',{source:'hand',id:1,hand:{aiming:true},point:{x:.1,y:.5}})
+  send('pointerMove',{source:'hand',id:1,hand:{aiming:true,one:true},point:{x:.1,y:.5}})
   // First and second empty pinches start the ribbon; moves and release route.
   send('pinchStart',{source:'hand',id:2,point:{x:.08,y:.2}})
   send('pinchMove',{source:'hand',id:2,point:{x:.09,y:.21}})

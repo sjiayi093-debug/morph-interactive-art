@@ -22,7 +22,7 @@ function rig(){
   const pull=bindPull(events,world,sound)
   const send=(type,point,id='h1',source='hand',extra={})=>events.dispatchEvent(new CustomEvent(type,{detail:{id,source,point,...extra}}))
   const pointMove=(id,point,source='hand')=>send('pointerMove',point,id,source,source==='hand'?{hand:{aiming:true,twoFinger:true}}:{})
-  const onePoint=(id,point)=>send('pointerMove',point,id,'hand',{hand:{aiming:true}})
+  const onePoint=(id,point)=>send('pointerMove',point,id,'hand',{hand:{aiming:true,one:true,form:{pointing:true}}})
   let t=0
   const advance=(n=1,dt=1/60)=>{for(let i=0;i<n;i++){t+=dt;world.update(t,dt)}}
   world.update(0,1/60)
@@ -187,7 +187,7 @@ function handRig(){
   let clock=1000,spun=false
   performance.now=()=>clock
   const g=new Gestures((type,d)=>env.events.dispatchEvent(new CustomEvent(type,{detail:d})),{expressive:true,handRotation:false})
-  return {...env,g,show(p){clock+=1000/30;g.frame({landmarks:[p]},clock,640,480);env.advance(2,1/60);spun||=env.world.circling},
+  return {...env,g,tick(t){clock=t},show(p){clock+=1000/30;g.frame({landmarks:[p]},clock,640,480);env.advance(2,1/60);spun||=env.world.circling},
     get spun(){return spun},end(){performance.now=real}}
 }
 const ONE=[1,.05,.05,.05],TWO=[1,1,.05,.05]
@@ -229,4 +229,69 @@ test('landmarks: brief middle-finger flicker neither breaks a circle nor starts 
     for(let i=0;i<=90;i++)k.show(fingers(.75+.08*Math.cos(i/30*TAU),.4+.1*Math.sin(i/30*TAU),i%10===0?TWO:ONE))
     assert.equal(k.spun,false,'one stray sample is not two fingers')
   }finally{k.end()}
+})
+test('landmarks: open, half-open and turning hands pass over the stamens without plucking',()=>{
+  for(const pose of [[1,1,1,1],[.75,.75,.75,.75],[1,1,1,.05],[.05,.05,.05,.05],[.8,.8,.7,.6]]){
+    const h=handRig()
+    try{
+      for(const t of [...h.world.stamenTips,...h.world.stamenTips])for(let i=0;i<4;i++)h.show(fingers(t.x,t.y,pose))
+      assert.equal(h.world.plucks,0,`pose ${pose}`)
+    }finally{h.end()}
+  }
+})
+// Two hands: each frame is [x, pose, thumb-to-index gap in palm widths or null].
+function pairRig(){
+  const h=handRig(),zooms=[],grabs=[]
+  h.events.addEventListener('zoomChange',e=>zooms.push(e.detail.scale))
+  h.events.addEventListener('pinchStart',e=>grabs.push(e.detail.id))
+  const hand=(x,y,pose,near)=>{
+    const p=fingers(x,y,pose)
+    // Realistic palm width, with the thumb well away unless pinching.
+    for(let j=0;j<4;j++)for(let i=0;i<4;i++)p[5+j*4+i].x=1-x+.035*j
+    p[4]=near==null?{x:1-x-.11,y:p[8].y+.1,z:0}:{x:p[8].x-.105*near,y:p[8].y,z:0}
+    return p
+  }
+  let clock=performance.now()
+  return {...h,zooms,grabs,hand,two(l,r){clock+=1000/30;h.tick(clock);h.g.frame({landmarks:[hand(...l),hand(...r)]},clock,640,480);h.advance(2,1/60)}}
+}
+test('landmarks: zooming with relaxed palms and odd frames never plucks or grabs, and keeps zooming',()=>{
+  for(const pose of [[1,1,1,1],[.85,.85,.85,.8]]){
+    const h=pairRig()
+    try{
+      for(let i=0;i<60;i++){
+        const s=.12+.0045*i,y=.42
+        const odd=i>12&&i%9<2,point=i>12&&i%11<2
+        h.two([.5-s,y,point?[1,.3,.3,.3]:pose,odd?.2:null],[.5+s,y,pose,odd?.2:null])
+      }
+      assert.equal(h.grabs.length,0,'no petal grabbed')
+      assert.equal(h.world.plucks,0,'no stamen plucked')
+      const total=h.zooms.reduce((a,b)=>a*b,1)
+      assert.ok(total>1.5,`zoomed ${total}`)
+    }finally{h.end()}
+  }
+})
+test('landmarks: two deliberate pinches still grab right away, also straight after zooming',()=>{
+  const h=pairRig()
+  try{
+    for(let i=0;i<3;i++)h.two([.35,.42,[1,1,1,1],.9],[.65,.42,[1,1,1,1],.9])
+    for(let i=0;i<2;i++)h.two([.35,.42,[1,1,1,1],.2],[.65,.42,[1,1,1,1],.2])
+    assert.equal(h.grabs.length,2)
+  }finally{h.end()}
+  const k=pairRig()
+  try{
+    for(let i=0;i<20;i++)k.two([.4-.004*i,.42,[1,1,1,1],null],[.6+.004*i,.42,[1,1,1,1],null])
+    assert.ok(k.zooms.length>3)
+    for(let i=0;i<8;i++)k.two([.32,.42,[1,1,1,1],.2],[.68,.42,[1,1,1,1],.2])
+    assert.equal(k.grabs.length,2)
+  }finally{k.end()}
+})
+test('landmarks: circling with two fingers never grabs a petal, even if the thumb seems to touch',()=>{
+  const h=pairRig()
+  try{
+    for(let i=0;i<=45;i++){
+      const p=h.hand(.6+.08*Math.cos(i/30*TAU),.4+.1*Math.sin(i/30*TAU),TWO,i>10&&i%8<2?.2:null)
+      h.show(p)
+    }
+    assert.ok(h.world.pose.angle>3,`turned ${h.world.pose.angle}`);assert.equal(h.grabs.length,0);assert.equal(h.world.plucks,0)
+  }finally{h.end()}
 })

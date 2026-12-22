@@ -34,7 +34,7 @@ export function handForm(h){
   const thumbSide=folded&&Math.abs(tx)>.45&&Math.abs(ty)<Math.abs(tx)*1.3
   // Index + middle extended, ring + little folded. Together or spread apart makes no difference.
   const two=a>.56&&b>.58&&(c+d)/2<.52&&Math.min(a,b)-(c+d)/2>.22
-  return {amount,pointing,two,middle:b,thumbSide,thumbX:tx,curled:!raised&&(b+c+d)/3<.34&&a<.43,spread:Math.min(a,b,c,d)>.59&&amount>.78}
+  return {amount,pointing,lone:a-(b+c+d)/3>.2,two,middle:b,thumbSide,thumbX:tx,curled:!raised&&(b+c+d)/3<.34&&a<.43,spread:Math.min(a,b,c,d)>.59&&amount>.78}
 }
 
 export class HandFormControl {

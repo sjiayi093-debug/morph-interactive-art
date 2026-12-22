@@ -66,7 +66,8 @@ export function bindPull(events,world,sound,measure,handsFn) {
       world.hover(null,d.id)
       return
     }
-    if(pointing&&!owners.size&&world.pluckStamen?.(d.point,d.id)){
+    const canPluck=d.source==='hand'?!!d.hand?.one:pointing
+    if(canPluck&&!owners.size&&world.pluckStamen?.(d.point,d.id)){
       world.hover(null,d.id)
       return
     }

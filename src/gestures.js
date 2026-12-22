@@ -64,6 +64,14 @@ function normal(p,side) {
 
 // Relaxed two-hand zoom for the heavier worlds: naturally bent palms count, fists and pointing do not.
 const easyOpen=(h,min)=>!!h.form&&!h.form.pointing&&!h.form.curled&&h.form.amount>min
+// Thumb-to-index distance in the model's metric space. A palm tilted toward the camera can look
+// pinched on screen while the fingertips are really far apart.
+function touching(h){
+  const w=h.world
+  if(w?.length!==21)return true
+  const d=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z),palm=d(w[5],w[17])
+  return !(palm>1e-6)||d(w[4],w[8])/palm<.75
+}
 // Two-finger state with hysteresis: two clear samples to enter, about 130 ms of doubt to leave.
 function twoFinger(h,now,gap){
   const f=h.form,seen=!!f?.two&&!h.pinched&&gap>.45
@@ -241,7 +249,21 @@ export class Gestures {
         h.form=handForm(h)
         if(!this.easyZoom)twoFinger(h,now,gap)
         else h.twoFinger=h.unsure=false
-        h.aiming=h.twoFinger || h.form?.pointing || (!h.form?.curled && !this.form.active && gap<.66)
+        const flower=!this.easyZoom,zooming=flower&&this.intent==='ZOOM'
+        // While zooming or circling, and just after, other gestures must be held a little longer.
+        if(flower&&((zooming&&now<this.zoomedUntil)||h.twoFinger))h.busyUntil=now+200
+        const busy=flower&&now<(h.busyUntil||0),f=h.form
+        // Stamens answer only to a lone index finger, never to a passing palm.
+        const lone=flower&&f?.pointing&&!h.twoFinger&&!h.unsure&&f.lone
+        h.oneCount=lone?(h.oneCount||0)+1:0
+        h.one=h.oneCount>=(busy?3:2)
+        const aim=!!(h.twoFinger || f?.pointing || (!f?.curled && !this.form.active && gap<.66))
+        // One or two odd frames must not break a zoom.
+        h.aimCount=aim?(h.aimCount||0)+1:0
+        h.aiming=zooming?h.aimCount>=3:aim
+        // Pinching stays instant from a lone hand; two open palms need a second frame, moving ones a third.
+        h.busy=busy
+        h.need=busy?3:zooming?2:1
       }
       const data={id:h.id,point:h.index,thumb:h.thumb,hand:h}
       this.emit('pointerMove',data)
@@ -250,9 +272,9 @@ export class Gestures {
         h.count=0
         continue
       }
-      const toggle=h.pinched ? gap>=this.config.exit : gap<=this.config.enter
+      const toggle=h.pinched ? gap>=this.config.exit : gap<=this.config.enter&&!(this.form&&!this.easyZoom&&(h.twoFinger||!touching(h)))
       h.count=toggle?h.count+1:0
-      if(h.count>=this.config.confirm) {
+      if(h.count>=(h.pinched?this.config.confirm:Math.max(h.need||1,this.config.confirm))) {
         h.pinched=!h.pinched
         if(this.form&&!h.pinched)this.releasedUntil=now+200
         h.count=0
@@ -280,7 +302,9 @@ export class Gestures {
     const old=this.baseline
     const [a,b]=visible
     if(this.form) {
-      const aiming=visible.some(h=>h.pinched||h.count||h.aiming)
+      const aiming=visible.some(h=>h.pinched||(h.count&&!(dual&&!this.easyZoom&&this.intent==='ZOOM'))||h.aiming)
+      // An odd frame in the middle of a zoom only holds it; the span resumes from where it was.
+      if(!aiming&&dual&&!this.easyZoom&&this.intent==='ZOOM'&&visible.some(h=>h.count||h.aimCount))return visible
       if(aiming || now<this.releasedUntil) {
         this.form.reset()
         this.wave.clear()
@@ -324,8 +348,10 @@ export class Gestures {
       // A brief change in palm foreshortening must not discard an ongoing zoom.
       // Missing hands and explicit pointing/pinching always stop it immediately.
       const easy=this.easyZoom
-      if(visible.every(h=>easy?easyOpen(h,this.intent==='ZOOM'?.42:.56):h.form?.spread))this.zoomUntil=now+(easy?300:160)
-      else if(!(now<this.zoomUntil && visible.every(h=>easy?easyOpen(h,.3):h.form?.amount>.5))){
+      // The flower asks for a slightly more open palm to start, since its petals are pinched too.
+      const on=this.intent==='ZOOM'
+      if(visible.every(h=>easyOpen(h,easy?(on?.42:.56):(on?.48:.64))))this.zoomUntil=now+300
+      else if(!(now<this.zoomUntil && visible.every(h=>easy?easyOpen(h,.3):h.form?.amount>.3))){
         this.mode('AIMING')
         this.baseline=null
         return visible
@@ -345,8 +371,9 @@ export class Gestures {
           old.seen=now
           old.gap=false
           this.baseline=old
-        }else if(this.form?change<(this.easyZoom?(old.gap ? .5 : .8):(old.gap ? .16 : .32)):scale>.72&&scale<1.38) {
+        }else if(this.form?change<(this.easyZoom?(old.gap ? .5 : .8):(old.gap ? .2 : .5)):scale>.72&&scale<1.38) {
           this.baseline.activeUntil=now+(this.form?220:100)
+          this.zoomedUntil=now+250
           this.emit('zoomChange',{scale:Math.pow(scale,this.easyZoom?1:.72),distance:span})
         }
       }

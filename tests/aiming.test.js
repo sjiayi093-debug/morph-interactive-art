@@ -82,7 +82,8 @@ test('S3.4: symmetric slow zoom tolerates isolated shape dips and stops on point
     assert.ok(zoom.every(x=>direction*(x.scale-1)>0))
     const total=zoom.reduce((v,e)=>v*e.scale,1)
     assert.ok(Math.abs(total-(.278/.193)**(.72*direction))<.001)
-    feed(pointing(direction>0?.26:.34,.32),sample(.72))
+    // One odd frame only holds the zoom; pointing held for three frames ends it.
+    for(let i=0;i<3;i++)feed(pointing(direction>0?.26:.34,.32),sample(.72))
     assert.equal(g.intent,'AIMING')
     assert.equal(events('zoomChange').length,zoom.length)
     assert.equal(events('rotationChange').length,0)

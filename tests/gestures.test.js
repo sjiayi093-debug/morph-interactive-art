@@ -88,7 +88,7 @@ test('synthetic: turn across ±π, no release duplication on reset',()=>{
   assert.equal(of('trackingLost').length,1)
 })
 
-test('easy two-hand zoom: bent palms and fast pulls count, fists do not, default stays strict',()=>{
+test('easy two-hand zoom: bent palms and fast pulls count, fists do not, the flower too',()=>{
   const hand=(x,amount)=>{
     const y=.45,p=Array.from({length:21},()=>({x:1-x,y:y+.12,z:0}))
     for(let j=0;j<4;j++)for(let i=0;i<4;i++)p[5+j*4+i]={x:1-x+.038*(j-1),
@@ -104,7 +104,8 @@ test('easy two-hand zoom: bent palms and fast pulls count, fists do not, default
     return sum
   }
   assert.ok(total(true,.6,.02)>.7,'bent palms zoom')
-  assert.equal(total(false,.6,.02),0,'the flower keeps its strict entry')
+  assert.ok(total(false,.6,.02)>.3,'naturally bent palms zoom the flower')
+  assert.equal(total(false,0,.02),0,'fists never zoom the flower')
   assert.ok(total(true,1,.1)>.7,'a fast pull is not discarded')
   assert.equal(total(true,0,.02),0,'fists never zoom')
 })
