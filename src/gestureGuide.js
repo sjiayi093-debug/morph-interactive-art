@@ -55,7 +55,6 @@ const WORLDS=[[
   E(0,'spread','Spread to zoom','双掌缩放','Spread two hands to zoom in. Past 1.8× you can enter the core.','双掌拉开放大，放大到 1.8 倍以上可进入内核。','Scroll or pinch · Keys: + − · Core / Surface button','滚轮或双指 · 键盘：+ − · 「内核 / 表层」按钮'),
   E(1,'aurora','Aurora touch','指尖极光','Trace the surface with one finger to leave an aurora.','伸食指在球面划过，留下极光。','Mouse: hover across the globe','鼠标：在球面上移动'),
   E(1,'tap','Energy pulse','能量脉冲','A short pinch sends a pulse across the surface.','短捏一下，从该点扩散能量脉冲。','Mouse / touch: tap','鼠标 / 触屏：轻点'),
-  E(1,'twotap','Celestial link','星际连线','Pinch two points within 8 seconds to link them.','8 秒内短捏两个点，连成一条光丝。','Tap two points · Clear links button','轻点两处 · 「清除连线」按钮'),
   E(1,'near','Gravity field','晶体引力','Point near a floating crystal to attract it.','食指靠近外围漂浮的晶体，它会被吸引。','Mouse: move close to it','鼠标：靠近晶体'),
   E(2,'hold','Day & night','昼夜切换','Hold one fist for about 0.8 s to shift the light.','单手握拳约 0.8 秒，光线在昼夜间切换。','Day / Night button','「切换昼夜」按钮'),
   E(2,'twofists','Crystal rebirth','水晶重组','Hold both fists for 1.2 s, then open both hands together.','双拳保持 1.2 秒，再同时张开，水晶解构重组。','Crystal Rebirth button','「解构重组」按钮')
