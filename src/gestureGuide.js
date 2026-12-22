@@ -40,7 +40,7 @@ const T=(en,zh)=>({en,zh})
 const G=[T('View','视角控制'),T('Interactions','交互效果'),T('Special triggers','特殊触发')]
 const E=(g,icon,en,zh,den,dzh,aen,azh)=>({g,icon,name:T(en,zh),desc:T(den,dzh),alt:aen?T(aen,azh):null})
 const WORLDS=[[
-  E(0,'circle','Circle to rotate','单手画圈旋转','Trace a loose circle with one index finger—clockwise turns right, counter-clockwise turns left, one loop makes a full turn, and stopping stops in place.','单手伸食指随手画圈即可旋转花朵：顺时针右转、逆时针左转，划一圈转一圈，停手即停。','Mouse / touch: drag a circle or ↶ ↷ buttons · Keys: J / L','鼠标 / 触屏：空白处画圈或 ↶ ↷ 按钮 · 键盘：J / L'),
+  E(0,'circle','Circle to rotate','单手画圈旋转','Trace a loose circle with one index finger—clockwise turns right, counter-clockwise turns left; one loop aligns back to the stamen front, while half a loop pauses on the back.','单手伸食指随手画圈：顺时针右转、逆时针左转；划一圈自动对准停在花蕊正面，划半圈可停在背面。','Mouse / touch: drag a circle or ↶ ↷ buttons · Keys: J / L','鼠标 / 触屏：空白处画圈或 ↶ ↷ 按钮 · 键盘：J / L'),
   E(0,'spread','Spread to zoom','双手缩放','Pull two open hands apart or together.','双手张开拉开或合拢。','Scroll or pinch the screen · Keys: + −','滚轮或双指捏合 · 键盘：+ −'),
   E(1,'pinchpull','Pinch & pull','捏合拉伸','Point at a petal to highlight it, pinch, pull, then let go.','伸食指瞄准花瓣，捏住拉伸再松手。','Mouse: drag a petal · Touch: press and pull','鼠标：拖动花瓣 · 触屏：按住拉伸'),
   E(1,'pair','Pull two petals','双手各拉一瓣','Pinch a different petal with each hand and pull together.','两只手各捏一片花瓣，同时拉伸。','Touch: turn on Two-finger pull','触屏：打开「双指独立拉伸」'),

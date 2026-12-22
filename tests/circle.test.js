@@ -30,12 +30,12 @@ function rig(){
 const C1={x:.52,y:.42},BLANK={x:.92,y:.14},STEPS=40
 const pt=(c,a,rx=.022,ry=.022*1280/720)=>({x:c.x+rx*Math.cos(a),y:c.y+ry*Math.sin(a)})
 const stopHold=env=>{
-  env.advance(24,1/60)
+  env.advance(42,1/60)
 }
 
-test('single-hand loose circle: clockwise turns right 1 full loop, counter-clockwise turns left, half loop stops in place',async()=>{
+test('single-hand loose circle: 1 loop magnetically aligns to stamen front (2π), half loop holds on back (~π)',async()=>{
   const env=rig(),{world,pointMove,advance}=env
-  // Single hand clockwise 1 full loop -> turns right (~+2π) and stops in place.
+  // Single hand clockwise 1 full loop -> turns right and settles on exact stamen front (+2π).
   pointMove('h1',pt(C1,0))
   let midAngle=0,midCircling=false,midDir=0
   for(let i=1;i<=STEPS;i++){
@@ -50,9 +50,18 @@ test('single-hand loose circle: clockwise turns right 1 full loop, counter-clock
   await stopHold(env)
   assert.equal(world.circling,false)
   assert.equal(world.circleDir,0)
-  assert.ok(Math.abs(world.pose.angle-TAU)<.32,`one clockwise loop turns ~2π right, got ${world.pose.angle}`)
+  assert.ok(Math.abs(world.pose.angle-TAU)<.01,`one clockwise loop magnet-aligns to exact +2π stamen front, got ${world.pose.angle}`)
 
-  // Half loop counter-clockwise -> turns back left by ~π and stays at ~π (no snap-back to front).
+  // Even an under-drawn ~3/4 loop (0.76 turn) or slightly over-drawn 1.18 loop settles cleanly onto stamen front.
+  pointMove('h1',pt(C1,0))
+  for(let i=1;i<=Math.round(STEPS*.76);i++){
+    pointMove('h1',pt(C1,i/STEPS*TAU))
+    advance(2,1/60);await pace()
+  }
+  await stopHold(env)
+  assert.ok(Math.abs(world.pose.angle-2*TAU)<.01,`~3/4 clockwise loop also aligns forward to 2*2π stamen front, got ${world.pose.angle}`)
+
+  // Half loop counter-clockwise -> turns back left by ~π and stays at the back (no snap-back to front).
   const beforeHalf=world.pose.angle
   pointMove('h1',pt(C1,0))
   for(let i=1;i<=STEPS/2;i++){
@@ -101,7 +110,7 @@ test('imperfect small & flat oval loops still rotate smoothly; straight moves & 
     advance(2,1/60);await pace()
   }
   await stopHold(env)
-  assert.ok(world.pose.angle>5.2,`small wobbly oval loop still rotates ~1 full turn, got ${world.pose.angle}`)
+  assert.ok(Math.abs(world.pose.angle-TAU)<.01,`small wobbly oval loop settles onto exact +2π stamen front, got ${world.pose.angle}`)
 })
 
 test('ribbon, mouse fallback, reset and bilingual gesture guide stay consistent',async()=>{
@@ -132,9 +141,9 @@ test('ribbon, mouse fallback, reset and bilingual gesture guide stay consistent'
   advance(120)
   assert.ok(Math.abs(world.pose.angle)<.002,'reset restores front angle')
 
-  // Bilingual gesture guide reflects single-hand loose circle and stop-in-place.
+  // Bilingual gesture guide reflects single-hand loose circle + magnetic front alignment + half-loop back view.
   const en={innerHTML:''},zh={innerHTML:''}
   renderGuide(en,0,false);renderGuide(zh,0,true)
-  assert.ok(en.innerHTML.includes('one index finger')&&!en.innerHTML.includes('both index fingers'))
-  assert.ok(zh.innerHTML.includes('单手画圈旋转')&&!zh.innerHTML.includes('双手画圈旋转')&&!zh.innerHTML.includes('回正'))
+  assert.ok(en.innerHTML.includes('one index finger')&&en.innerHTML.includes('stamen front'))
+  assert.ok(zh.innerHTML.includes('单手画圈旋转')&&zh.innerHTML.includes('花蕊正面')&&zh.innerHTML.includes('半圈'))
 })

@@ -149,27 +149,37 @@ export function couture(camera,sound,marker,second) {
   }
   // Single-hand loose live circle (plus mouse/touch fallback): tracing even a
   // small, oval or imperfect loop with one pointing index finger turns the
-  // flower live (clockwise -> right, counter-clockwise -> left, ~1 loop = 1 full
-  // turn) and stops in place as soon as the hand stops. Straight pointing and
-  // back-and-forth stamen strums cancel out before reaching the entry arc.
-  const TAU=Math.PI*2,CIRCLE_GAIN=1
+  // flower live (clockwise -> right, counter-clockwise -> left). Stopping after
+  // ~1 loop magnetically settles onto the exact front facing the stamens (k*2π),
+  // while stopping around half a loop (~π) holds on the back to view calyx & stem.
+  const TAU=Math.PI*2,CIRCLE_GAIN=1,FRONT_SNAP=TAU*.32
   const HAND_MIN_ARC=.56,POINTER_MIN_ARC=.16,CIRCLE_DECAY=760,CIRCLE_STOP=.18
   function cancelCircles(){
     circleState.clear();circleLive=false;circleIdle=0;circleIdleFrames=0;circleSettling=false;circleBoost=0;circleDir=0;circleOwner=null
   }
   function liveRotate(delta,dir,now,id){
     if(!delta)return false
-    circleSettling=false
+    if(circleSettling){circleSettling=false;turn=angle}
     circleLive=true;circleIdle=0;circleIdleFrames=0;circleBoost=1;circleDir=dir;circleOwner=id
     rotate(delta,true)
     return true
   }
   function endLiveCircle(){
     if(!circleLive)return
-    circleLive=false;circleSettling=false;circleDir=0;circleOwner=null
-    // Trim only extreme lag spikes while preserving the drawn angle so 1 loop = 1 turn.
-    if(Math.abs(turn-angle)>.45)turn=angle+clamp(turn-angle,-.45,.45)
-    for(const t of circleState.values()){t.live=false;t.arc=0;t.debt=0;t.reverse=0}
+    circleLive=false;circleDir=0;circleOwner=null
+    // Trim only extreme lag spikes while keeping full-circle momentum.
+    const raw=Math.abs(turn-angle)>.95?angle+clamp(turn-angle,-.95,.95):turn
+    const front=Math.round(raw/TAU)*TAU
+    if(Math.abs(raw-front)<=FRONT_SNAP){
+      turn=front
+      if(Math.abs(front-angle)>.0012){circleSettling=true;circleBoost=1}
+      else{angle=front;circleSettling=false;circleBoost=0}
+    }else{
+      turn=raw
+      circleSettling=Math.abs(turn-angle)>.0012
+      if(circleSettling)circleBoost=1
+    }
+    for(const t of circleState.values()){t.live=false;t.arc=0;t.debt=0;t.reverse=0;t.peak=0;t.last=t.prev=t.rawPrev=t.smooth=null}
   }
   function makeCircleTrack(type,now){
     return {type,last:null,prev:null,rawPrev:null,smooth:null,arc:0,peak:0,debt:0,reverse:0,live:false,everLive:false,plucked:false,liveSign:0,time:now,lastTurn:now,lastMove:now}
@@ -350,6 +360,7 @@ export function couture(camera,sound,marker,second) {
       if(h.object.userData.motion.held){picker.unlock();hover(null);return false}
       for(const other of slots)if(other!==slot)other.detach(h.object)
       if(circleLive)endLiveCircle()
+      circleSettling=false
       circleState.clear()
       freeze()
       h.object.worldToLocal(h.point)
@@ -446,7 +457,7 @@ export function couture(camera,sound,marker,second) {
   function rotate(d,live=false){
     if(d)play('rotate',true)
     if(live)turn+=clamp(d,-1.6,1.6)
-    else turn=angle+clamp(turn-angle+d,-.68,.68)
+    else{circleSettling=false;turn=angle+clamp(turn-angle+d,-.68,.68)}
   }
   let handZoom=false
   function magnify(r,hand=false){
@@ -472,7 +483,7 @@ export function couture(camera,sound,marker,second) {
   function pose(dt) {
     // Circling may turn a full loop in about a second; allow a faster, still
     // smoothed follow while the circle gesture is active, then settle back.
-    const maxSpin=dt*(circleLive?24:circleBoost>.02?14:3.6)
+    const maxSpin=dt*(circleLive?24:circleSettling?16:circleBoost>.02?14:3.6)
     const follow=circleLive?28:18
     const spin=clamp((turn-angle)*(1-Math.exp(-dt*follow)),-maxSpin,maxSpin)
     angle+=spin
@@ -594,7 +605,7 @@ export function couture(camera,sound,marker,second) {
     unfold(){orbPrimed=false;suppressBurst=true;open=1},
     pluckStamen,pluckReset,ribbonDown,ribbonMove,ribbonUp,circleDown,circleMove,circleUp,circleReset,indexCircle,circleLocked,circleEngaged,circleRecent,
     get charge(){return charge},get charged(){return charge>=.999},get plucks(){return plucks},
-    get ribbonActive(){return ribbonActive},get circling(){return circleLive||circleSettling},get circleDir(){return (circleLive||circleSettling)?circleDir:0},get circleSettling(){return circleSettling},get ribbonOpacity(){return ribbonFx.opacity},
+    get ribbonActive(){return ribbonActive},get circling(){return circleLive},get circleDir(){return circleLive?circleDir:0},get circleSettling(){return circleSettling},get ribbonOpacity(){return ribbonFx.opacity},
     get orbLevel(){return orb.level},get burstAge(){return orb.age},get burstCount(){return burstCount},get echoStrength(){return echoFade},
     get stamenTips(){return stamenScreen()},
     get selected(){return slots[0].name??slots[1].name},
