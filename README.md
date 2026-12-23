@@ -1,3 +1,5 @@
+**中文** | [English](README.en.md)
+
 # MORPH · 三个用手势玩的 3D 艺术世界
 
 **在线体验：** https://sjiayi093-debug.github.io/morph-interactive-art/
