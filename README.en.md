@@ -8,6 +8,15 @@ Open the page, allow the camera, and change what you see with your hands. No cam
 
 ![Liquid Couture](docs/media/couture.jpg)
 
+## At a glance (STAR)
+
+| | |
+| --- | --- |
+| **Situation** | Web art is mostly for looking, clicking or swiping; gesture interaction often needs an app or hardware; people worry that camera video leaves their device. |
+| **Task** | Make it playable with hands in a browser: one gesture, one readable change, video processed only on the device. I set the direction and interaction requirements and accepted each version. |
+| **Action** | On-device hand tracking (MediaPipe); separated gestures that conflicted and removed hard-to-remember ones; mouse, touch and keyboard for every gesture; ran user testing. |
+| **Result** | 5 testers (earlier version): first gesture within 10 seconds for all, average rating 4.6/5, all willing to share; later gesture changes are not retested. |
+
 ## 1. Users and pain points
 
 **Who it is for:** anyone who wants to spend a few minutes playing with something beautiful. No design or coding skills needed.
