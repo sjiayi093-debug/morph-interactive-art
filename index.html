@@ -1,0 +1,76 @@
+<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="script-src 'self' 'wasm-unsafe-eval' https://cloud.umami.is; connect-src 'self' ws://127.0.0.1:* https://cloud.umami.is https://gateway.umami.is https://*.umami.dev; img-src 'self' data: blob:"><title>MORPH · Liquid Couture</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23080910'/%3E%3Cpath d='M6 25V7l10 13L26 7v18' stroke='%23eff1f8' fill='none' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E">  <script type="module" crossorigin src="/morph-interactive-art/assets/index-BdNy6avj.js"></script>
+  <link rel="stylesheet" crossorigin href="/morph-interactive-art/assets/index-By_8by4T.css">
+</head>
+<body>
+<canvas id="scene" aria-label="MORPH 3D"></canvas>
+<div class="tip" id="tip1" hidden></div><div class="tip" id="tip2" hidden></div>
+<header><div id="camera" data-state="off">
+  <button id="enable"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="M16 10l6-3v10l-6-3"/></svg><span id="enableText">Enable Camera</span></button>
+  <div id="notice" hidden>
+    <p id="disclosure"></p>
+    <button id="allow" aria-describedby="disclosure"></button>
+    <button id="cancel"></button>
+  </div>
+  <div id="preview" hidden>
+    <video id="feed" muted playsinline disablepictureinpicture aria-hidden="true"></video>
+    <canvas id="bones" aria-hidden="true"></canvas>
+  </div>
+  <span id="pending" role="status" hidden></span>
+  <span id="live" hidden><i></i><span id="liveText"></span></span>
+  <span id="perfReadout" hidden></span>
+  <button id="show" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="M16 10l6-3v10l-6-3"/></svg><i></i></button>
+  <button id="fold" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16"/></svg></button>
+  <button id="stop" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+  <div id="cameraError" role="alert" hidden></div>
+</div>
+<strong>MORPH</strong>
+<nav><button type="button" class="sound" aria-pressed="true"><svg viewBox="0 0 54 30" aria-hidden="true"><path d="M2 14v2m5-5v8m5-12v16m5-13v10m5-16v22m5-25v28m5-21v14m5-17v20m5-15v10m5-8v6m5-4v2"/></svg><span>Sound on</span></button>
+<button id="full" aria-label="Fullscreen / 全屏"><svg viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></button>
+<button id="menu" aria-label="Menu / 菜单" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M1 8H23M1 16H23"/></svg></button></nav></header>
+<aside hidden>
+  <button id="language" aria-expanded="false" aria-controls="langList" data-en="Language" data-zh="语言"></button>
+  <div id="langList" class="langs" inert><div><button type="button" data-lang="zh">中文</button><button type="button" data-lang="en">English</button></div></div>
+  <button id="reset" data-en="Reset view" data-zh="重置视角"></button>
+  <button id="help" class="fold" aria-expanded="false" aria-controls="gestureHelp" data-en="Gesture guide" data-zh="手势帮助"></button>
+  <section id="gestureHelp" class="hsec" hidden><div id="gestureList"></div></section>
+  <button id="helpMouse" class="fold" aria-expanded="false" aria-controls="mouseHelp" data-en="Mouse guide" data-zh="鼠标帮助"></button>
+  <section id="mouseHelp" class="hsec" hidden>
+    <div id="mouseList"></div>
+    <button id="rebirth" data-world="1" hidden data-en="Crystal Rebirth" data-zh="解构重组"></button>
+    <button id="gaiaCore" data-world="1" hidden data-en="Core / Surface" data-zh="内核 / 表层"></button>
+    <button id="gaiaNight" data-world="1" hidden data-en="Day / Night" data-zh="切换昼夜"></button>
+    <button id="clearLinks" data-world="1" hidden data-en="Clear links" data-zh="清除连线"></button>
+    <div class="nudge">
+      <button data-world="0,1" data-action="rotate" data-step="-.52" title="Circle with two fingers left / 两指画圈左转" aria-label="Turn left · circle with two fingers / 左转 · 两指画圈">↶</button>
+      <button data-world="0,1" data-action="rotate" data-step=".52" title="Circle with two fingers right / 两指画圈右转" aria-label="Turn right · circle with two fingers / 右转 · 两指画圈">↷</button>
+      <button data-action="zoom" data-step=".88" aria-label="Zoom out / 缩小">−</button>
+      <button data-action="zoom" data-step="1.14" aria-label="Zoom in / 放大">+</button>
+    </div>
+    <label data-world="0"><span data-en="Bloom · F / B" data-zh="开合 · F / B"></span><input id="opening" type="range" min="0" max="100" value="100"></label>
+    <button data-world="2" data-action="bloom" data-step="1" data-en="Breathing pulse · B" data-zh="呼吸脉冲 · B" hidden></button>
+    <button data-world="2" data-action="bloom" data-step="0" data-en="Change depth · F" data-zh="切换深浅海 · F" hidden></button>
+    <button data-world="2" data-action="wave" data-en="Light tide · W" data-zh="光潮 · W" hidden></button>
+    <button data-world="0" data-action="wave" data-en="Scatter · W" data-zh="散开重组 · W"></button>
+    <button id="dual" data-world="0" aria-pressed="false" data-en="Two-finger pull" data-zh="双指独立拉伸"></button>
+  </section>
+  <button id="helpKeys" class="fold" aria-expanded="false" aria-controls="keyHelp" data-en="Keyboard guide" data-zh="键盘帮助"></button>
+  <section id="keyHelp" class="hsec" hidden><div id="keyList"></div></section>
+  <button id="privacy" class="fold" aria-expanded="false" aria-controls="privacyDetails" data-en="Analytics &amp; privacy" data-zh="统计与隐私"></button>
+  <section id="privacyDetails" class="hsec" hidden>
+    <p data-en="No video or landmarks are uploaded; anonymous stats only. Hand tracking runs entirely on your device, and no camera footage, hand coordinates or personal details are ever sent." data-zh="画面不上传，仅做匿名统计。手势与关键点全程在本机识别，不传输任何摄像头画面、手部坐标或个人身份信息。"></p>
+    <p data-en="Cookie-free Umami records anonymous visits, camera setup results, and gesture triggers or misses. You can turn it off anytime on this device." data-zh="使用无 Cookie 的 Umami 匿名统计访问、摄像头开启结果及各手势触发与失败情况，可随时在本机关闭。"></p>
+    <div aria-live="polite">
+      <p id="statsDisabled" hidden data-en="Anonymous stats unavailable" data-zh="匿名统计暂不可用"></p>
+      <p id="statsOn" data-en="Anonymous stats on" data-zh="匿名统计已开启"></p>
+      <p id="statsOff" hidden data-en="Anonymous stats off" data-zh="匿名统计已关闭"></p>
+    </div>
+    <div id="statsOptions">
+      <button id="statsYes" data-en="Turn on" data-zh="开启"></button>
+      <button id="statsNo" data-en="Turn off" data-zh="关闭"></button>
+    </div>
+  </section>
+</aside>
+<main role="status"></main>
+<footer><div><small class="stage" id="stage">01 / 03</small><h1 id="worldTitle" data-en="Liquid Couture" data-zh="液态银花">Liquid Couture</h1></div>
+<div class="steps"><button id="left" aria-label="Previous world / 上一世界">←</button><button id="right" aria-label="Next world / 下一世界">→</button></div></footer></body></html>
