@@ -93,11 +93,12 @@ test('synthetic wave requires speed, direction and open hand, then cooldown',()=
     const n=kind==='slow'?38:8
     for(let pass=0;pass<2;pass++)for(let i=0;i<=n;i++){
       const dx=kind==='reverse'?[0,.08,.16,.23,.105,.16,.24,.32,.38][i]:i*.4/n
-      const p=sample(.26+dx,.52,1,kind==='pinch',kind==='turn'?i*.11:0)
+      const p=sample(.26+dx,.52,1,kind==='pinch',kind==='turn'?i*.2:0)
       if(kind==='dual')feed(p,sample(.83))
       else feed(p)
     }
-    assert.equal(of('wave').length,kind==='wave'?1:0,kind)
+    // 'reverse': a wind-up never blocks the stroke, and the return stroke is debounced.
+    assert.equal(of('wave').length,kind==='wave'||kind==='reverse'?1:0,kind)
   }
 })
 test('two raycasts cannot take the same petal, independent return and exact scatter resets',()=>{

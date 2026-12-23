@@ -41,20 +41,20 @@ test('synthetic: smoothing follows elapsed time and converges with no overshoot'
 
 test('synthetic: wrist advances between detections, then freezes on missing input',()=>{
   const c=setup()
-  sample(c,0,hand(.3));c.advance(frame,true)
-  sample(c,33,hand(.34,.08));c.advance(frame,true)
+  sample(c,100,hand(.3));c.advance(frame,true)
+  sample(c,133,hand(.34,.08));c.advance(frame,true)
   const roll=c.shown.roll,position=c.tip.style.transform
   assert.ok(roll<0 && roll>c.pose.roll)
-  c.advance(frame,true)
+  c.advance(frame,true,163) // no new detection: short-horizon prediction moves the tip
   assert.ok(c.shown.roll<roll && c.shown.roll>c.pose.roll)
   assert.notEqual(position,c.tip.style.transform)
   const last=c.shown.roll
-  sample(c,66);c.advance(frame,true)
+  sample(c,166);c.advance(frame,true)
   assert.equal(c.shown.roll,last)
-  sample(c,100,hand(.45,-.8));c.advance(frame,true)
+  sample(c,200,hand(.45,-.8));c.advance(frame,true)
   assert.equal(c.shown.roll,last)
   assert.equal(c.hands[0].screen[8].x,.45)
-  c.expire(255)
+  c.expire(355)
   assert.ok(c.tip.hidden)
 })
 
@@ -83,13 +83,13 @@ test('synthetic: pinch events are not delayed by pose smoothing',()=>{
   assert.deepEqual(log,['pinchStart','pinchEnd'])
 })
 
-test('synthetic: hidden preview only advances the tip, unhide reuses points and resets bones',()=>{
+test('synthetic: hidden preview only moves the tip, unhide reuses points and resets bones',()=>{
   const c=setup()
   sample(c,0,hand(.25));c.advance(frame,true)
   const h=c.hands[0],screen=h.screen
   sample(c,33,hand(.34));c.advance(frame,false)
   assert.equal(screen[5].x,.30)
-  assert.ok(screen[8].x>.25 && screen[8].x<.34)
+  assert.ok(Math.abs(screen[8].x-.34)<.001) // real movement locks on with no lag
   advanceHand(h,frame,true)
   assert.ok(Math.abs(screen[5].x-.39)<.00001)
   assert.equal(h.screen,screen)

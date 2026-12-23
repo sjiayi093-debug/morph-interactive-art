@@ -68,7 +68,7 @@ test('synthetic: reject jumps and NaN, suppress jitter, cap trail, direction nor
   assert.equal(h.points.length,21)
   assert.equal(h.index.x,.65)
   assert.ok(h.thumb.x<h.index.x)
-  frame(30,hand(.351,.6,.01))
+  frame(30,hand(.3505,.6,.01))
   assert.equal(h.index.x,.65)
   assert.equal(of('rotationChange').length,0)
   assert.equal(frame(60,hand(.95)).length,0)

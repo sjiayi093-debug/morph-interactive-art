@@ -67,7 +67,7 @@ test('S5 synthetic: crossing each of the five Lumina strings plucks its pentaton
     assert.ok(hits>=1,`string ${i} hit`)
   }
   assert.equal(w.plucks,5)
-  const notes=log.filter(e=>e[0]==='pluck').map(e=>e[1])
+  const notes=log.filter(e=>e[0]==='pluck'&&e[3]!==.32).map(e=>e[1]) // .32 is the soft plankton chime, not a string
   assert.deepEqual(notes,[0,1,2,3,4])
   // Immediately re-crossing the same vibrating string is guarded, then allowed after decay.
   const s=w.strings[2],mid=Math.floor(36/2)

@@ -80,6 +80,7 @@ test('S4 aurora sound: real sample buffers are used when available, with a synth
       const sound=metalSound(()=>makeCtx(state,true))
       assert.equal(await sound.toggle(),true)
       assert.deepEqual(state.fetches.map(u=>u.split('/').pop()),['aurora_bells.m4a'],'loads the single local bell loop')
+      await wait(0) // decoding is async; a real glide comes well after it
       assert.equal(state.oscs,0,'no oscillator created for aurora when samples loaded')
       sound.aurora(.55,-.2)
       assert.equal(state.sources,1,'one looping bell source starts')
