@@ -51,7 +51,7 @@
 ## 4. 历史讨论（含此前 GPT / Codex）在哪里
 
 - **Codex（GPT）历史会话原始日志**：保存在本机 `~/.codex/sessions/2026/12/19/`（当日共 6 个 `rollout-*.jsonl`，其中主会话 `rollout-2026-12-19T06-42-08-...jsonl` 包含 S1–S3.5 第一轮的完整对话、命令与测试输出）。这些是仓库外的本机日志，包含用户输入与私人上下文，**未复制进项目仓库**，也未上传。
-- **Claude Code 会话原始日志**：本机 `~/.claude/projects/-Users-user-Documents-AI-PM-Projects-morph-interactive-art/*.jsonl`，记录本轮继续 S3.4、S3.5 玩法与打磨、S4–S6 三世界及 S3.6 修复的完整对话/工具记录；同样只在本地，未入仓库。
+- **Claude Code 会话原始日志**：本机 `~/.claude/projects/-Users-<用户名>-Documents-AI-PM-Projects-morph-interactive-art/*.jsonl`，记录本轮继续 S3.4、S3.5 玩法与打磨、S4–S6 三世界及 S3.6 修复的完整对话/工具记录；同样只在本地，未入仓库。
 - **仓库内的文字记录**（可直接在项目查看）：
   - 需求/反馈与决策：`docs/DECISION_LOG.md`（含各阶段用户反馈原文要点、取舍与失败）
   - 进度与工时：`docs/PROGRESS.md`
