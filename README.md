@@ -124,7 +124,7 @@ npm ci
 npm run dev
 ```
 
-测试：`node --test --test-force-exit tests/*.test.js`（目前 89 项过 83，另 6 项是已知失败，尚未排查）。
+测试：`node --test --test-force-exit tests/*.test.js`（目前 89 项全部通过）。
 
 摄像头手势推荐桌面版 Chrome；5 人试用是在 Safari 上完成的。
 
